@@ -3,4 +3,8 @@
     <color name="splash_background">#0F0D17</color>
     <color name="mascot_sky">#241C52</color>
     <color name="mascot_track">#3A2F7A</color>
+    <!-- Intro cards: deep violets so the first page does not glare on a dark screen. -->
+    <color name="mascot_stage_import">#2E2366</color>
+    <color name="mascot_stage_private">#3F2E8C</color>
+    <color name="mascot_stage_ready">#4B34A8</color>
 </resources>
