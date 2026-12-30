@@ -1,12 +1,17 @@
 package pk.org.x.stickerport.ui.settings
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Switch
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
@@ -23,9 +28,13 @@ import pk.org.x.stickerport.R
 import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.engine.StickerQuality
 import pk.org.x.stickerport.databinding.FragmentSettingsBinding
+import pk.org.x.stickerport.ui.common.collectWithLifecycle
 import pk.org.x.stickerport.ui.common.requireAppContainer
+import pk.org.x.stickerport.update.AppRelease
 import pk.org.x.stickerport.update.UpdateBottomSheetDialogFragment
 import pk.org.x.stickerport.update.UpdateCheckResult
+import pk.org.x.stickerport.update.UpdateScheduler
+import pk.org.x.stickerport.update.isUpdateSourceConfigured
 import kotlinx.coroutines.launch
 
 class SettingsFragment : Fragment() {
@@ -47,6 +56,7 @@ class SettingsFragment : Fragment() {
         setupPreferences(appContainer.preferences)
         binding.txtVersion.text = getString(R.string.settings_version, BuildConfig.VERSION_NAME)
         setupLinks(appContainer.updateManager.isEnabled)
+        collectWithLifecycle(appContainer.updateManager.availableRelease) { showAvailableUpdate(it) }
         backupSection.bind(binding.rowBackup, binding.rowRestore, appContainer.packBackup)
     }
 
@@ -70,6 +80,22 @@ class SettingsFragment : Fragment() {
         binding.cardPrivacyPolicy.setOnClickListener { openUrl("$site/privacy-policy.html") }
         binding.cardTerms.setOnClickListener { openUrl("$site/terms-of-service.html") }
         binding.cardLicenses.setOnClickListener { openUrl("$site/open-source-licenses.html") }
+    }
+
+    // Android 13+ asks before an app may notify; without it the in-app notice still shows.
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private fun askNotificationPermission() {
+        val needed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needed) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    /** The update row names the new version when one is waiting, and opens it straight away. */
+    private fun showAvailableUpdate(release: AppRelease?) {
+        if (checkingUpdates) return
+        binding.txtCheckUpdates.text = release?.let { getString(R.string.settings_update_available, it.versionName) }
+            ?: getString(R.string.settings_check_updates)
     }
 
     private fun checkForUpdatesManually() {
@@ -103,7 +129,12 @@ class SettingsFragment : Fragment() {
         binding.rowCheckUpdates.isEnabled = !busy
         binding.progressCheckUpdates.isVisible = busy
         binding.imgCheckUpdatesChevron.isVisible = !busy
-        binding.txtCheckUpdates.setText(if (busy) R.string.settings_checking_updates else R.string.settings_check_updates)
+        if (busy) {
+            binding.txtCheckUpdates.setText(R.string.settings_checking_updates)
+        } else {
+            checkingUpdates = false
+            showAvailableUpdate(requireAppContainer().updateManager.availableRelease.value)
+        }
     }
 
     private fun setupPreferences(prefs: AppPreferences) {
@@ -124,6 +155,12 @@ class SettingsFragment : Fragment() {
         bindSwitchRow(binding.rowDefaultFirst30, binding.switchDefaultFirst30, prefs.defaultConvertFirst30) {
             prefs.defaultConvertFirst30 = it
         }
+        bindSwitchRow(binding.rowUpdateNotifications, binding.switchUpdateNotifications, prefs.updateNotifications) { on ->
+            prefs.updateNotifications = on
+            UpdateScheduler.apply(requireContext(), on)
+            if (on) askNotificationPermission()
+        }
+        binding.rowUpdateNotifications.isVisible = isUpdateSourceConfigured()
     }
 
     /** The whole row acts as the switch, for touch and for TalkBack. */

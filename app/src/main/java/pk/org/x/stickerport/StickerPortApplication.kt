@@ -5,6 +5,7 @@ import android.os.StrictMode
 import android.util.Log
 import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.di.AppContainer
+import pk.org.x.stickerport.update.UpdateScheduler
 
 class StickerPortApplication : Application() {
 
@@ -15,6 +16,7 @@ class StickerPortApplication : Application() {
         super.onCreate()
         AppPreferences(this).applyTheme()
         container = AppContainer(this)
+        UpdateScheduler.apply(this, container.preferences.updateNotifications)
 
         if (BuildConfig.DEBUG) {
             setupStrictMode()

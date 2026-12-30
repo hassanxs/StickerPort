@@ -24,6 +24,8 @@ import pk.org.x.stickerport.ui.common.stackForLargeText
 import pk.org.x.stickerport.ui.common.simpleViewModelFactory
 import pk.org.x.stickerport.ui.conversion.ConversionProgress
 import pk.org.x.stickerport.ui.manual.ManualUploadFragment
+import pk.org.x.stickerport.update.AppUpdateManager
+import pk.org.x.stickerport.update.UpdateBottomSheetDialogFragment
 
 class HomeFragment : Fragment() {
 
@@ -109,6 +111,7 @@ class HomeFragment : Fragment() {
 
         binding.cardImportTelegram.setOnClickListener { navigateSafely(R.id.action_homeFragment_to_telegramImportFragment) }
         binding.studioButtons.stackForLargeText()
+        showUpdateNotice(appContainer.updateManager)
         binding.cardManualUpload.setOnClickListener { navigateSafely(R.id.action_homeFragment_to_manualUploadFragment) }
         binding.btnStudioPhoto.setOnClickListener {
             pickPhotoToEdit.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -120,6 +123,19 @@ class HomeFragment : Fragment() {
         binding.btnSeeAll.setOnClickListener {
             // "See all" is the My Packs tab; switching tabs keeps one back stack per tab.
             requireActivity().findViewById<BottomNavigationView>(R.id.bottomNavigation).selectedItemId = R.id.storageManagementFragment
+        }
+    }
+
+    /** A card at the top while a newer version is waiting; it opens the update sheet. */
+    private fun showUpdateNotice(updates: AppUpdateManager) {
+        collectWithLifecycle(updates.availableRelease) { release ->
+            binding.cardUpdate.isVisible = release != null
+            if (release != null) binding.txtUpdateTitle.text = getString(R.string.update_notice_title, release.versionName)
+        }
+        binding.cardUpdate.setOnClickListener {
+            if (!parentFragmentManager.isStateSaved && parentFragmentManager.findFragmentByTag(UpdateBottomSheetDialogFragment.TAG) == null) {
+                UpdateBottomSheetDialogFragment.newInstance().show(parentFragmentManager, UpdateBottomSheetDialogFragment.TAG)
+            }
         }
     }
 

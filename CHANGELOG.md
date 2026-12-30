@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Draw on stickers with a pen in eight colours, and add emojis you can drag, resize and turn.
 - Bring over Signal sticker packs: share or paste a signal.art/addstickers link. Packs come through the StickerPort proxy, so they work where Signal is blocked.
 - Rename a pack and change its author from the pack screen, and make any sticker the pack's icon.
+- Update notifications: StickerPort checks for a new version about twice a day, even while closed, and tells you once per version. A card on Home and a dot on Settings show while an update is waiting. You can turn the notifications off in Settings.
 
 ### Changed
 - The pack screen shows the pack's name at the top.

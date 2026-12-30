@@ -103,6 +103,15 @@ class AppUpdateManager(
         }
     }
 
+    /**
+     * Shows a newer version found by an earlier check (the background one, say) without asking GitHub
+     * again, so the in-app notice is there as soon as the app opens.
+     */
+    fun restoreCachedRelease() {
+        if (!isEnabled || _availableRelease.value != null) return
+        evaluateReleaseJson(preferences.cachedReleaseJson.orEmpty(), force = false)
+    }
+
     private fun handleCheckResponse(res: okhttp3.Response, force: Boolean, now: Long): UpdateCheckResult {
         preferences.lastUpdateCheckMs = now // errors count too, so a rate limit isn't hit again on every launch
         val result = when {

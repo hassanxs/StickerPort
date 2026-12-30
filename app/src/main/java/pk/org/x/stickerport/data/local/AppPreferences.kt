@@ -24,6 +24,8 @@ class AppPreferences(context: Context) {
         private const val KEY_UPDATE_CACHED_JSON = "update_cached_json"
         private const val KEY_UPDATE_SKIPPED = "update_skipped_version"
         private const val KEY_QUALITY = "sticker_quality"
+        private const val KEY_UPDATE_NOTIFICATIONS = "update_notifications"
+        private const val KEY_UPDATE_NOTIFIED = "update_notified_version"
         private const val PREFIX_SKIPPED_STICKERS = "skipped_stickers_"
 
         const val THEME_SYSTEM = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
@@ -71,6 +73,16 @@ class AppPreferences(context: Context) {
     var skippedUpdateVersion: String?
         get() = prefs.getString(KEY_UPDATE_SKIPPED, null)
         set(value) = prefs.edit { putString(KEY_UPDATE_SKIPPED, value) }
+
+    /** Whether a notification tells about a new version found by the background check. */
+    var updateNotifications: Boolean
+        get() = prefs.getBoolean(KEY_UPDATE_NOTIFICATIONS, true)
+        set(value) = prefs.edit { putBoolean(KEY_UPDATE_NOTIFICATIONS, value) }
+
+    /** The version a notification was last shown for, so each version notifies once. */
+    var notifiedUpdateVersion: String?
+        get() = prefs.getString(KEY_UPDATE_NOTIFIED, null)
+        set(value) = prefs.edit { putString(KEY_UPDATE_NOTIFIED, value) }
 
     /** How new stickers are encoded: smaller files or sharper pictures. */
     var stickerQuality: StickerQuality

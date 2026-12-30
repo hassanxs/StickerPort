@@ -171,6 +171,9 @@ dependencies {
     
     // Networking
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // Background update checks, about twice a day, only on a network
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
     
     // Animation & Media Processing
     implementation("com.airbnb.android:lottie:6.0.0")

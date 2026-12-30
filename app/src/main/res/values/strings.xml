@@ -409,6 +409,15 @@
     <string name="settings_no_browser">No app can open this link</string>
     <string name="settings_check_updates">Check for updates</string>
     <string name="settings_checking_updates">Checking…</string>
+    <string name="notification_channel_updates">App updates</string>
+    <string name="notification_channel_updates_desc">Tells you when a new version of StickerPort is out</string>
+    <string name="update_notification_title">StickerPort %1$s is ready</string>
+    <string name="update_notification_text">Tap to see what\'s new and update.</string>
+    <string name="update_notice_title">StickerPort %1$s is ready</string>
+    <string name="update_notice_subtitle">See what\'s new and update</string>
+    <string name="settings_update_notifications">Update notifications</string>
+    <string name="settings_update_notifications_desc">Get a notification when a new version is out, even while StickerPort is closed.</string>
+    <string name="settings_update_available">Update to v%1$s</string>
     <string name="update_up_to_date">You\'re on the latest version</string>
     <string name="update_check_failed">Couldn\'t check for updates right now</string>
     <string name="update_title">Update available</string>

@@ -33,7 +33,7 @@ You found the perfect sticker pack on Telegram, and your friends are on WhatsApp
 | **Quality** | Best quality, Balanced or Smallest files for the stickers you make |
 | **Private** | No ads, no account, no tracking. Conversion happens on your phone and your pictures are never uploaded |
 | **Backup** | Save every pack in one `.stickerport` file and restore it on a new phone, emojis and order included |
-| **Updates** | Checks your GitHub Releases and verifies the APK signature before installing |
+| **Updates** | Checks GitHub Releases about twice a day, even while closed, with a notification and an in-app notice, and verifies the APK signature before installing |
 
 ## Get started
 

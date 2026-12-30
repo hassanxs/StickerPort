@@ -28,8 +28,10 @@ import pk.org.x.stickerport.ui.importpack.TelegramLink
 import pk.org.x.stickerport.ui.manual.ManualUploadFragment
 import pk.org.x.stickerport.update.UpdateBottomSheetDialogFragment
 import pk.org.x.stickerport.update.UpdateCheckResult
+import pk.org.x.stickerport.update.UpdateNotifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
 
@@ -84,10 +86,17 @@ class MainActivity : AppCompatActivity() {
             applyBottomInsets(view)
         }
 
+        val manager = (application as StickerPortApplication).container.updateManager
+        lifecycleScope.launch(Dispatchers.IO) { manager.restoreCachedRelease() } // the in-app notice, without asking GitHub
+        lifecycleScope.launch {
+            manager.availableRelease.collect { release ->
+                binding.bottomNavigation.getOrCreateBadge(R.id.settingsFragment).isVisible = release != null
+            }
+        }
         if (savedInstanceState == null) {
-            val manager = (application as StickerPortApplication).container.updateManager
             lifecycleScope.launch(Dispatchers.IO) { manager.cleanupStaleApks() }
             openSharedLink(intent)
+            showUpdateFromNotification(intent)
         }
     }
 
@@ -150,6 +159,22 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openSharedLink(intent)
+        showUpdateFromNotification(intent)
+    }
+
+    /** The update notification was tapped: open the update sheet. */
+    private fun showUpdateFromNotification(intent: Intent?) {
+        if (intent?.getBooleanExtra(UpdateNotifier.EXTRA_SHOW_UPDATE, false) != true) return
+        intent.removeExtra(UpdateNotifier.EXTRA_SHOW_UPDATE)
+        startupUpdateChecked = true // the sheet is opening anyway
+        val manager = (application as StickerPortApplication).container.updateManager
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { manager.restoreCachedRelease() }
+            if (manager.availableRelease.value != null && canShowUpdateSheet()) {
+                UpdateBottomSheetDialogFragment.newInstance(manualCheck = false)
+                    .show(supportFragmentManager, UpdateBottomSheetDialogFragment.TAG)
+            }
+        }
     }
 
     /**
