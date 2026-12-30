@@ -1,5 +1,6 @@
 package pk.org.x.stickerport.ui.selection
 
+import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.view.LayoutInflater
@@ -25,6 +26,7 @@ import pk.org.x.stickerport.ui.common.navigateSafely
 import pk.org.x.stickerport.ui.common.requireAppContainer
 import pk.org.x.stickerport.ui.common.showMascot
 import pk.org.x.stickerport.ui.common.simpleViewModelFactory
+import pk.org.x.stickerport.ui.editor.StickerEditorFragment
 import pk.org.x.stickerport.utils.EmojiText
 
 class StickerSelectionFragment : Fragment() {
@@ -33,6 +35,8 @@ class StickerSelectionFragment : Fragment() {
     private val binding get() = _binding!!
 
     private lateinit var viewModel: SelectionViewModel
+    private lateinit var tools: PackToolsViewModel
+    private var packTools: PackToolsUi? = null
     private var adapter: SelectableStickerAdapter? = null
     private var dialog: AlertDialog? = null
 
@@ -72,16 +76,15 @@ class StickerSelectionFragment : Fragment() {
             findNavController().navigateUp()
             return
         }
-        val appContainer = requireAppContainer()
-        viewModel = ViewModelProvider(
-            this,
-            simpleViewModelFactory {
-                SelectionViewModel(
-                    appContainer.repository, appContainer.preferences, appContainer.packEditor,
-                    appContainer.conversionEngine, appContainer.appContext
-                )
-            }
-        )[SelectionViewModel::class.java]
+        createViewModels(packName)
+        packTools = PackToolsUi(
+            fragment = this,
+            tools = tools,
+            root = { binding.root },
+            onEmojis = { showEmojiDialog(it.id, EmojiText.fromStored(it.emojis)) },
+            onRemove = { confirmRemove(it) },
+            onReload = { viewModel.load(packName) }
+        )
 
         binding.rulesBanner.txtRulesText.setText(R.string.rule_pack_limits)
         binding.emptySelection.txtEmptyTitle.setText(R.string.empty_selection_title)
@@ -89,13 +92,19 @@ class StickerSelectionFragment : Fragment() {
         binding.emptySelection.showMascot()
 
         adapter = SelectableStickerAdapter { id ->
-            if (viewModel.state.value.isEditing) showStickerOptions(id) else viewModel.toggle(id)
+            if (viewModel.state.value.isEditing) {
+                viewModel.state.value.stickers.firstOrNull { it.entity.id == id }?.let { packTools?.showStickerOptions(it.entity) }
+            } else {
+                viewModel.toggle(id)
+            }
         }
         binding.recyclerStickers.adapter = adapter
         dragHelper.attachToRecyclerView(binding.recyclerStickers)
 
         collectWithLifecycle(viewModel.state) { render(it) }
         collectWithLifecycle(viewModel.events) { handleEvent(it) }
+        collectWithLifecycle(tools.events) { packTools?.handleEvent(it) }
+        takeEditorResults()
 
         viewModel.load(packName)
         binding.chipSelectAll.setOnClickListener { viewModel.selectAll() }
@@ -105,8 +114,48 @@ class StickerSelectionFragment : Fragment() {
         binding.btnContinue.setOnClickListener { viewModel.proceedToExport(requireContext().filesDir) }
         binding.btnEdit.setOnClickListener { viewModel.setEditing(!viewModel.state.value.isEditing) }
         binding.btnAddStickers.setOnClickListener {
-            pickStickers.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+            packTools?.showAddOptions {
+                pickStickers.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+            }
         }
+        binding.btnMore.setOnClickListener { packTools?.showPackMenu(it) }
+    }
+
+    /** The sticker editor hands back (tag, original, edited): a sticker's new picture, or a new sticker. */
+    private fun takeEditorResults() {
+        val handle = findNavController().currentBackStackEntry?.savedStateHandle ?: return
+        handle.getLiveData<Array<String>>(StickerEditorFragment.RESULT_KEY).observe(viewLifecycleOwner) { result ->
+            if (result == null || result.size != EDITOR_RESULT_SIZE) return@observe
+            handle.remove<Array<String>>(StickerEditorFragment.RESULT_KEY)
+            val tag = result[0]
+            val edited = Uri.parse(result[2])
+            if (tag == PackToolsUi.TAG_ADD) {
+                viewModel.addStickers(listOf(edited))
+            } else if (tag.startsWith(PackToolsUi.TAG_REPLACE)) {
+                val id = tag.removePrefix(PackToolsUi.TAG_REPLACE).toLongOrNull()
+                viewModel.state.value.stickers.firstOrNull { it.entity.id == id }?.let { tools.replacePicture(it.entity, edited) }
+            }
+        }
+    }
+
+    private fun createViewModels(packName: String) {
+        val appContainer = requireAppContainer()
+        viewModel = ViewModelProvider(
+            this,
+            simpleViewModelFactory {
+                SelectionViewModel(appContainer.repository, appContainer.preferences, appContainer.packEditor, appContainer.stickerAdder)
+            }
+        )[SelectionViewModel::class.java]
+        tools = ViewModelProvider(
+            this,
+            simpleViewModelFactory {
+                PackToolsViewModel(
+                    appContainer.repository, appContainer.packOrganizer, appContainer.packEditor, appContainer.conversionEngine,
+                    appContainer.preferences, appContainer.conversionManager
+                )
+            }
+        )[PackToolsViewModel::class.java]
+        tools.load(packName)
     }
 
     private fun render(state: SelectionUiState) {
@@ -167,21 +216,6 @@ class StickerSelectionFragment : Fragment() {
         binding.btnAddStickers.isEnabled = !state.isAdding
         binding.btnAddStickers.setText(if (state.isAdding) R.string.selection_adding else R.string.selection_add_stickers)
         binding.btnContinue.visibility = if (state.isEditing) View.GONE else View.VISIBLE
-    }
-
-    private fun showStickerOptions(stickerId: Long) {
-        val sticker = viewModel.state.value.stickers.firstOrNull { it.entity.id == stickerId }?.entity ?: return
-        dialog?.dismiss()
-        dialog = MaterialAlertDialogBuilder(requireContext())
-            .setItems(
-                arrayOf(
-                    getString(R.string.sticker_options_emojis, EmojiText.fromStored(sticker.emojis)),
-                    getString(R.string.sticker_options_remove)
-                )
-            ) { _, which ->
-                if (which == 0) showEmojiDialog(stickerId, EmojiText.fromStored(sticker.emojis)) else confirmRemove(stickerId)
-            }
-            .show()
     }
 
     private fun showEmojiDialog(stickerId: Long, current: String) {
@@ -257,6 +291,8 @@ class StickerSelectionFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        packTools?.dismiss()
+        packTools = null
         dialog?.dismiss()
         dialog = null
         binding.recyclerStickers.adapter = null
@@ -267,5 +303,6 @@ class StickerSelectionFragment : Fragment() {
 
     private companion object {
         const val MAX_ADD = 30
+        const val EDITOR_RESULT_SIZE = 3
     }
 }

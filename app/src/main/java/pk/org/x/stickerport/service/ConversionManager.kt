@@ -8,6 +8,7 @@ import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.data.local.entity.StickerPackEntity
 import pk.org.x.stickerport.data.network.model.TelegramSticker
+import pk.org.x.stickerport.data.repository.PackEditor
 import pk.org.x.stickerport.data.repository.StickerRepository
 import pk.org.x.stickerport.engine.StickerConversionEngine
 import pk.org.x.stickerport.engine.StickerConversionResult
@@ -46,7 +47,8 @@ class ConversionManager(
     private val appContext: Context,
     private val repository: StickerRepository,
     private val conversionEngine: StickerConversionEngine,
-    private val preferences: AppPreferences
+    private val preferences: AppPreferences,
+    private val editor: PackEditor
 ) {
     private companion object {
         const val TAG = "StickerPort:ConversionMgr"
@@ -127,7 +129,8 @@ class ConversionManager(
                 }
                 currentPackIsAnimated = set.stickers.any { it.isAnimated || it.isVideo }
                 val ready = prepareResume(packName, packTitle)
-                val readyIds = ready.map { File(it.imageFile).nameWithoutExtension }.toSet()
+                // Stickers removed, moved or replaced in StickerPort stay out when the pack is checked again.
+                val readyIds = ready.map { File(it.imageFile).nameWithoutExtension }.toSet() + preferences.skippedStickers(packName)
                 pending = set.stickers.filter { it.fileUniqueId !in readyIds }
                 totalInPack = set.stickers.size
                 _stickers.value = ready
@@ -257,14 +260,16 @@ class ConversionManager(
         pending = pending.drop(batch.size)
         val packName = currentPackName
 
-        val placeholders = batch.map {
+        val first = editor.nextPosition(packName) // after the stickers already there, even when they were reordered
+        val placeholders = batch.mapIndexed { i, sticker ->
             StickerEntity(
                 packId = packName,
                 imageFile = "",
-                emojis = it.emoji ?: DEFAULT_EMOJI,
+                emojis = sticker.emoji ?: DEFAULT_EMOJI,
                 accessibilityText = "Sticker",
                 status = STATUS_DOWNLOADING,
-                isAnimated = it.isAnimated || it.isVideo
+                isAnimated = sticker.isAnimated || sticker.isVideo,
+                position = first + i
             )
         }
         val ids = repository.insertStickers(placeholders)

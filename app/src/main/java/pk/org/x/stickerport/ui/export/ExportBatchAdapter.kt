@@ -15,7 +15,7 @@ import pk.org.x.stickerport.ui.common.loadStickerFile
 import pk.org.x.stickerport.ui.common.stackForLargeText
 
 /** Where a pack goes: straight into WhatsApp, or into a .wastickers file. */
-enum class ExportTarget { WHATSAPP, FILE }
+enum class ExportTarget { WHATSAPP, FILE, SHARE }
 
 class ExportBatchAdapter(
     /** Current (name, author) text of a batch; newer than the list item while the user types. */
@@ -74,6 +74,7 @@ class ExportBatchAdapter(
             binding.btnBatchExport.isEnabled = !item.isLaunching && item.stickerCount > 0
             binding.btnBatchUpdate.isEnabled = !item.isLaunching && item.stickerCount > 0
             binding.btnBatchSaveFile.isEnabled = !item.isLaunching && item.stickerCount > 0
+            binding.btnBatchShare.isEnabled = !item.isLaunching && item.stickerCount > 0
 
             val (name, author) = draftOf(boundBatchId) ?: (item.draftName to item.draftAuthor)
             if (binding.etPackName.text?.toString() != name) binding.etPackName.setText(name)
@@ -88,6 +89,7 @@ class ExportBatchAdapter(
             binding.btnBatchExport.setOnClickListener { onExportClick(boundBatchId, ExportTarget.WHATSAPP) }
             binding.btnBatchUpdate.setOnClickListener { onExportClick(boundBatchId, ExportTarget.WHATSAPP) }
             binding.btnBatchSaveFile.setOnClickListener { onExportClick(boundBatchId, ExportTarget.FILE) }
+            binding.btnBatchShare.setOnClickListener { onExportClick(boundBatchId, ExportTarget.SHARE) }
 
             nameWatcher = binding.etPackName.doAfterTextChanged { text ->
                 binding.layoutPackName.error = null

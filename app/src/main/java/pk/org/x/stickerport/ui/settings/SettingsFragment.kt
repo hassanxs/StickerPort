@@ -21,6 +21,7 @@ import com.google.android.material.snackbar.Snackbar
 import pk.org.x.stickerport.BuildConfig
 import pk.org.x.stickerport.R
 import pk.org.x.stickerport.data.local.AppPreferences
+import pk.org.x.stickerport.engine.StickerQuality
 import pk.org.x.stickerport.databinding.FragmentSettingsBinding
 import pk.org.x.stickerport.ui.common.requireAppContainer
 import pk.org.x.stickerport.update.UpdateBottomSheetDialogFragment
@@ -114,6 +115,9 @@ class SettingsFragment : Fragment() {
         renderThemeLabel(prefs.themeMode)
         binding.rowTheme.setOnClickListener { showThemeDialog(prefs) }
 
+        binding.txtQualityValue.setText(qualityLabel(prefs.stickerQuality))
+        binding.rowQuality.setOnClickListener { showQualityDialog(prefs) }
+
         bindSwitchRow(binding.rowPreferUnexported, binding.switchPreferUnexported, prefs.preferUnexportedSelection) {
             prefs.preferUnexportedSelection = it
         }
@@ -160,6 +164,32 @@ class SettingsFragment : Fragment() {
                 val selected = modes[which]
                 prefs.themeMode = selected
                 renderThemeLabel(selected)
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
+
+    private fun qualityLabel(quality: StickerQuality) = when (quality) {
+        StickerQuality.BEST -> R.string.settings_quality_best
+        StickerQuality.BALANCED -> R.string.settings_quality_balanced
+        StickerQuality.SMALL -> R.string.settings_quality_small
+    }
+
+    /** Smaller files or sharper stickers; it applies to stickers made from now on. */
+    private fun showQualityDialog(prefs: AppPreferences) {
+        val options = StickerQuality.entries
+        val details = mapOf(
+            StickerQuality.BEST to R.string.settings_quality_best_desc,
+            StickerQuality.BALANCED to R.string.settings_quality_balanced_desc,
+            StickerQuality.SMALL to R.string.settings_quality_small_desc
+        )
+        val labels = options.map { "${getString(qualityLabel(it))}\n${getString(details.getValue(it))}" }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.settings_quality)
+            .setSingleChoiceItems(labels, options.indexOf(prefs.stickerQuality)) { dialog, which ->
+                prefs.stickerQuality = options[which]
+                binding.txtQualityValue.setText(qualityLabel(options[which]))
                 dialog.dismiss()
             }
             .setNegativeButton(R.string.action_cancel, null)

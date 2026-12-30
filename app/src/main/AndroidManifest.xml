@@ -106,6 +106,15 @@
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
 
+            <!-- "Share" photos, GIFs or videos into the app to make stickers of them. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+
             <!-- "Share" a .wastickers file into the app. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

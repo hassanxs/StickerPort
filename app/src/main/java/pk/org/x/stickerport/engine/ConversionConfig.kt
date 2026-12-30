@@ -1,5 +1,15 @@
 package pk.org.x.stickerport.engine
 
+/**
+ * How new stickers are encoded. WhatsApp's own limits (100 KB still, 500 KB animated) always apply;
+ * the smaller settings aim lower so packs take less space and send faster.
+ */
+enum class StickerQuality(val maxStaticBytes: Long, val maxAnimatedBytes: Long, val fps: Int, val maxStillQuality: Int) {
+    BEST(100 * 1024L, 500 * 1024L, 20, 100),
+    BALANCED(70 * 1024L, 350 * 1024L, 20, 90),
+    SMALL(40 * 1024L, 220 * 1024L, 15, 80)
+}
+
 /** One encoding attempt. [relativeSize] is its typical output size compared with the first rung. */
 data class Rung(val fps: Int, val quality: Int, val relativeSize: Double)
 
@@ -13,7 +23,9 @@ data class ConversionConfig(
     /** Frames are rendered at this rate; the encoder steps down only when a file is too big. */
     val targetFps: Int = 20,
     val minPackStickers: Int = 3,
-    val maxPackStickers: Int = 30
+    val maxPackStickers: Int = 30,
+    /** The highest lossy quality tried for still stickers. */
+    val maxStillQuality: Int = 100
 ) {
     /**
      * Attempts in order. Smooth and sharp first; trades a little motion before visible blockiness,
@@ -42,8 +54,16 @@ data class ConversionConfig(
             ?: animatedLadder.lastIndex
     }
 
-    private companion object {
+    companion object {
+        /** The settings for [quality]; the defaults are [StickerQuality.BEST]. */
+        fun forQuality(quality: StickerQuality) = ConversionConfig(
+            maxStaticSizeBytes = quality.maxStaticBytes,
+            maxAnimatedSizeBytes = quality.maxAnimatedBytes,
+            targetFps = quality.fps,
+            maxStillQuality = quality.maxStillQuality
+        )
+
         /** Predict 10% low: a wasted attempt costs a second, a skipped one costs sticker quality. */
-        const val PREDICTION_MARGIN = 0.9
+        private const val PREDICTION_MARGIN = 0.9
     }
 }

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.bundleOf
 import androidx.core.view.doOnLayout
@@ -37,6 +38,19 @@ class HomeFragment : Fragment() {
             navigateSafely(
                 R.id.action_homeFragment_to_manualUploadFragment,
                 bundleOf(ManualUploadFragment.ARG_WASTICKERS_URI to uri.toString())
+            )
+        }
+    }
+
+    // One photo to edit: it opens the make-stickers screen, which opens the editor on it.
+    private val pickPhotoToEdit = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            navigateSafely(
+                R.id.action_homeFragment_to_manualUploadFragment,
+                bundleOf(
+                    ManualUploadFragment.ARG_SHARED_URIS to arrayListOf(uri.toString()),
+                    ManualUploadFragment.ARG_EDIT_FIRST to true
+                )
             )
         }
     }
@@ -94,6 +108,12 @@ class HomeFragment : Fragment() {
 
         binding.cardImportTelegram.setOnClickListener { navigateSafely(R.id.action_homeFragment_to_telegramImportFragment) }
         binding.cardManualUpload.setOnClickListener { navigateSafely(R.id.action_homeFragment_to_manualUploadFragment) }
+        binding.btnStudioPhoto.setOnClickListener {
+            pickPhotoToEdit.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        binding.btnStudioText.setOnClickListener {
+            navigateSafely(R.id.action_homeFragment_to_manualUploadFragment, bundleOf(ManualUploadFragment.ARG_START_TEXT to true))
+        }
         binding.cardOpenWastickers.setOnClickListener { pickWastickers.launch(arrayOf("*/*")) }
         binding.btnSeeAll.setOnClickListener {
             // "See all" is the My Packs tab; switching tabs keeps one back stack per tab.

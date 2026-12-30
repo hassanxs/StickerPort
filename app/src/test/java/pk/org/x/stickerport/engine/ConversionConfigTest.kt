@@ -44,4 +44,18 @@ class ConversionConfigTest {
     fun `falls back to the last rung when nothing is predicted to fit`() {
         assertEquals(last, config.nextRung(known = 0, bytes = 50 * 1024 * 1024, from = 1))
     }
+
+    @Test
+    fun `best quality keeps the defaults and smaller settings stay inside WhatsApp's limits`() {
+        assertEquals(ConversionConfig(), ConversionConfig.forQuality(StickerQuality.BEST))
+        StickerQuality.entries.forEach { quality ->
+            val c = ConversionConfig.forQuality(quality)
+            assertTrue(quality.name, c.maxStaticSizeBytes <= 100 * 1024L && c.maxAnimatedSizeBytes <= 500 * 1024L)
+            assertTrue(quality.name, c.animatedLadder.isNotEmpty() && c.animatedLadder.all { it.fps <= c.targetFps })
+        }
+        val small = ConversionConfig.forQuality(StickerQuality.SMALL)
+        val balanced = ConversionConfig.forQuality(StickerQuality.BALANCED)
+        assertTrue(small.maxAnimatedSizeBytes < balanced.maxAnimatedSizeBytes)
+        assertTrue(small.maxStillQuality < balanced.maxStillQuality)
+    }
 }

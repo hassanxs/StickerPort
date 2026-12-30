@@ -5,6 +5,21 @@ All notable changes to StickerPort are recorded here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Text stickers: type a few words, pick a font and colour, and they grow to fill the sticker.
+- The sticker editor can rotate and flip pictures, fix the background removal with an erase and bring-back brush (pinch to zoom, undo), and offers six fonts, eight colours and coloured outlines.
+- Share photos, GIFs or videos into StickerPort from your gallery or a chat. A single photo opens straight in the editor.
+- Add new stickers to a pack you already have, instead of making a new pack.
+- Edit the picture of a sticker in a saved pack, and copy or move stickers to another pack, or merge two packs.
+- Check Telegram for stickers added to a pack since you brought it over. Stickers you removed stay removed.
+- Send a pack to a friend as a .wastickers file from the export screen.
+- Sticker quality setting: Best quality, Balanced or Smallest files.
+
+### Changed
+- Making stickers is easier to find: Home has **Edit a photo** and **Text sticker** buttons, and the Make stickers screen starts from photos, words or a file. Pictures you can edit have a pencil badge.
+
 ## [1.2.0] - 2026-12-30
 
 ### Added

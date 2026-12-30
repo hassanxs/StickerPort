@@ -73,6 +73,21 @@
         <action
             android:id="@+id/action_stickerSelectionFragment_to_exportFragment"
             app:destination="@id/exportFragment" />
+        <action
+            android:id="@+id/action_stickerSelectionFragment_to_stickerEditorFragment"
+            app:destination="@id/stickerEditorFragment" />
+        <!-- Checking Telegram for new stickers: the pack screen comes back fresh when the download is done. -->
+        <action
+            android:id="@+id/action_stickerSelectionFragment_to_downloadConversionFragment"
+            app:destination="@id/downloadConversionFragment"
+            app:popUpTo="@id/stickerSelectionFragment"
+            app:popUpToInclusive="true" />
+        <!-- After merging, the merged pack is gone: show the pack that now holds its stickers. -->
+        <action
+            android:id="@+id/action_stickerSelectionFragment_self"
+            app:destination="@id/stickerSelectionFragment"
+            app:popUpTo="@id/stickerSelectionFragment"
+            app:popUpToInclusive="true" />
     </fragment>
 
     <fragment

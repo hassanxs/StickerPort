@@ -3,6 +3,7 @@ package pk.org.x.stickerport.data.local
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
+import pk.org.x.stickerport.engine.StickerQuality
 
 /**
  * Persists user workflow preferences and update check metadata.
@@ -22,6 +23,8 @@ class AppPreferences(context: Context) {
         private const val KEY_UPDATE_ETAG = "update_etag"
         private const val KEY_UPDATE_CACHED_JSON = "update_cached_json"
         private const val KEY_UPDATE_SKIPPED = "update_skipped_version"
+        private const val KEY_QUALITY = "sticker_quality"
+        private const val PREFIX_SKIPPED_STICKERS = "skipped_stickers_"
 
         const val THEME_SYSTEM = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         const val THEME_LIGHT = AppCompatDelegate.MODE_NIGHT_NO
@@ -68,6 +71,24 @@ class AppPreferences(context: Context) {
     var skippedUpdateVersion: String?
         get() = prefs.getString(KEY_UPDATE_SKIPPED, null)
         set(value) = prefs.edit { putString(KEY_UPDATE_SKIPPED, value) }
+
+    /** How new stickers are encoded: smaller files or sharper pictures. */
+    var stickerQuality: StickerQuality
+        get() = StickerQuality.entries.firstOrNull { it.name == prefs.getString(KEY_QUALITY, null) } ?: StickerQuality.BEST
+        set(value) = prefs.edit { putString(KEY_QUALITY, value.name) }
+
+    /**
+     * Telegram stickers (by file name, which is Telegram's file id) that were removed, moved or replaced
+     * in [packId], so checking Telegram for new stickers does not bring them back.
+     */
+    fun skippedStickers(packId: String): Set<String> = prefs.getStringSet(PREFIX_SKIPPED_STICKERS + packId, null).orEmpty()
+
+    fun skipStickers(packId: String, names: Collection<String>) {
+        if (names.isEmpty()) return
+        prefs.edit { putStringSet(PREFIX_SKIPPED_STICKERS + packId, skippedStickers(packId) + names) }
+    }
+
+    fun forgetSkippedStickers(packId: String) = prefs.edit { remove(PREFIX_SKIPPED_STICKERS + packId) }
 
     fun applyTheme() {
         AppCompatDelegate.setDefaultNightMode(themeMode)

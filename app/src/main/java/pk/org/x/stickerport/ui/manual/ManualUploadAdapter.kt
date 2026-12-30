@@ -75,6 +75,11 @@ class ManualUploadAdapter(
                 )
             }
             val canOpen = (item.isVideo || item.isStill) && !row.isProcessingGlobal && status != UploadStatus.PROCESSING
+            binding.imgEditBadge.isVisible = item.isStill && canOpen
+            if (item.isStill) {
+                binding.imgUploadSticker.contentDescription =
+                    binding.root.context.getString(R.string.cd_sticker_tap_to_edit, bindingAdapterPosition + 1)
+            }
             binding.cardUploadSticker.isClickable = canOpen
             binding.cardUploadSticker.setOnClickListener(if (canOpen) ({ onItem(item) }) else null)
         }

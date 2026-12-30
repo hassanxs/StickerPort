@@ -11,6 +11,9 @@ import pk.org.x.stickerport.R
 import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.data.local.entity.StickerPackEntity
+import pk.org.x.stickerport.data.repository.PackOrganizer
+import pk.org.x.stickerport.data.repository.StickerAdder
+import pk.org.x.stickerport.data.repository.StickerInput
 import pk.org.x.stickerport.data.repository.StickerRepository
 import pk.org.x.stickerport.data.wastickers.WastickersArchive
 import pk.org.x.stickerport.engine.ConversionConfig
@@ -55,15 +58,21 @@ sealed class ManualUploadEvent {
     data class ShowMessage(@StringRes val messageRes: Int, val arg: Int = 0) : ManualUploadEvent()
     data class NotEnoughConverted(val converted: Int) : ManualUploadEvent()
     data class FileOpened(val title: String, val count: Int) : ManualUploadEvent()
+    /** Open the editor for this picture straight away (a single photo shared or picked to edit). */
+    data class EditNow(val uri: Uri) : ManualUploadEvent()
+    data class AddedToPack(val packId: String, val added: Int, val failed: Int) : ManualUploadEvent()
 }
 
 /** What a .wastickers file brought besides its images: its name and icon replace the defaults. */
 data class ImportedPackInfo(val title: String, val author: String, val cover: File?, val dir: File)
 
+@Suppress("TooManyFunctions") // one screen's actions: pick, edit, trim, open a file, create or add to a pack
 class ManualUploadViewModel(
     private val repository: StickerRepository,
     private val engine: StickerConversionEngine,
     private val preferences: AppPreferences,
+    private val adder: StickerAdder,
+    private val organizer: PackOrganizer,
     context: Context
 ) : ViewModel() {
 
@@ -105,27 +114,91 @@ class ManualUploadViewModel(
     private fun findKinds(uris: List<Uri>) {
         viewModelScope.launch(Dispatchers.IO) {
             uris.forEach { uri ->
-                if (appContext.contentResolver.getType(uri)?.startsWith("video/") == true) {
+                val kind = kindOf(uri)
+                if (kind == StickerConversionEngine.SourceType.VIDEO) {
                     val length = videoLength(uri)
                     if (length <= 0) return@forEach
                     val clip = VideoClip(0, minOf(length, StickerConversionEngine.DEFAULT_CLIP_MS))
                     _items.update { list -> list.map { if (it.uri == uri) it.copy(videoMs = length, clip = clip) else it } }
-                } else if (isStillPicture(uri)) {
+                } else if (kind == StickerConversionEngine.SourceType.STILL) {
                     _items.update { list -> list.map { if (it.uri == uri) it.copy(isStill = true) else it } }
                 }
             }
         }
     }
 
-    private fun isStillPicture(uri: Uri): Boolean = runCatching {
+    /** The kind of file by its first bytes; null when it cannot be read. */
+    private fun kindOf(uri: Uri): StickerConversionEngine.SourceType? = runCatching {
         val head = ByteArray(StickerConversionEngine.HEAD_BYTES)
         val read = appContext.contentResolver.openInputStream(uri)?.use { it.read(head) } ?: 0
-        read > 0 && StickerConversionEngine.detect(head, read) == StickerConversionEngine.SourceType.STILL
-    }.getOrDefault(false)
+        if (read > 0) StickerConversionEngine.detect(head, read) else null
+    }.getOrNull()
 
-    /** Puts the sticker editor's result in place of the picture it was made from. */
-    fun replaceWithEdited(original: Uri, edited: Uri) = _items.update { list ->
-        list.map { if (it.uri == original) ManualUploadItem(edited, isStill = true) else it }
+    /**
+     * Puts the sticker editor's result in place of the picture it was made from, or adds it when it
+     * was made from nothing (a text sticker) or its picture is gone.
+     */
+    fun takeEdited(original: Uri?, edited: Uri) {
+        val replaced = original != null && _items.value.any { it.uri == original }
+        if (replaced) {
+            _items.update { list -> list.map { if (it.uri == original) ManualUploadItem(edited, isStill = true) else it } }
+        } else if (_items.value.size < config.maxPackStickers) {
+            _items.update { it + ManualUploadItem(edited, isStill = true) }
+        } else {
+            _events.trySend(ManualUploadEvent.ShowMessage(R.string.manual_limit_reached, config.maxPackStickers))
+        }
+    }
+
+    private var startHandled = false
+
+    /**
+     * Pictures or videos shared from another app, or picked on Home. They are copied first: another
+     * app's permission to read them ends with this screen. A single photo to [editFirst] opens the editor.
+     */
+    fun addSharedOnce(uris: List<Uri>, editFirst: Boolean) {
+        if (startHandled) return
+        startHandled = true
+        viewModelScope.launch(Dispatchers.IO) {
+            val dir = File(appContext.cacheDir, "shared").apply { mkdirs() }
+            val stamp = System.currentTimeMillis()
+            val copies = uris.take(config.maxPackStickers).mapIndexedNotNull { i, uri -> copyToCache(uri, File(dir, "shared_${stamp}_$i")) }
+            if (copies.isEmpty()) {
+                _events.send(ManualUploadEvent.ShowMessage(R.string.share_in_failed))
+                return@launch
+            }
+            addFiles(copies.map { Uri.fromFile(it) })
+            val single = copies.singleOrNull()
+            if (editFirst && single != null && kindOf(Uri.fromFile(single)) == StickerConversionEngine.SourceType.STILL) {
+                _events.send(ManualUploadEvent.EditNow(Uri.fromFile(single)))
+            }
+        }
+    }
+
+    /** True the first time only: opening a text sticker from Home must not repeat after the editor returns. */
+    fun claimStart(): Boolean = !startHandled.also { startHandled = true }
+
+    /** The saved packs the stickers can be added to, newest first. */
+    suspend fun packChoices() = organizer.targets()
+
+    /** Converts the stickers into the end of a saved pack instead of making a new one. */
+    fun addToPack(packId: String) {
+        val items = _items.value
+        if (items.isEmpty() || _isProcessing.value) return
+        _isProcessing.value = true
+        viewModelScope.launch {
+            try {
+                items.forEach { setStatus(it.uri, UploadStatus.PROCESSING) }
+                val added = adder.add(packId, items.map { StickerInput(it.uri, it.clip) })
+                _events.send(ManualUploadEvent.AddedToPack(packId, added, items.size - added))
+                if (added > 0) {
+                    _items.value = emptyList()
+                    dropImported()
+                }
+            } finally {
+                _items.update { list -> list.map { it.copy(status = UploadStatus.IDLE) } }
+                _isProcessing.value = false
+            }
+        }
     }
 
     private fun videoLength(uri: Uri): Long {

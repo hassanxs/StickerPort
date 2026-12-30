@@ -12,7 +12,7 @@
 
 ## Why StickerPort
 
-You found the perfect sticker pack on Telegram, and your friends are on WhatsApp. StickerPort carries the pack across: paste the link, pick your stickers, tap **Add to WhatsApp**. You can also turn your own photos and GIFs into a pack. Porty, the little sticker on the home screen, keeps you company while it works.
+You found the perfect sticker pack on Telegram, and your friends are on WhatsApp. StickerPort carries the pack across: paste the link, pick your stickers, tap **Add to WhatsApp**. You can also make your own stickers from photos, videos or words. Porty, the little sticker on the home screen, keeps you company while it works.
 
 ## What it does
 
@@ -21,11 +21,14 @@ You found the perfect sticker pack on Telegram, and your friends are on WhatsApp
 | **Telegram packs** | Paste or share a `t.me/addstickers` link, then convert the whole pack or just the first 30 |
 | **Every format** | Still, animated (TGS) and video (WebM) stickers, plus photos, PNG, WebP, GIF and your own videos (trimmed to the part you choose) |
 | **Fast** | 12 downloads and up to 4 conversions run at once, and conversion carries on in the background |
-| **.wastickers files** | Save a pack as a `.wastickers` file, or open one made by another sticker app |
-| **Sticker editor** | Crop your pictures, add a caption and a white outline, and remove the background on the phone |
-| **Edit packs** | Set emojis, remove, reorder and add stickers after a pack is made |
+| **.wastickers files** | Save a pack as a `.wastickers` file or send it to a friend, and open ones made by other sticker apps |
+| **Sticker editor** | Crop, rotate and flip, remove the background on the phone and touch it up with a brush, add words in six fonts and eight colours, and an outline in any of those colours |
+| **Text stickers** | Type a few words and get a sticker that fills the space |
+| **Share into StickerPort** | Share photos, GIFs or videos from your gallery or a chat; a single photo opens straight in the editor |
+| **Edit packs** | Set emojis, edit pictures, remove, reorder, add, copy and move stickers, merge packs, and check Telegram for stickers added since |
 | **Big packs** | Split into WhatsApp packs of 3 to 30 stickers, each with its own name, author and icon |
 | **In your control** | Stop, resume and retry at any point. Converted stickers are kept |
+| **Quality** | Best quality, Balanced or Smallest files for the stickers you make |
 | **Private** | No ads, no account, no tracking. Conversion happens on your phone and your pictures are never uploaded |
 | **Backup** | Save every pack in one `.stickerport` file and restore it on a new phone, emojis and order included |
 | **Updates** | Checks your GitHub Releases and verifies the APK signature before installing |

@@ -35,12 +35,16 @@ import java.io.FileInputStream
  * Animated output goes through a quality-first ladder ([ConversionConfig.animatedLadder]):
  * the first rung that fits 500 KB wins, so simple stickers stay smooth and sharp.
  */
-class StickerConversionEngine(private val context: Context) {
+class StickerConversionEngine(
+    private val context: Context,
+    /** The quality setting, read for every sticker so a change applies to the next one. */
+    private val quality: () -> StickerQuality = { StickerQuality.BEST }
+) {
 
     /** VIDEO: phone videos (MP4, MOV, 3GP). */
     enum class SourceType { TGS, WEBM, GIF, ANIMATED_WEBP, VIDEO, STILL }
 
-    private val config = ConversionConfig()
+    private val config: ConversionConfig get() = ConversionConfig.forQuality(quality())
     private val staticConverter = StaticStickerConverter()
     private val encoder = AnimatedWebpEncoder()
 

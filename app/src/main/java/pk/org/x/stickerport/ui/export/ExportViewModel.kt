@@ -44,6 +44,8 @@ data class ExportBatchUi(
 sealed class FileExportEvent {
     data class Saved(val fileName: String) : FileExportEvent()
     data object Failed : FileExportEvent()
+    /** A .wastickers file in the cache, ready to send to another app. */
+    data class Share(val file: File) : FileExportEvent()
 }
 
 data class ExportUiState(
@@ -61,6 +63,7 @@ class ExportViewModel(
         const val MAX_NAME_LENGTH = 128 // WhatsApp limit for pack name and publisher
         private val OLD_DEFAULT_AUTHORS = setOf("Telegram", "Me")
         private const val COVER_SIZE = 96 // .wastickers tray icon, like WhatsApp's
+        private const val SHARE_DIR = "share" // matches file_paths.xml
         private val UNSAFE_FILE_CHARS = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]+")
 
         /** A file name for the save dialog: the pack name without characters file systems refuse. */
@@ -198,24 +201,41 @@ class ExportViewModel(
     /** Writes the pack as a .wastickers file to [uri], a document the user picked in the save dialog. */
     fun writeFile(batchId: String, uri: Uri) {
         viewModelScope.launch {
-            val pack = _state.value.batches.firstOrNull { it.pack.identifier == batchId }?.pack
-                ?: repository.getPackById(batchId)
-            val ok = pack != null && withContext(Dispatchers.IO) {
-                try {
-                    val stickers = stickersOf(batchId).map { File(it.imageFile) }.filter { it.isFile }
-                    if (stickers.isEmpty()) return@withContext false
-                    val cover = coverPng(File(pack.trayImageFile)) ?: coverPng(stickers.first())
-                    appContext.contentResolver.openOutputStream(uri, "wt")?.use { out ->
-                        WastickersArchive.write(out, pack.name, pack.publisher, cover, stickers)
-                    } != null
-                } catch (e: Exception) {
-                    Log.e("StickerPort:Export", "Cannot write .wastickers", e)
-                    false
-                }
-            }
+            val pack = packOf(batchId)
+            val ok = pack != null && writeArchive(pack) { appContext.contentResolver.openOutputStream(uri, "wt") }
             _fileEvents.send(if (ok) FileExportEvent.Saved(savedName(uri) ?: fileNameFor(pack!!.name)) else FileExportEvent.Failed)
         }
     }
+
+    /** Makes a .wastickers file of the pack to send to a friend through any app. */
+    fun shareFile(batchId: String) {
+        viewModelScope.launch {
+            val pack = saveForFile(batchId) ?: return@launch
+            val dir = File(appContext.cacheDir, SHARE_DIR)
+            val file = File(dir, fileNameFor(pack.name))
+            val ok = withContext(Dispatchers.IO) {
+                dir.deleteRecursively() // only the latest shared file is kept
+                dir.mkdirs()
+            } && writeArchive(pack) { file.outputStream() }
+            _fileEvents.send(if (ok) FileExportEvent.Share(file) else FileExportEvent.Failed)
+        }
+    }
+
+    private suspend fun packOf(batchId: String): StickerPackEntity? =
+        _state.value.batches.firstOrNull { it.pack.identifier == batchId }?.pack ?: repository.getPackById(batchId)
+
+    private suspend fun writeArchive(pack: StickerPackEntity, open: () -> java.io.OutputStream?): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val stickers = stickersOf(pack.identifier).map { File(it.imageFile) }.filter { it.isFile }
+                if (stickers.isEmpty()) return@withContext false
+                val cover = coverPng(File(pack.trayImageFile)) ?: coverPng(stickers.first())
+                open()?.use { out -> WastickersArchive.write(out, pack.name, pack.publisher, cover, stickers) } != null
+            } catch (e: Exception) {
+                Log.e("StickerPort:Export", "Cannot write .wastickers", e)
+                false
+            }
+        }
 
     /** The name the file really got: the save dialog may have changed it, e.g. "Pack (1).wastickers". */
     private suspend fun savedName(uri: Uri): String? = withContext(Dispatchers.IO) {

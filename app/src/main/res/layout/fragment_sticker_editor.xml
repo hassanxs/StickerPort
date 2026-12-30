@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sticker editor: crop, background removal, white outline and a caption, with a live preview. -->
+<!-- Sticker editor: a stage for the picture or the finished sticker, one panel per tab, the tabs at the bottom. -->
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -34,145 +34,151 @@
                     app:tint="?attr/colorOnSurface" />
 
                 <TextView
+                    android:id="@+id/txtTitle"
                     style="@style/Widget.StickerPort.ToolbarTitle"
                     android:layout_marginStart="8dp"
                     android:text="@string/editor_title" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSave"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/Widget.Material3.Button"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="12dp"
                     android:enabled="false"
-                    android:minHeight="48dp"
-                    android:text="@string/action_save"
-                    android:textFontWeight="600" />
+                    android:text="@string/editor_done" />
             </LinearLayout>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
-    <pk.org.x.stickerport.ui.editor.CropView
-        android:id="@+id/cropView"
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/stage"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_margin="16dp"
-        android:contentDescription="@string/editor_crop_hint"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="8dp"
+        app:cardBackgroundColor="?attr/colorSurfaceVariant"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="0dp"
         app:layout_constraintBottom_toTopOf="@id/panel"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/appBarLayout" />
+        app:layout_constraintTop_toBottomOf="@id/appBarLayout"
+        app:strokeWidth="0dp">
 
-    <com.google.android.material.progressindicator.CircularProgressIndicator
-        android:id="@+id/progressLoad"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:indeterminate="true"
-        app:layout_constraintBottom_toBottomOf="@id/cropView"
-        app:layout_constraintEnd_toEndOf="@id/cropView"
-        app:layout_constraintStart_toStartOf="@id/cropView"
-        app:layout_constraintTop_toTopOf="@id/cropView" />
+        <pk.org.x.stickerport.ui.editor.CropView
+            android:id="@+id/cropView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_margin="12dp"
+            android:contentDescription="@string/editor_crop_hint" />
+
+        <pk.org.x.stickerport.ui.editor.BrushView
+            android:id="@+id/brushView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/editor_brush_hint"
+            android:visibility="gone" />
+
+        <!-- The finished sticker, big, while working on words and outline. -->
+        <ImageView
+            android:id="@+id/imgStage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_margin="24dp"
+            android:contentDescription="@string/cd_sticker_preview"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/txtStageHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_margin="32dp"
+            android:gravity="center"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="15sp"
+            android:visibility="gone"
+            tools:text="@string/editor_text_empty" />
+
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/progressLoad"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:indeterminate="true" />
+
+        <!-- The finished sticker, small, while cropping or touching up. -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardPreview"
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="10dp"
+            app:cardBackgroundColor="?attr/colorSurface"
+            app:cardCornerRadius="14dp"
+            app:cardElevation="2dp"
+            app:strokeWidth="0dp">
+
+            <ImageView
+                android:id="@+id/imgPreview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/cd_sticker_preview"
+                android:padding="4dp"
+                android:scaleType="fitCenter" />
+        </com.google.android.material.card.MaterialCardView>
+    </com.google.android.material.card.MaterialCardView>
 
     <LinearLayout
         android:id="@+id/panel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="?attr/colorSurface"
         android:orientation="vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="16dp"
         app:layout_constraintBottom_toBottomOf="parent">
 
-        <LinearLayout
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="?attr/colorOutlineVariant" />
+
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:minHeight="150dp"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp">
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="120dp"
-                android:layout_height="120dp"
-                app:cardBackgroundColor="?attr/colorSurfaceVariant"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+            <include
+                android:id="@+id/panelCrop"
+                layout="@layout/panel_editor_crop" />
 
-                <ImageView
-                    android:id="@+id/imgPreview"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@string/cd_sticker_preview"
-                    android:padding="6dp"
-                    android:scaleType="fitCenter" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/editor_preview"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textFontWeight="700"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/editor_crop_hint"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp" />
-
-                <com.google.android.material.progressindicator.LinearProgressIndicator
-                    android:id="@+id/progressCutout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:indeterminate="true"
-                    android:visibility="gone"
-                    tools:visibility="visible" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <com.google.android.material.chip.ChipGroup
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp">
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipCutout"
-                style="@style/Widget.Material3.Chip.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/editor_remove_background" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipOutline"
-                style="@style/Widget.Material3.Chip.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/editor_outline" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipCaption"
-                style="@style/Widget.Material3.Chip.Assist"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/editor_add_text" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipCaptionPlace"
-                style="@style/Widget.Material3.Chip.Assist"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/editor_text_to_top"
+            <include
+                android:id="@+id/panelBackground"
+                layout="@layout/panel_editor_background"
                 android:visibility="gone" />
-        </com.google.android.material.chip.ChipGroup>
+
+            <include
+                android:id="@+id/panelText"
+                layout="@layout/panel_editor_text"
+                android:visibility="gone" />
+
+            <include
+                android:id="@+id/panelOutline"
+                layout="@layout/panel_editor_outline"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorSurface"
+            app:tabGravity="fill"
+            app:tabMode="fixed" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

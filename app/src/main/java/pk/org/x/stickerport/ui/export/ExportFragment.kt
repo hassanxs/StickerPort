@@ -4,7 +4,9 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Intent
+import androidx.core.content.FileProvider
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -15,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.snackbar.Snackbar
+import pk.org.x.stickerport.MainActivity
 import pk.org.x.stickerport.R
 import pk.org.x.stickerport.databinding.FragmentExportBinding
 import pk.org.x.stickerport.provider.StickerContentProvider
@@ -29,6 +32,8 @@ class ExportFragment : Fragment() {
     companion object {
         private const val KEY_PENDING_BATCH = "pending_export_batch_id"
         private const val KEY_PENDING_FILE = "pending_file_batch_id"
+        /** A plain file type: chat and mail apps accept it, and sticker apps check the contents. */
+        private const val WASTICKERS_TYPE = "application/octet-stream"
     }
 
     private var _binding: FragmentExportBinding? = null
@@ -98,6 +103,10 @@ class ExportFragment : Fragment() {
                 when (target) {
                     ExportTarget.WHATSAPP -> exportBatch(batchId)
                     ExportTarget.FILE -> saveBatchAsFile(batchId)
+                    ExportTarget.SHARE -> {
+                        binding.errorBanner.cardErrorBanner.visibility = View.GONE
+                        viewModel.shareFile(batchId)
+                    }
                 }
             }
         )
@@ -113,6 +122,10 @@ class ExportFragment : Fragment() {
             val message = when (event) {
                 is FileExportEvent.Saved -> getString(R.string.export_file_saved, event.fileName)
                 FileExportEvent.Failed -> getString(R.string.export_file_failed)
+                is FileExportEvent.Share -> {
+                    shareFile(event.file)
+                    return@collectWithLifecycle
+                }
             }
             Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
         }
@@ -166,6 +179,23 @@ class ExportFragment : Fragment() {
                 pendingFileBatchId = null
                 showError(getString(R.string.export_file_failed))
             }
+        }
+    }
+
+    /** Opens the share sheet with the .wastickers file, for WhatsApp, Telegram, email or any other app. */
+    private fun shareFile(file: java.io.File) {
+        val uri = FileProvider.getUriForFile(requireContext(), "${requireContext().packageName}.fileprovider", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType(WASTICKERS_TYPE)
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            val chooser = Intent.createChooser(send, getString(R.string.export_share_title))
+                // StickerPort opens .wastickers files itself, but sending a pack to yourself is no use here.
+                .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(requireContext(), MainActivity::class.java)))
+            startActivity(chooser)
+        } catch (_: ActivityNotFoundException) {
+            showError(getString(R.string.export_file_failed))
         }
     }
 

@@ -155,17 +155,48 @@ class MainActivity : AppCompatActivity() {
      * screen for a .wastickers file opened in or shared from a file manager.
      */
     private fun openSharedLink(intent: Intent?) {
-        sharedFileOf(intent)?.let { uri ->
-            navController.navigate(R.id.action_global_manualUploadFragment, bundleOf(ManualUploadFragment.ARG_WASTICKERS_URI to uri.toString()))
-            return
+        val media = sharedMediaOf(intent)
+        val file = sharedFileOf(intent)
+        val link = sharedLinkOf(intent)
+        when {
+            media.isNotEmpty() -> navController.navigate(
+                R.id.action_global_manualUploadFragment,
+                bundleOf(
+                    ManualUploadFragment.ARG_SHARED_URIS to ArrayList(media.map { it.toString() }),
+                    ManualUploadFragment.ARG_EDIT_FIRST to (media.size == 1)
+                )
+            )
+            file != null -> navController.navigate(
+                R.id.action_global_manualUploadFragment,
+                bundleOf(ManualUploadFragment.ARG_WASTICKERS_URI to file.toString())
+            )
+            link != null -> navController.navigate(
+                R.id.action_global_telegramImportFragment,
+                bundleOf(TelegramImportFragment.ARG_LINK to link)
+            )
         }
+    }
+
+    /** A t.me/addstickers link shared to the app or opened from the web. */
+    private fun sharedLinkOf(intent: Intent?): String? {
         val text = when (intent?.action) {
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
             Intent.ACTION_VIEW -> intent.dataString
             else -> null
-        } ?: return
-        if (TelegramLink.packName(text) == null) return
-        navController.navigate(R.id.action_global_telegramImportFragment, bundleOf(TelegramImportFragment.ARG_LINK to text))
+        }
+        return text?.takeIf { TelegramLink.packName(it) != null }
+    }
+
+    /** Photos, GIFs or videos shared from another app, to make stickers of. */
+    private fun sharedMediaOf(intent: Intent?): List<Uri> {
+        val type = intent?.type.orEmpty()
+        if (!type.startsWith("image/") && !type.startsWith("video/")) return emptyList()
+        val uris = when (intent?.action) {
+            Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            else -> emptyList()
+        }
+        return uris.filter { it.scheme == ContentResolver.SCHEME_CONTENT || it.scheme == ContentResolver.SCHEME_FILE }
     }
 
     /** A file (not a web link) handed to the app; its contents are checked when it is opened. */

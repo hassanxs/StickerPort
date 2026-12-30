@@ -1,18 +1,15 @@
 package pk.org.x.stickerport.ui.selection
 
-import android.content.Context
 import android.net.Uri
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import pk.org.x.stickerport.R
 import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.data.repository.PackEditor
+import pk.org.x.stickerport.data.repository.StickerAdder
+import pk.org.x.stickerport.data.repository.StickerInput
 import pk.org.x.stickerport.data.repository.StickerRepository
 import pk.org.x.stickerport.engine.BatchPartitioner
-import pk.org.x.stickerport.engine.StickerConversionEngine
-import pk.org.x.stickerport.engine.StickerConversionResult
 import pk.org.x.stickerport.utils.EmojiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -64,17 +61,13 @@ class SelectionViewModel(
     private val repository: StickerRepository,
     private val preferences: AppPreferences,
     private val editor: PackEditor,
-    private val engine: StickerConversionEngine,
-    context: Context
+    private val adder: StickerAdder
 ) : ViewModel() {
 
     companion object {
         const val MIN_STICKERS = BatchPartitioner.MIN_STICKERS
         private const val STATUS_READY = "READY"
-        private const val DEFAULT_EMOJI = "😀"
     }
-
-    private val appContext = context.applicationContext
 
     private val _state = MutableStateFlow(SelectionUiState())
     val state: StateFlow<SelectionUiState> = _state.asStateFlow()
@@ -202,6 +195,8 @@ class SelectionViewModel(
         viewModelScope.launch {
             writeLock.withLock { repository.deleteStickers(listOf(stickerId)) }
             withContext(Dispatchers.IO) { File(item.entity.imageFile).delete() }
+            // A removed Telegram sticker must not come back when the pack is checked for new ones.
+            preferences.skipStickers(item.entity.packId, listOf(File(item.entity.imageFile).nameWithoutExtension))
         }
     }
 
@@ -225,57 +220,16 @@ class SelectionViewModel(
         }
     }
 
-    /** Converts pictures or GIFs and adds them to the end of the pack; each keeps its own kind. */
+    /** Converts pictures, GIFs or videos and adds them to the end of the pack; each keeps its own kind. */
     fun addStickers(uris: List<Uri>) {
         val pack = packId ?: return
         if (uris.isEmpty() || _state.value.isAdding) return
         _state.value = _state.value.copy(isAdding = true)
         viewModelScope.launch {
-            val stamp = System.currentTimeMillis()
-            val made = withContext(Dispatchers.IO) { convertAll(pack, uris, stamp) }
-            if (made.isNotEmpty()) {
-                // New stickers join the selection when they are the kind already picked (packs cannot mix kinds).
-                val pickedKind = _state.value.stickers.firstOrNull { it.isSelected }?.entity?.isAnimated
-                val first = editor.nextPosition(pack)
-                repository.insertStickers(made.mapIndexed { i, (file, animated) ->
-                    StickerEntity(
-                        packId = pack,
-                        imageFile = file.absolutePath,
-                        emojis = DEFAULT_EMOJI,
-                        accessibilityText = appContext.getString(R.string.cd_sticker_number, first + i + 1),
-                        status = STATUS_READY,
-                        isSelected = pickedKind == null || pickedKind == animated,
-                        isAnimated = animated,
-                        position = first + i
-                    )
-                })
-            }
+            val added = writeLock.withLock { adder.add(pack, uris.map { StickerInput(it) }) }
             _state.value = _state.value.copy(isAdding = false)
-            _events.send(SelectionEvent.StickersAdded(made.size, uris.size - made.size))
+            _events.send(SelectionEvent.StickersAdded(added, uris.size - added))
             load(pack)
-        }
-    }
-
-    private suspend fun convertAll(pack: String, uris: List<Uri>, stamp: Long): List<Pair<File, Boolean>> {
-        val packDir = File(appContext.filesDir, "packs/$pack").apply { mkdirs() }
-        val workDir = File(appContext.cacheDir, "add_$stamp").apply { mkdirs() }
-        return try {
-            uris.mapIndexedNotNull { i, uri ->
-                val input = File(workDir, "input_$i")
-                val copied = runCatching {
-                    appContext.contentResolver.openInputStream(uri)?.use { src -> input.outputStream().use { src.copyTo(it) } }
-                }.isSuccess && input.length() > 0
-                if (!copied) return@mapIndexedNotNull null
-                val animated = engine.isAnimatedSource(input)
-                val out = File(packDir, "added_${stamp}_$i.webp")
-                val ok = engine.convertSticker(input, out, animated) is StickerConversionResult.Success
-                if (ok) out to animated else null.also { out.delete() }
-            }
-        } catch (e: Exception) {
-            Log.e("StickerPort:Selection", "Adding stickers failed", e)
-            emptyList()
-        } finally {
-            workDir.deleteRecursively()
         }
     }
 

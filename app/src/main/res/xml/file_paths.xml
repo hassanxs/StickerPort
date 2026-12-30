@@ -3,4 +3,8 @@
     <cache-path
         name="app_updates"
         path="updates/" />
+    <!-- .wastickers files made to be shared with another app. -->
+    <cache-path
+        name="shared_packs"
+        path="share/" />
 </paths>

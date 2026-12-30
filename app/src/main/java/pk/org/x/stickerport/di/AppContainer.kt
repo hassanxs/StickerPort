@@ -10,6 +10,8 @@ import pk.org.x.stickerport.data.network.ProxyAuthManager
 import pk.org.x.stickerport.data.network.TelegramBotApi
 import pk.org.x.stickerport.data.backup.PackBackup
 import pk.org.x.stickerport.data.repository.PackEditor
+import pk.org.x.stickerport.data.repository.PackOrganizer
+import pk.org.x.stickerport.data.repository.StickerAdder
 import pk.org.x.stickerport.data.repository.StickerRepository
 import pk.org.x.stickerport.engine.StickerConversionEngine
 import pk.org.x.stickerport.service.ConversionManager
@@ -76,16 +78,24 @@ class AppContainer(context: Context) {
         PackEditor(database.stickerEditDao())
     }
 
+    val stickerAdder: StickerAdder by lazy {
+        StickerAdder(appContext, repository, packEditor, conversionEngine) { appContext.getString(R.string.cd_sticker_number, it) }
+    }
+
+    val packOrganizer: PackOrganizer by lazy {
+        PackOrganizer(repository, packEditor, preferences, appContext.filesDir)
+    }
+
     val preferences: AppPreferences by lazy {
         AppPreferences(appContext)
     }
 
     val conversionEngine: StickerConversionEngine by lazy {
-        StickerConversionEngine(appContext)
+        StickerConversionEngine(appContext) { preferences.stickerQuality }
     }
 
     val conversionManager: ConversionManager by lazy {
-        ConversionManager(appContext, repository, conversionEngine, preferences)
+        ConversionManager(appContext, repository, conversionEngine, preferences, packEditor)
     }
 
     val updateManager: AppUpdateManager by lazy {
