@@ -1,0 +1,31 @@
+# Ignore Gradle project-specific cache directory
+.gradle
+
+# Ignore Gradle build output directory
+build
+stich
+stitch/
+sampleapp/
+
+# Ignore CMake build artifacts
+.cxx/
+*.iml
+.externalNativeBuild/
+.idea/
+
+# Ignore local configuration files (contains sensitive data)
+local.properties
+
+# Ignore keystore files (contains signing keys)
+*.jks
+*.keystore
+release-key.jks
+
+# Ignore release process temporary files
+*-aligned.apk
+*-unsigned.apk
+app/build/outputs/apk/release/*.apk
+app/build/outputs/apk/release/*.apk.idsig
+RELEASE_PROCESS.md
+.claude/*
+.kotlin/*

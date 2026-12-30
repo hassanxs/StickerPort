@@ -1,0 +1,47 @@
+build:
+  maxIssues: 0
+
+config:
+  validation: true
+
+complexity:
+  active: true
+  LongMethod:
+    active: true
+    threshold: 60
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 15
+  TooManyFunctions:
+    active: true
+    thresholdInInterfaces: 30 # Room DAOs are one function per query
+    thresholdInClasses: 20   # repository and manager facades
+
+style:
+  active: true
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    active: false
+  ReturnCount:
+    active: true
+    max: 3
+    excludeGuardClauses: true
+
+exceptions:
+  active: true
+  # Decoders, MediaCodec and file IO throw many unrelated types; conversion boundaries catch
+  # Exception on purpose and turn it into a failed sticker instead of a crash.
+  TooGenericExceptionCaught:
+    active: false
+  SwallowedException:
+    active: true
+    ignoredExceptionTypes:
+      - CancellationException
+      - IOException
+      - IllegalStateException
+      - ActivityNotFoundException
+      - JSONException
+      - IndexOutOfBoundsException
+      - IllegalArgumentException
+      - Exception

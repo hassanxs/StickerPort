@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- StickerPort violet brand accent -->
+    <color name="primary">#5B3CC4</color>
+    <color name="primary_variant_light">#4A2FA6</color>
+    <color name="primary_container_light">#E9E3FF</color>
+    <color name="on_primary_light">#FFFFFF</color>
+    <color name="on_primary_container_light">#1E0F5C</color>
+
+    <color name="primary_dark_mode">#B6A4FF</color>
+    <color name="primary_variant_dark">#C9BBFF</color>
+    <color name="primary_container_dark">#2E2366</color>
+    <color name="on_primary_dark">#1A0E4F</color>
+    <color name="on_primary_container_dark">#E9E3FF</color>
+
+    <!-- Light Mode Slate Surfaces & Ink -->
+    <color name="background_light">#F7F6FB</color>
+    <color name="surface_light">#FFFFFF</color>
+    <color name="surface_container_light">#F0EEF7</color>
+    <color name="surface_variant_light">#E9E6F3</color>
+    <color name="surface_container_highest_light">#E0DCEE</color>
+    <color name="outline_light">#7E7896</color>
+    <color name="outline_variant_light">#D6D2E4</color>
+    <color name="text_main_light">#15121F</color>
+    <color name="text_sec_light">#4E4963</color>
+
+    <!-- Dark Mode Surfaces & Ink -->
+    <color name="background_dark">#0F0D17</color>
+    <color name="surface_dark">#16131F</color>
+    <color name="surface_container_dark">#1D1A28</color>
+    <color name="surface_variant_dark">#252134</color>
+    <color name="surface_container_highest_dark">#302B42</color>
+    <color name="outline_dark">#6E6886</color>
+    <color name="outline_variant_dark">#2A2638</color>
+    <color name="text_main_dark">#ECE9F5</color>
+    <color name="text_sec_dark">#9A94AE</color>
+
+    <!-- Semantic Status & Shimmer -->
+    <color name="error_light">#C62828</color>
+    <color name="error_dark">#F26562</color>
+    <color name="error_container_light">#FDECEC</color>
+    <color name="error_container_dark">#3A1919</color>
+    <color name="on_error_container_light">#7F1D1D</color>
+    <color name="on_error_container_dark">#FCA5A5</color>
+    <color name="scrim_overlay">#A6000000</color>
+
+    <color name="shimmer_base_light">#EAE7F3</color>
+    <color name="shimmer_highlight_light">#F5F3FA</color>
+    <color name="shimmer_base_dark">#1B1826</color>
+    <color name="shimmer_highlight_dark">#262236</color>
+
+    <!-- Behind Porty: one stage colour per onboarding page, and the sky over the running progress bar -->
+    <color name="mascot_stage_import">#E2DAFF</color>
+    <color name="mascot_stage_private">#8F75F5</color>
+    <color name="mascot_stage_ready">#5B3CC4</color>
+    <color name="mascot_sky">#E2DAFF</color>
+    <color name="mascot_track">#CFC3FF</color>
+
+    <color name="launcher_background">#5B3CC4</color>
+    <color name="splash_background">#F7F6FB</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

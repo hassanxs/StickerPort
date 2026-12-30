@@ -1,0 +1,92 @@
+<p align="center">
+  <img src="assets/header.png" alt="StickerPort: sticker packs, ready for WhatsApp" width="100%"/>
+</p>
+
+<p align="center"><b>StickerPort</b> moves Telegram sticker packs and your own pictures into WhatsApp, right on your Android phone.</p>
+
+<p align="center">
+  <a href="https://github.com/hassanxs/StickerPort/releases/latest"><b>Download the APK</b></a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://hassanxs.github.io/StickerPort/privacy-policy.html">Privacy policy</a>
+</p>
+
+## Why StickerPort
+
+You found the perfect sticker pack on Telegram, and your friends are on WhatsApp. StickerPort carries the pack across: paste the link, pick your stickers, tap **Add to WhatsApp**. You can also turn your own photos and GIFs into a pack. Porty, the little sticker on the home screen, keeps you company while it works.
+
+## What it does
+
+| | |
+|---|---|
+| **Telegram packs** | Paste or share a `t.me/addstickers` link, then convert the whole pack or just the first 30 |
+| **Every format** | Still, animated (TGS) and video (WebM) stickers, plus photos, PNG, WebP and GIF |
+| **Fast** | 12 downloads and up to 4 conversions run at once, and conversion carries on in the background |
+| **Big packs** | Split into WhatsApp packs of 3 to 30 stickers, each with its own name, author and icon |
+| **In your control** | Stop, resume and retry at any point. Converted stickers are kept |
+| **Private** | No ads, no account, no tracking. Conversion happens on your phone and your pictures are never uploaded |
+| **Updates** | Checks your GitHub Releases and verifies the APK signature before installing |
+
+## Get started
+
+1. Install the [latest APK](https://github.com/hassanxs/StickerPort/releases/latest) on Android 11 or later.
+2. Paste a Telegram sticker pack link, or pick 3 to 30 of your own pictures.
+3. Choose your stickers and tap **Add to WhatsApp**.
+
+## Screenshots
+
+| Intro | Home | Your pictures |
+|:---:|:---:|:---:|
+| <img src="screenshots/onboarding.png" alt="Intro screen with Porty on a paper plane" width="250"/> | <img src="screenshots/home.png" alt="Home screen with Porty waving" width="250"/> | <img src="screenshots/manual.png" alt="Make a pack from your pictures" width="250"/> |
+
+## Build it yourself
+
+| Needed | Version |
+|---|---|
+| JDK | 17 |
+| Android SDK | 36 (runs on 30 and later) |
+| NDK and CMake | CMake 3.22.1, for the `libwebp` bridge |
+| Node.js | 22.18 or later, only for the proxy |
+
+```bash
+git clone https://github.com/hassanxs/StickerPort.git
+cd StickerPort
+./gradlew detekt lintDebug testDebugUnitTest assembleDebug
+```
+
+On Linux and macOS, run `chmod +x gradlew` first.
+
+Copy [local.properties.example](local.properties.example) to `local.properties` and fill in:
+
+| Setting | Purpose |
+|---|---|
+| `PROXY_BASE_URL` | Your proxy Worker (see below). Without it, importing from Telegram is off |
+| `GITHUB_REPO` | `owner/repo` whose GitHub Releases the in-app updater checks. Without it, update checks are off |
+| `SITE_URL` | Where `docs/` is hosted (privacy policy, terms, licences). Defaults to the repo's GitHub Pages address |
+| `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | Sign `./gradlew assembleRelease` |
+
+### The Telegram proxy
+
+Telegram requests go through a Cloudflare Worker in [`worker/`](worker/), so the bot token never ships in the APK. Each install signs its requests with its own key, and the Worker limits how many requests it accepts.
+
+1. Set the secrets and deploy:
+   ```bash
+   cd worker
+   npm install
+   npx wrangler secret put TELEGRAM_BOT_TOKEN
+   npx wrangler secret put SERVER_CERT_SECRET
+   npm test
+   npx wrangler deploy
+   ```
+2. Set `PROXY_BASE_URL` in `local.properties` to your Worker's address.
+3. Optional: to change the app's registration key, make a new P-256 key pair. Put the public key in `APP_REG_PUB_SPKI` ([wrangler.toml](worker/wrangler.toml)) and the private key in [auth_key.h](app/src/main/cpp/auth_key.h), encoded the way that file decodes it. Then deploy and build again.
+
+### Porty
+
+Porty's animations are drawn in code. `python assets/mascot/build.py` rebuilds them into `app/src/main/res/raw`.
+
+## More
+
+- [How conversion works](assets/docs/animated_pipe.md): formats, limits and quality steps
+- [Contributing](CONTRIBUTING.md): setup, code layout and pull requests
+
+Made by Hassan Latif. MIT License, see [LICENSE](LICENSE). Built with [libwebp](https://developers.google.com/speed/webp) and [Lottie](https://github.com/airbnb/lottie-android), following WhatsApp's [sticker sample](https://github.com/WhatsApp/stickers).

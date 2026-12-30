@@ -1,0 +1,14 @@
+# Your proxy Worker (worker/). Without it, importing from Telegram is unavailable.
+# PROXY_BASE_URL=https://stickerport-proxy.YOUR_SUBDOMAIN.workers.dev
+
+# GitHub repo whose Releases the in-app updater checks. Without it, update checks are off.
+# GITHUB_REPO=hassanxs/StickerPort
+
+# Where docs/ is hosted. Defaults to https://<owner>.github.io/<repo> from GITHUB_REPO.
+# SITE_URL=https://hassanxs.github.io/StickerPort
+
+# Optional release signing credentials:
+# KEYSTORE_FILE=stickerport-release-key.jks
+# KEYSTORE_PASSWORD=your_keystore_password
+# KEY_ALIAS=your_key_alias
+# KEY_PASSWORD=your_key_password

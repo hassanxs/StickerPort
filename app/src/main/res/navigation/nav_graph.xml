@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/homeFragment">
+
+    <!-- Shared or opened sticker links jump here from anywhere. -->
+    <action
+        android:id="@+id/action_global_telegramImportFragment"
+        app:destination="@id/telegramImportFragment"
+        app:launchSingleTop="true" />
+
+    <fragment
+        android:id="@+id/onboardingFragment"
+        android:name="pk.org.x.stickerport.ui.onboarding.OnboardingFragment"
+        android:label="@string/nav_label_onboarding">
+        <action
+            android:id="@+id/action_onboardingFragment_to_homeFragment"
+            app:destination="@id/homeFragment"
+            app:popUpTo="@id/nav_graph"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="pk.org.x.stickerport.ui.home.HomeFragment"
+        android:label="@string/nav_home">
+        <action
+            android:id="@+id/action_homeFragment_to_telegramImportFragment"
+            app:destination="@id/telegramImportFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_downloadConversionFragment"
+            app:destination="@id/downloadConversionFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_manualUploadFragment"
+            app:destination="@id/manualUploadFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_stickerSelectionFragment"
+            app:destination="@id/stickerSelectionFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/telegramImportFragment"
+        android:name="pk.org.x.stickerport.ui.importpack.TelegramImportFragment"
+        android:label="@string/import_title">
+        <action
+            android:id="@+id/action_telegramImportFragment_to_downloadConversionFragment"
+            app:destination="@id/downloadConversionFragment" />
+        <action
+            android:id="@+id/action_telegramImportFragment_to_stickerSelectionFragment"
+            app:destination="@id/stickerSelectionFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/downloadConversionFragment"
+        android:name="pk.org.x.stickerport.ui.conversion.DownloadConversionFragment"
+        android:label="@string/conversion_heading">
+        <action
+            android:id="@+id/action_downloadConversionFragment_to_stickerSelectionFragment"
+            app:destination="@id/stickerSelectionFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/stickerSelectionFragment"
+        android:name="pk.org.x.stickerport.ui.selection.StickerSelectionFragment"
+        android:label="@string/nav_label_selection">
+        <action
+            android:id="@+id/action_stickerSelectionFragment_to_exportFragment"
+            app:destination="@id/exportFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/trayIconSelectionFragment"
+        android:name="pk.org.x.stickerport.ui.trayicon.TrayIconSelectionFragment"
+        android:label="@string/tray_title" />
+
+    <fragment
+        android:id="@+id/exportFragment"
+        android:name="pk.org.x.stickerport.ui.export.ExportFragment"
+        android:label="@string/export_hub_title">
+        <action
+            android:id="@+id/action_exportFragment_to_trayIconSelectionFragment"
+            app:destination="@id/trayIconSelectionFragment" />
+        <action
+            android:id="@+id/action_exportFragment_to_homeFragment"
+            app:destination="@id/homeFragment"
+            app:popUpTo="@id/homeFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/manualUploadFragment"
+        android:name="pk.org.x.stickerport.ui.manual.ManualUploadFragment"
+        android:label="@string/manual_title">
+        <!-- The finished upload is now a saved pack; going back must not re-create it. -->
+        <action
+            android:id="@+id/action_manualUploadFragment_to_stickerSelectionFragment"
+            app:destination="@id/stickerSelectionFragment"
+            app:popUpTo="@id/manualUploadFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/storageManagementFragment"
+        android:name="pk.org.x.stickerport.ui.storage.StorageManagementFragment"
+        android:label="@string/nav_packs">
+        <action
+            android:id="@+id/action_storageManagementFragment_to_stickerSelectionFragment"
+            app:destination="@id/stickerSelectionFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="pk.org.x.stickerport.ui.settings.SettingsFragment"
+        android:label="@string/nav_settings" />
+
+</navigation>
