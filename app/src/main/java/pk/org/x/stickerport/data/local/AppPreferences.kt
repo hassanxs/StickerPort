@@ -11,6 +11,9 @@ class AppPreferences(context: Context) {
 
     companion object {
         const val PREFS_NAME = "stickerport_prefs"
+
+        /** The app's name, as packs' author when none is set; matches app_name. */
+        const val APP_AUTHOR = "StickerPort"
         private const val KEY_DEFAULT_AUTHOR = "default_author"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_PREFER_UNEXPORTED = "prefer_unexported_selection"
@@ -30,6 +33,10 @@ class AppPreferences(context: Context) {
     var defaultAuthor: String
         get() = prefs.getString(KEY_DEFAULT_AUTHOR, "").orEmpty()
         set(value) = prefs.edit { putString(KEY_DEFAULT_AUTHOR, value.trim()) }
+
+    /** The author new packs start with: the one set in Settings, else the app's name. Editable per pack. */
+    val packAuthor: String
+        get() = defaultAuthor.ifBlank { APP_AUTHOR }
 
     var themeMode: Int
         get() = prefs.getInt(KEY_THEME_MODE, THEME_SYSTEM)

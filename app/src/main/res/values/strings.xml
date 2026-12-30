@@ -112,7 +112,6 @@
     </plurals>
     <string name="manual_failed">Something went wrong while creating the pack. Please try again.</string>
     <string name="manual_pack_name">My pack %1$d</string>
-    <string name="manual_pack_publisher">Me</string>
     <plurals name="manual_add_more">
         <item quantity="one">Add %1$d more image. WhatsApp needs at least 3.</item>
         <item quantity="other">Add %1$d more images. WhatsApp needs at least 3.</item>
@@ -238,8 +237,8 @@
     <string name="trim_range">%1$s to %2$s (%3$s s)</string>
     <string name="settings_preferences">Preferences</string>
     <string name="settings_default_author_title">Default pack author</string>
-    <string name="settings_default_author_hint">Author name (optional)</string>
-    <string name="settings_default_author_helper">Pre-filled automatically when creating or exporting packs.</string>
+    <string name="settings_default_author_hint">Author name</string>
+    <string name="settings_default_author_helper">Every new pack starts with this author, and you can change it per pack. Leave it empty to use StickerPort.</string>
     <string name="settings_theme">Appearance</string>
     <string name="settings_theme_system">Follow system</string>
     <string name="settings_theme_light">Light</string>

@@ -59,6 +59,7 @@ class ExportViewModel(
 
     companion object {
         const val MAX_NAME_LENGTH = 128 // WhatsApp limit for pack name and publisher
+        private val OLD_DEFAULT_AUTHORS = setOf("Telegram", "Me")
         private const val COVER_SIZE = 96 // .wastickers tray icon, like WhatsApp's
         private val UNSAFE_FILE_CHARS = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]+")
 
@@ -89,9 +90,9 @@ class ExportViewModel(
             val multi = raw.size > 1
             val items = raw.mapIndexed { index, pack ->
                 val count = stickersOf(pack.identifier).size
-                val defaultAuthor = preferences.defaultAuthor
-                val resolvedPublisher = if (pack.publisher.isBlank() || pack.publisher == "Telegram" || pack.publisher == "Me") {
-                    defaultAuthor.ifBlank { pack.publisher }
+                // Packs made before the app's name became the default still say "Telegram" or "Me".
+                val resolvedPublisher = if (pack.publisher.isBlank() || pack.publisher in OLD_DEFAULT_AUTHORS) {
+                    preferences.packAuthor
                 } else {
                     pack.publisher
                 }

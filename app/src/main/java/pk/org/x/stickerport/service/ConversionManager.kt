@@ -230,7 +230,7 @@ class ConversionManager(
                 StickerPackEntity(
                     identifier = packName,
                     name = packTitle,
-                    publisher = preferences.defaultAuthor.ifBlank { "Telegram" },
+                    publisher = preferences.packAuthor,
                     trayImageFile = "",
                     publisherEmail = "",
                     publisherWebsite = "",

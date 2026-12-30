@@ -57,7 +57,7 @@ sealed class ManualUploadEvent {
     data class FileOpened(val title: String, val count: Int) : ManualUploadEvent()
 }
 
-/** What a .wastickers file brought besides its images: they replace the default name, author and icon. */
+/** What a .wastickers file brought besides its images: its name and icon replace the defaults. */
 data class ImportedPackInfo(val title: String, val author: String, val cover: File?, val dir: File)
 
 class ManualUploadViewModel(
@@ -264,8 +264,7 @@ class ManualUploadViewModel(
             StickerPackEntity(
                 identifier = packId,
                 name = info?.title?.ifBlank { null } ?: appContext.getString(R.string.manual_pack_name, packNumber),
-                publisher = info?.author?.ifBlank { null }
-                    ?: preferences.defaultAuthor.ifBlank { appContext.getString(R.string.manual_pack_publisher) },
+                publisher = preferences.packAuthor,
                 trayImageFile = if (trayOk) trayFile.absolutePath else "",
                 publisherEmail = "",
                 publisherWebsite = "",

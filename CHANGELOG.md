@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Edit packs after making them: set each sticker's emojis, remove stickers, change their order and add more.
 - Back up all packs to one file in Settings, and restore them, for example on a new phone.
 
+### Changed
+- New packs are by "StickerPort" unless you set your own default author in Settings. You can still change the author of each pack before adding it.
+
 ### Fixed
 - The intro screens no longer glare in dark mode.
 - Animated and video Telegram packs show a preview picture instead of a grey box.

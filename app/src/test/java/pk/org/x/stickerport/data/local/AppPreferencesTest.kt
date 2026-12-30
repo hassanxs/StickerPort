@@ -41,4 +41,13 @@ class AppPreferencesTest {
         assertFalse(reloaded.preferUnexportedSelection)
         assertTrue(reloaded.defaultConvertFirst30)
     }
+
+    @Test
+    fun `new packs are by StickerPort unless a default author is set`() {
+        assertEquals("StickerPort", prefs.packAuthor)
+        prefs.defaultAuthor = "Hassan"
+        assertEquals("Hassan", prefs.packAuthor)
+        prefs.defaultAuthor = "   "
+        assertEquals("StickerPort", prefs.packAuthor)
+    }
 }

@@ -96,7 +96,8 @@
                             app:boxCornerRadiusTopEnd="12dp"
                             app:boxCornerRadiusTopStart="12dp"
                             app:endIconMode="clear_text"
-                            app:helperText="@string/settings_default_author_helper">
+                            app:helperText="@string/settings_default_author_helper"
+                            app:placeholderText="@string/app_name">
 
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etDefaultAuthor"
