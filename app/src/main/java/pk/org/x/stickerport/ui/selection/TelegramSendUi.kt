@@ -1,5 +1,6 @@
 package pk.org.x.stickerport.ui.selection
 
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.text.InputType
@@ -158,11 +159,19 @@ class TelegramSendUi(private val fragment: Fragment, private val sender: Telegra
                 .setTitle(R.string.tg_sent_title)
                 .setMessage(R.string.tg_sent_message)
                 .setPositiveButton(R.string.tg_open_pack) { _, _ ->
-                    runCatching { fragment.startActivity(Intent(Intent.ACTION_VIEW, link.toUri())) }
+                    val opened = runCatching { fragment.startActivity(Intent(Intent.ACTION_VIEW, link.toUri())) }.isSuccess
+                    if (!opened) copyLink(link, R.string.tg_link_copied_no_app)
                 }
+                .setNeutralButton(R.string.tg_copy_link) { _, _ -> copyLink(link, R.string.tg_link_copied) }
                 .setNegativeButton(R.string.action_close, null)
                 .create()
         )
+    }
+
+    /** No Telegram or browser on the phone: the link still reaches the user through the clipboard. */
+    private fun copyLink(link: String, message: Int) {
+        context.getSystemService<ClipboardManager>()?.setPrimaryClip(ClipData.newPlainText(link, link))
+        snack(context.getString(message))
     }
 
     private fun fail(e: TelegramSendException) {

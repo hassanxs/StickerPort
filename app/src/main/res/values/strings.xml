@@ -322,6 +322,9 @@
     <string name="tg_sending">Sending %1$d of %2$d…</string>
     <string name="tg_sent_title">On Telegram now</string>
     <string name="tg_sent_message">Your pack is on Telegram, under your account. Open it to add it to your stickers.</string>
+    <string name="tg_copy_link">Copy link</string>
+    <string name="tg_link_copied">Link copied</string>
+    <string name="tg_link_copied_no_app">No app here can open Telegram links, so the link is copied</string>
     <string name="tg_open_pack">Open in Telegram</string>
     <string name="tg_send_no_still">Only still stickers can go to Telegram for now, and this pack has none.</string>
     <string name="tg_send_offline">Couldn\'t reach Telegram. Check your connection and try again.</string>
