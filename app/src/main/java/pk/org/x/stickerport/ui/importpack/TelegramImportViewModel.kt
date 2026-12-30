@@ -89,8 +89,9 @@ class TelegramImportViewModel(
         val fileId = set.previewFileId ?: return null
         val previewDir = File(cacheDir, "previews").apply { mkdirs() }
         val base = File(previewDir, "pack_${set.name}")
-        previewDir.listFiles { _, name -> name.startsWith("pack_${set.name}") }?.firstOrNull()?.let {
-            if (it.length() > 0) return it.absolutePath
+        // Earlier versions saved animated previews (.tgs/.webm) that cannot be shown; download those again.
+        previewDir.listFiles { _, name -> name.startsWith("pack_${set.name}") }?.forEach {
+            if (it.extension.lowercase() in MOVING_TYPES) it.delete() else if (it.length() > 0) return it.absolutePath
         }
         val outcome = repository.downloadTelegramFile(fileId, base)
         if (!outcome.success) return null
@@ -98,6 +99,8 @@ class TelegramImportViewModel(
         return resolved.takeIf { it.exists() && it.length() > 0 }?.absolutePath
     }
 }
+
+private val MOVING_TYPES = setOf("tgs", "webm")
 
 /** Parses Telegram sticker pack links and bare pack names. */
 object TelegramLink {

@@ -23,11 +23,19 @@ data class TelegramStickerSet(
     val thumbnail: PhotoSize? = null
 )
 
+/**
+ * A still picture for the pack card. Animated and video packs often have an animated set thumbnail
+ * (TGS or WebM) that an image view cannot draw, so they use the first sticker's thumbnail, which
+ * Telegram always sends as a still picture.
+ */
 val TelegramStickerSet.previewFileId: String?
-    get() = thumbnail?.fileId
-        ?: stickers.firstOrNull()?.thumbnail?.fileId
-        // A raw sticker file is only usable as a preview when it is a still image (not TGS/WebM).
-        ?: stickers.firstOrNull { !it.isAnimated && !it.isVideo }?.fileId
+    get() {
+        val moving = stickers.any { it.isAnimated || it.isVideo }
+        val firstStill = stickers.firstOrNull()?.thumbnail?.fileId
+        return (if (moving) firstStill ?: thumbnail?.fileId else thumbnail?.fileId ?: firstStill)
+            // A raw sticker file is only usable as a preview when it is a still image (not TGS/WebM).
+            ?: stickers.firstOrNull { !it.isAnimated && !it.isVideo }?.fileId
+    }
 
 object TelegramResponseParser {
 
