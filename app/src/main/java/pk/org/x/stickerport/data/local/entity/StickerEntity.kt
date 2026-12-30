@@ -27,5 +27,7 @@ data class StickerEntity(
     val isSelected: Boolean = false,
     val isAnimated: Boolean = false,
     /** Identifier of the child export batch this sticker is assigned to, or null if not yet assigned. */
-    val exportPackId: String? = null
+    val exportPackId: String? = null,
+    /** Place in the pack; ties keep the order the stickers were added in. */
+    val position: Int = 0
 )

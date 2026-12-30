@@ -7,12 +7,14 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import pk.org.x.stickerport.data.local.dao.StickerDao
+import pk.org.x.stickerport.data.local.dao.StickerEditDao
 import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.data.local.entity.StickerPackEntity
 
-@Database(entities = [StickerPackEntity::class, StickerEntity::class], version = 4, exportSchema = false)
+@Database(entities = [StickerPackEntity::class, StickerEntity::class], version = 5, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun stickerDao(): StickerDao
+    abstract fun stickerEditDao(): StickerEditDao
 
     companion object {
         @Volatile
@@ -39,6 +41,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Stickers get a place in their pack so packs can be reordered; today's order is kept. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE stickers ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE stickers SET position = id")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -46,7 +56,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "stickerport_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                 INSTANCE = instance
                 instance

@@ -12,18 +12,28 @@ import pk.org.x.stickerport.R
 import pk.org.x.stickerport.databinding.ItemSelectableStickerBinding
 import pk.org.x.stickerport.ui.common.clearImage
 import pk.org.x.stickerport.ui.common.loadStickerFile
+import pk.org.x.stickerport.utils.EmojiText
 
 class SelectableStickerAdapter(
-    private val onToggle: (Long) -> Unit
+    /** A tap: toggles the selection, or opens the sticker's options in edit mode. */
+    private val onClick: (Long) -> Unit
 ) : ListAdapter<SelectableSticker, SelectableStickerAdapter.ViewHolder>(Diff) {
+
+    /** Edit mode shows each sticker's emojis. */
+    var editing = false
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyItemRangeChanged(0, itemCount)
+        }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
         ViewHolder(ItemSelectableStickerBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = getItem(position)
-        holder.bind(item)
-        holder.itemView.setOnClickListener { onToggle(item.entity.id) }
+        holder.bind(item, editing)
+        holder.itemView.setOnClickListener { onClick(item.entity.id) }
     }
 
     override fun onViewRecycled(holder: ViewHolder) {
@@ -32,7 +42,9 @@ class SelectableStickerAdapter(
     }
 
     class ViewHolder(val binding: ItemSelectableStickerBinding) : RecyclerView.ViewHolder(binding.root) {
-        fun bind(item: SelectableSticker) {
+        fun bind(item: SelectableSticker, editing: Boolean) {
+            binding.txtEmojis.visibility = if (editing) View.VISIBLE else View.GONE
+            binding.txtEmojis.text = EmojiText.fromStored(item.entity.emojis)
             // Grids show a still frame; dozens of animations at once stutter on mid-range phones.
             binding.imgSticker.loadStickerFile(item.entity.imageFile)
             binding.cardSticker.strokeColor =

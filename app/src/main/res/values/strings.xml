@@ -63,6 +63,29 @@
     <string name="selection_kind_to_animated">WhatsApp packs can\'t mix animated and still stickers. Selecting this one clears your still stickers.</string>
     <string name="selection_kind_to_static">WhatsApp packs can\'t mix animated and still stickers. Selecting this one clears your animated stickers.</string>
     <string name="selection_kind_switch">Switch</string>
+    <string name="selection_edit">Edit</string>
+    <string name="selection_edit_done">Done</string>
+    <string name="selection_edit_hint">Tap a sticker to set its emojis or remove it. Hold and drag to change the order.</string>
+    <string name="selection_add_stickers">Add stickers</string>
+    <string name="selection_adding">Adding stickers…</string>
+    <string name="sticker_options_emojis">Set emojis (%1$s)</string>
+    <string name="sticker_options_remove">Remove from pack</string>
+    <string name="emojis_title">Emojis for this sticker</string>
+    <string name="emojis_message">WhatsApp suggests the sticker when someone types these emojis.</string>
+    <string name="emojis_hint">Up to 3 emojis</string>
+    <string name="emojis_needed">Type at least one emoji. WhatsApp needs one for every sticker.</string>
+    <string name="remove_sticker_title">Remove this sticker?</string>
+    <string name="remove_sticker_message">It is deleted from this pack. If the pack is in WhatsApp, tap Update in WhatsApp afterwards.</string>
+    <string name="action_save">Save</string>
+    <string name="action_remove">Remove</string>
+    <plurals name="stickers_added">
+        <item quantity="one">%1$d sticker added</item>
+        <item quantity="other">%1$d stickers added</item>
+    </plurals>
+    <plurals name="stickers_added_some_failed">
+        <item quantity="one">%1$d sticker added, %2$d couldn\'t be converted</item>
+        <item quantity="other">%1$d stickers added, %2$d couldn\'t be converted</item>
+    </plurals>
     <string name="state_selected">Selected</string>
     <string name="state_not_selected">Not selected</string>
     <string name="status_downloading">Downloading</string>

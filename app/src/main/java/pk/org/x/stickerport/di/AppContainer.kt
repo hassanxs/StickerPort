@@ -7,6 +7,7 @@ import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.data.network.FileDownloader
 import pk.org.x.stickerport.data.network.ProxyAuthManager
 import pk.org.x.stickerport.data.network.TelegramBotApi
+import pk.org.x.stickerport.data.repository.PackEditor
 import pk.org.x.stickerport.data.repository.StickerRepository
 import pk.org.x.stickerport.engine.StickerConversionEngine
 import pk.org.x.stickerport.service.ConversionManager
@@ -63,6 +64,10 @@ class AppContainer(context: Context) {
             fileDownloader = fileDownloader,
             conversionEngine = conversionEngine
         )
+    }
+
+    val packEditor: PackEditor by lazy {
+        PackEditor(database.stickerEditDao())
     }
 
     val preferences: AppPreferences by lazy {

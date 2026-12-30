@@ -60,24 +60,24 @@ interface StickerDao {
     @Query("SELECT * FROM sticker_packs WHERE identifier = :packId LIMIT 1")
     fun getPackByIdBlocking(packId: String): StickerPackEntity?
 
-    @Query("SELECT * FROM stickers WHERE packId = :packId")
+    @Query("SELECT * FROM stickers WHERE packId = :packId ORDER BY position, id")
     suspend fun getStickersForPackSync(packId: String): List<StickerEntity>
 
     // Blocking version for ContentProvider
-    @Query("SELECT * FROM stickers WHERE packId = :packId")
+    @Query("SELECT * FROM stickers WHERE packId = :packId ORDER BY position, id")
     fun getStickersForPackSyncBlocking(packId: String): List<StickerEntity>
 
-    @Query("SELECT * FROM stickers WHERE packId = :packId AND status = 'READY' AND isSelected = 1")
+    @Query("SELECT * FROM stickers WHERE packId = :packId AND status = 'READY' AND isSelected = 1 ORDER BY position, id")
     suspend fun getSelectedReadyStickersForPackSync(packId: String): List<StickerEntity>
 
-    @Query("SELECT * FROM stickers WHERE exportPackId = :exportPackId AND status = 'READY'")
+    @Query("SELECT * FROM stickers WHERE exportPackId = :exportPackId AND status = 'READY' ORDER BY position, id")
     suspend fun getReadyStickersForExportPackSync(exportPackId: String): List<StickerEntity>
 
-    @Query("SELECT * FROM stickers WHERE exportPackId = :exportPackId AND status = 'READY'")
+    @Query("SELECT * FROM stickers WHERE exportPackId = :exportPackId AND status = 'READY' ORDER BY position, id")
     fun getReadyStickersForExportPackBlocking(exportPackId: String): List<StickerEntity>
 
     // Blocking fallback for legacy single-pack exports without exportPackId
-    @Query("SELECT * FROM stickers WHERE packId = :packId AND status = 'READY' AND isSelected = 1")
+    @Query("SELECT * FROM stickers WHERE packId = :packId AND status = 'READY' AND isSelected = 1 ORDER BY position, id")
     fun getSelectedReadyStickersForPackSyncBlocking(packId: String): List<StickerEntity>
 
     @Query("UPDATE stickers SET status = :status WHERE id = :stickerId")

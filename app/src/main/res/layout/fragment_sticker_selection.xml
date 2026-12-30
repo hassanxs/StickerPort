@@ -39,6 +39,15 @@
                     android:layout_marginStart="8dp"
                     tools:text="120 selected" />
 
+                <!-- Edit mode: emojis, removing, reordering and adding stickers. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnEdit"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/selection_edit" />
+
             </LinearLayout>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
@@ -164,6 +173,14 @@
             android:layout_height="wrap_content"
             android:enabled="false"
             tools:text="Continue (120)" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAddStickers"
+            style="@style/Widget.StickerPort.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/selection_add_stickers"
+            android:visibility="gone" />
 
     </LinearLayout>
 
