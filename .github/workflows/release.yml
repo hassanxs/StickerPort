@@ -30,7 +30,20 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
+      - name: Check the signing secrets are set
+        id: secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Signing secrets are not set, so this tag was not built here. Add KEYSTORE_BASE64, KEYSTORE_PASSWORD and KEY_PASSWORD (see the README), or publish the release by hand."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check the tag matches the app version
+        if: steps.secrets.outputs.ready == 'true'
         run: |
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
@@ -40,17 +53,15 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Restore the signing key
+        if: steps.secrets.outputs.ready == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::The KEYSTORE_BASE64 secret is missing"
-            exit 1
-          fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Test and build the signed APK
+        if: steps.secrets.outputs.ready == 'true'
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -62,6 +73,7 @@ jobs:
           ./gradlew detekt testDebugUnitTest assembleRelease
 
       - name: Check the APK signature
+        if: steps.secrets.outputs.ready == 'true'
         run: |
           APK="app/build/outputs/apk/release/StickerPort-v$VERSION.apk"
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -69,6 +81,7 @@ jobs:
           echo "APK=$APK" >> "$GITHUB_ENV"
 
       - name: Write the release notes from CHANGELOG.md
+        if: steps.secrets.outputs.ready == 'true'
         run: |
           awk -v v="$VERSION" '
             index($0, "## [" v "]") == 1 { found = 1; next }
@@ -80,6 +93,7 @@ jobs:
           cat "$RUNNER_TEMP/notes.md"
 
       - name: Publish the release
+        if: steps.secrets.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
