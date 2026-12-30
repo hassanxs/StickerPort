@@ -92,13 +92,35 @@ class StorageViewModel(
         }
     }
 
-    /** Clears image caches only; in-flight downloads and temp files of running work are left alone. */
+    /**
+     * Clears image caches and leftover temporary files: edited and shared pictures, finished downloads.
+     * Files from the last few minutes and the folder of a running conversion are left alone, since a
+     * screen or the conversion may still be using them.
+     */
     fun clearCache() {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { Glide.get(appContext).clearDiskCache() }
+            withContext(Dispatchers.IO) {
+                Glide.get(appContext).clearDiskCache()
+                val running = conversionManager.progressData.value.takeIf { it.isRunning }?.packName
+                val keep = setOfNotNull(GLIDE_DIR, UPDATES_DIR, running?.let { "telegram/$it" })
+                val cutoff = System.currentTimeMillis() - RECENT_MS
+                appContext.cacheDir.walkBottomUp()
+                    .filter { it != appContext.cacheDir }
+                    .filter { file -> keep.none { file.relativeTo(appContext.cacheDir).path.replace('\\', '/').startsWith(it) } }
+                    .forEach { file ->
+                        if (file.isFile && file.lastModified() < cutoff) file.delete()
+                        if (file.isDirectory) file.delete() // only goes when empty
+                    }
+            }
             Glide.get(appContext).clearMemory()
             load()
         }
+    }
+
+    private companion object {
+        const val GLIDE_DIR = "image_manager_disk_cache"
+        const val UPDATES_DIR = "updates" // downloaded app updates; the update manager cleans these
+        const val RECENT_MS = 10 * 60 * 1000L
     }
 
     private fun packDir(packId: String) = File(appContext.filesDir, "packs/$packId")

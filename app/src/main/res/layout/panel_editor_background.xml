@@ -61,13 +61,6 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/editor_undo" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnStartOver"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/editor_start_over" />
     </LinearLayout>
 
     <LinearLayout
@@ -94,6 +87,13 @@
             android:valueFrom="8"
             android:valueTo="80"
             app:labelBehavior="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStartOver"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/editor_start_over" />
     </LinearLayout>
 
     <TextView
