@@ -82,7 +82,7 @@ Telegram requests go through a Cloudflare Worker in [`worker/`](worker/), so the
 
 ### Porty
 
-Porty's animations are drawn in code. `python assets/mascot/build.py` rebuilds them into `app/src/main/res/raw`.
+Porty is drawn in code. `python assets/mascot/build.py` rebuilds his animations into `app/src/main/res/raw`, and `python assets/mascot/icons.py` rebuilds the app icon and logo.
 
 ## More
 

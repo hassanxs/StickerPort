@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/ic_notification"
-    android:inset="30%" />
+<!-- Themed (monochrome) launcher icon: Porty's silhouette. Made by assets/mascot/icons.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="54"
+        android:translateY="54"
+        android:scaleX="0.5"
+        android:scaleY="0.5">
+        <path
+            android:fillType="evenOdd"
+            android:pathData="M-42,-17C-42,-29.15 -32.15,-39 -20,-39L11,-39C13.76,-39 17.58,-37.42 19.54,-35.46L38.46,-16.54C40.42,-14.58 42,-10.76 42,-8L42,17C42,29.15 32.15,39 20,39L-20,39C-32.15,39 -42,29.15 -42,17ZM19,-35L38,-15L21.5,-18.5ZM-20,-6a6,8 0,1 0,12,0a6,8 0,1 0,-12,0ZM8,-6a6,8 0,1 0,12,0a6,8 0,1 0,-12,0ZM-8,9L8,9C8,18.9 -8,18.9 -8,9Z"
+            android:fillColor="#FFFFFFFF" />
+    </group>
+</vector>

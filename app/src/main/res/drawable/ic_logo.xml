@@ -1,33 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- In-app and splash logo: the sticker mark, enlarged, on the brand violet tile. -->
+<!-- In-app and splash logo: Porty on the brand violet tile. Made by assets/mascot/icons.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="@color/launcher_background"
-        android:pathData="M28,0h52a28,28 0,0 1,28 28v52a28,28 0,0 1,-28 28h-52a28,28 0,0 1,-28 -28v-52a28,28 0,0 1,28 -28z" />
+        android:pathData="M28,0h52a28,28 0,0 1,28 28v52a28,28 0,0 1,-28 28h-52a28,28 0,0 1,-28 -28v-52a28,28 0,0 1,28 -28z"
+        android:fillColor="@color/launcher_background" />
     <group
-        android:pivotX="54"
-        android:pivotY="53"
-        android:scaleX="1.45"
-        android:scaleY="1.45">
-        <!-- soft shadow -->
+        android:translateX="54"
+        android:translateY="53"
+        android:scaleX="0.98"
+        android:scaleY="0.98">
         <path
-            android:fillColor="#33000000"
-            android:pathData="M38,33h30c5,0 9,4 9,9v14l-21,21h-18c-5,0 -9,-4 -9,-9v-26c0,-5 4,-9 9,-9z" />
-        <!-- sticker body -->
+            android:pathData="M-38,-12C-38,-24.15 -28.15,-34 -16,-34L15,-34C17.76,-34 21.58,-32.42 23.54,-30.46L42.46,-11.54C44.42,-9.58 46,-5.76 46,-3L46,22C46,34.15 36.15,44 24,44L-16,44C-28.15,44 -38,34.15 -38,22Z"
+            android:fillColor="#FFCBC0EE" />
         <path
+            android:pathData="M-42,-17C-42,-29.15 -32.15,-39 -20,-39L11,-39C13.76,-39 17.58,-37.42 19.54,-35.46L38.46,-16.54C40.42,-14.58 42,-10.76 42,-8L42,17C42,29.15 32.15,39 20,39L-20,39C-32.15,39 -42,29.15 -42,17Z"
             android:fillColor="#FFFFFFFF"
-            android:pathData="M37,31h30c5,0 9,4 9,9v14l-21,21h-18c-5,0 -9,-4 -9,-9v-26c0,-5 4,-9 9,-9z" />
-        <!-- peeled corner -->
+            android:strokeColor="#FF231A4A"
+            android:strokeWidth="3.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
         <path
-            android:fillColor="#FFCBC0EE"
-            android:pathData="M76,54l-21,21v-12c0,-5 4,-9 9,-9z" />
-        <!-- arrow -->
+            android:pathData="M16,-39L42,-13L20,-17Z"
+            android:fillColor="#FF8F75F5"
+            android:strokeColor="#FF231A4A"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
         <path
-            android:fillColor="#FF5B3CC4"
-            android:pathData="M38,50h17v-7l12,10.5l-12,10.5v-7h-17z" />
+            android:pathData="M-30,-27L-22,-33"
+            android:strokeColor="#FFCBC0EE"
+            android:strokeWidth="3.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M-20,-6a6,8 0,1 0,12,0a6,8 0,1 0,-12,0Z"
+            android:fillColor="#FF231A4A" />
+        <path
+            android:pathData="M-13.9,-9.6a2.3,2.3 0,1 0,4.6,0a2.3,2.3 0,1 0,-4.6,0Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M-17.7,-2.6a1.1,1.1 0,1 0,2.2,0a1.1,1.1 0,1 0,-2.2,0Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M8,-6a6,8 0,1 0,12,0a6,8 0,1 0,-12,0Z"
+            android:fillColor="#FF231A4A" />
+        <path
+            android:pathData="M14.1,-9.6a2.3,2.3 0,1 0,4.6,0a2.3,2.3 0,1 0,-4.6,0Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M10.3,-2.6a1.1,1.1 0,1 0,2.2,0a1.1,1.1 0,1 0,-2.2,0Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M-32,9a5,3 0,1 0,10,0a5,3 0,1 0,-10,0Z"
+            android:fillColor="#B3FF9DB5" />
+        <path
+            android:pathData="M22,9a5,3 0,1 0,10,0a5,3 0,1 0,-10,0Z"
+            android:fillColor="#B3FF9DB5" />
+        <path
+            android:pathData="M-8,9L8,9C8,18.9 -8,18.9 -8,9Z"
+            android:fillColor="#FF231A4A" />
+        <path
+            android:pathData="M-3.8,14.6a3.8,1.9 0,1 0,7.6,0a3.8,1.9 0,1 0,-7.6,0Z"
+            android:fillColor="#FFFF6F91" />
     </group>
 </vector>

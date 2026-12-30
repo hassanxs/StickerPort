@@ -28,7 +28,7 @@ Everything is under `app/src/main/`; Kotlin code is in `java/pk/org/x/stickerpor
 | `update/` | In-app updater |
 | `cpp/` | JNI bridge to `libwebp` |
 
-Outside the app: `worker/` is the Telegram proxy, `docs/` is the website, and `assets/mascot/` draws Porty, the mascot (`python assets/mascot/build.py` rebuilds his animations).
+Outside the app: `worker/` is the Telegram proxy, `docs/` is the website, and `assets/mascot/` draws Porty, the mascot (`build.py` rebuilds his animations, `icons.py` the app icon).
 
 ## Pull requests
 
