@@ -62,7 +62,7 @@ class TelegramSender(
             items.put(JSONObject().put("file_id", fileId).put("emojis", JSONArray(EmojiText.parse(EmojiText.fromStored(sticker.emojis)))))
             progress(i + 1, stickers.size)
         }
-        val body = JSONObject().put("name", newSetName()).put("title", title.take(MAX_TITLE)).put("stickers", items)
+        val body = JSONObject().put("name", newSetName(title)).put("title", title.take(MAX_TITLE)).put("stickers", items)
         val name = postJson("/v1/tg/create/$code", body.toString().toRequestBody(JSON)).getString("name")
         return "https://t.me/addstickers/$name"
     }
@@ -91,10 +91,10 @@ class TelegramSender(
         throw TelegramSendException(error, json?.optString("detail")?.ifBlank { json.optString("error") } ?: "Bad answer")
     }
 
-    /** A fresh pack name such as "sp_k3x9q2a7"; the proxy adds the bot's "_by_" ending. */
-    private fun newSetName(): String {
+    /** A pack name made from the title, such as "porty_test_k3x9"; the proxy adds the bot's "_by_" ending. */
+    private fun newSetName(title: String): String {
         val random = SecureRandom()
-        return "sp_" + (1..NAME_CHARS).map { ALPHABET[random.nextInt(ALPHABET.length)] }.joinToString("")
+        return setNameFor(title, (1..NAME_CHARS).map { ALPHABET[random.nextInt(ALPHABET.length)] }.joinToString(""))
     }
 
     private companion object {
@@ -102,7 +102,23 @@ class TelegramSender(
         val WEBP = "image/webp".toMediaType()
         val JSON = "application/json".toMediaType()
         const val ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
-        const val NAME_CHARS = 10
+        const val NAME_CHARS = 4
         const val MAX_TITLE = 64
     }
+}
+
+private const val SLUG_CHARS = 20
+private val NOT_SLUG = Regex("[^a-z0-9]+")
+private val MARKS = Regex("\\p{Mn}+")
+
+/**
+ * Telegram's pack name from the title: Latin letters, digits and single underscores, starting with a letter.
+ * "Porty Test!" with [suffix] "k3x9" becomes "porty_test_k3x9". Accents are dropped; a title with no
+ * Latin letters falls back to "sp". The suffix keeps names unique when a title is used twice.
+ */
+fun setNameFor(title: String, suffix: String): String {
+    val plain = MARKS.replace(java.text.Normalizer.normalize(title.lowercase(), java.text.Normalizer.Form.NFD), "")
+    var slug = NOT_SLUG.replace(plain, "_").trim('_').take(SLUG_CHARS).trimEnd('_')
+    if (slug.isEmpty()) slug = "sp" else if (!slug[0].isLetter()) slug = "sp_$slug"
+    return "${slug}_$suffix"
 }
