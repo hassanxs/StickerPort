@@ -1,6 +1,7 @@
 package pk.org.x.stickerport.ui.manual
 
 import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.Log
 import androidx.annotation.StringRes
@@ -15,6 +16,7 @@ import pk.org.x.stickerport.data.wastickers.WastickersArchive
 import pk.org.x.stickerport.engine.ConversionConfig
 import pk.org.x.stickerport.engine.StickerConversionEngine
 import pk.org.x.stickerport.engine.StickerConversionResult
+import pk.org.x.stickerport.engine.decoder.VideoClip
 import pk.org.x.stickerport.service.STATUS_READY
 import pk.org.x.stickerport.utils.ImageProcessor
 import kotlinx.coroutines.CancellationException
@@ -37,8 +39,14 @@ enum class UploadStatus { IDLE, PROCESSING, READY, FAILED }
 data class ManualUploadItem(
     val uri: Uri,
     val status: UploadStatus = UploadStatus.IDLE,
-    val finalPath: String = ""
-)
+    val finalPath: String = "",
+    /** Length of a video in ms; 0 for pictures and GIFs. */
+    val videoMs: Long = 0,
+    /** The part of a video that becomes the sticker. */
+    val clip: VideoClip? = null
+) {
+    val isVideo: Boolean get() = videoMs > 0
+}
 
 sealed class ManualUploadEvent {
     data class NavigateToSelection(val packId: String, val skipped: Int) : ManualUploadEvent()
@@ -73,6 +81,7 @@ class ManualUploadViewModel(
 
     val maxItems: Int get() = config.maxPackStickers
     val minItems: Int get() = config.minPackStickers
+    val maxClipMs: Long get() = config.maxDurationMs
 
     fun addFiles(uris: List<Uri>) {
         var dropped = 0
@@ -84,7 +93,35 @@ class ManualUploadViewModel(
             current + fresh.take(room).map { ManualUploadItem(it) }
         }
         if (dropped > 0) _events.trySend(ManualUploadEvent.ShowMessage(R.string.manual_limit_reached, config.maxPackStickers))
+        findVideos(uris)
     }
+
+    /** Videos get their length and a first clip; reading them takes a moment, so it happens in the background. */
+    private fun findVideos(uris: List<Uri>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            uris.forEach { uri ->
+                if (appContext.contentResolver.getType(uri)?.startsWith("video/") != true) return@forEach
+                val length = videoLength(uri)
+                if (length <= 0) return@forEach
+                val clip = VideoClip(0, minOf(length, StickerConversionEngine.DEFAULT_CLIP_MS))
+                _items.update { list -> list.map { if (it.uri == uri) it.copy(videoMs = length, clip = clip) else it } }
+            }
+        }
+    }
+
+    private fun videoLength(uri: Uri): Long {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(appContext, uri)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        } catch (_: RuntimeException) {
+            0L
+        } finally {
+            retriever.release()
+        }
+    }
+
+    fun setClip(uri: Uri, clip: VideoClip) = _items.update { list -> list.map { if (it.uri == uri) it.copy(clip = clip) else it } }
 
     fun removeFile(uri: Uri) = _items.update { list -> list.filterNot { it.uri == uri } }
 
@@ -153,7 +190,8 @@ class ManualUploadViewModel(
                     inputs.mapIndexed { i, (item, file) ->
                         async {
                             val out = File(packDir, "sticker_$i.webp")
-                            val ok = file != null && engine.convertSticker(file, out, animatedPack) is StickerConversionResult.Success
+                            val ok = file != null &&
+                                engine.convertSticker(file, out, animatedPack, item.clip) is StickerConversionResult.Success
                             setStatus(item.uri, if (ok) UploadStatus.READY else UploadStatus.FAILED, if (ok) out.absolutePath else "")
                         }
                     }.awaitAll()

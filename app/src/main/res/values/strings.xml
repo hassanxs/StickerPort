@@ -15,7 +15,7 @@
     <string name="home_import_title">Bring over a Telegram pack</string>
     <string name="home_import_subtitle">Paste a t.me/addstickers link. Still, animated and video stickers all make the trip.</string>
     <string name="home_manual_title">Make a pack from your pictures</string>
-    <string name="home_manual_subtitle">3 to 30 photos or GIFs become WhatsApp stickers</string>
+    <string name="home_manual_subtitle">3 to 30 photos, GIFs or videos become WhatsApp stickers</string>
     <string name="home_recent_title">Recent packs</string>
     <string name="error_load_packs">Couldn\'t load your packs.</string>
     <string name="storage_total_label">Space used by your packs</string>
@@ -215,8 +215,12 @@
     </plurals>
     <string name="manual_title">Create from images</string>
     <string name="manual_add">Add images</string>
-    <string name="manual_add_hint">Photos, PNG, WebP or GIF • 3 to 30</string>
+    <string name="manual_add_hint">Photos, GIFs or short videos • 3 to 30</string>
     <string name="manual_selected">Selected</string>
+    <string name="clip_label">▶ %1$s–%2$s</string>
+    <string name="trim_title">Choose the part to use</string>
+    <string name="trim_message">Up to %1$d seconds. Short clips look best, because WhatsApp allows 500 KB per sticker.</string>
+    <string name="trim_range">%1$s to %2$s (%3$s s)</string>
     <string name="settings_preferences">Preferences</string>
     <string name="settings_default_author_title">Default pack author</string>
     <string name="settings_default_author_hint">Author name (optional)</string>
@@ -309,7 +313,7 @@
 
     <!-- WhatsApp Rules -->
     <string name="rule_pack_limits">Pick at least 3 stickers of one kind. Over 30 and they are split into several WhatsApp packs for you.</string>
-    <string name="rule_manual_limits">Pick 3 to 30 pictures or GIFs. Each one is resized to 512×512 for you.</string>
+    <string name="rule_manual_limits">Pick 3 to 30 pictures, GIFs or videos. Tap a video to choose the part to use.</string>
     <string name="rule_tray_limits">Any picture works. StickerPort resizes it.</string>
     <string name="rule_telegram_batch">A WhatsApp pack holds up to 30 stickers, so bigger packs are split for you.</string>
 

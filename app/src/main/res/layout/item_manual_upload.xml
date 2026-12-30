@@ -76,6 +76,23 @@
 
     </com.google.android.material.card.MaterialCardView>
 
+    <!-- Videos: the part that becomes the sticker; tap the card to change it. -->
+    <TextView
+        android:id="@+id/txtClip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="8dp"
+        android:background="@drawable/bg_emoji_label"
+        android:elevation="3dp"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="1dp"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="11sp"
+        android:visibility="gone"
+        tools:text="▶ 0:00–0:03"
+        tools:visibility="visible" />
+
     <ImageView
         android:id="@+id/btnRemove"
         android:layout_width="48dp"

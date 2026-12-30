@@ -36,7 +36,7 @@ class StickerSelectionFragment : Fragment() {
     private var adapter: SelectableStickerAdapter? = null
     private var dialog: AlertDialog? = null
 
-    // System photo picker: pictures and GIFs to add to the pack.
+    // System photo picker: pictures, GIFs or videos (their first seconds) to add to the pack.
     private val pickStickers = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_ADD)) { uris ->
         if (uris.isNotEmpty()) viewModel.addStickers(uris)
     }
@@ -105,7 +105,7 @@ class StickerSelectionFragment : Fragment() {
         binding.btnContinue.setOnClickListener { viewModel.proceedToExport(requireContext().filesDir) }
         binding.btnEdit.setOnClickListener { viewModel.setEditing(!viewModel.state.value.isEditing) }
         binding.btnAddStickers.setOnClickListener {
-            pickStickers.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            pickStickers.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
         }
     }
 

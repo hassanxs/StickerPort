@@ -34,7 +34,7 @@ class ManualUploadFragment : Fragment() {
     private lateinit var viewModel: ManualUploadViewModel
     private var adapter: ManualUploadAdapter? = null
 
-    // System photo picker: no storage permission, and GIFs are included with images.
+    // System photo picker: no storage permission; GIFs come with pictures, videos are offered too.
     private val pickImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICK)) { uris ->
         if (uris.isNotEmpty()) viewModel.addFiles(uris)
     }
@@ -62,7 +62,10 @@ class ManualUploadFragment : Fragment() {
         binding.emptyManual.txtEmptyTitle.setText(R.string.empty_manual_title)
         binding.emptyManual.txtEmptySubtitle.setText(R.string.empty_manual_subtitle)
 
-        adapter = ManualUploadAdapter { viewModel.removeFile(it) }
+        adapter = ManualUploadAdapter(
+            onRemoveClick = { viewModel.removeFile(it) },
+            onVideoClick = { item -> VideoTrimDialog.show(this, item, viewModel.maxClipMs) { viewModel.setClip(item.uri, it) } }
+        )
         binding.recyclerManualUploads.adapter = adapter
 
         collectWithLifecycle(combine(viewModel.items, viewModel.isProcessing) { items, busy -> items to busy }) { (items, busy) ->
@@ -89,7 +92,7 @@ class ManualUploadFragment : Fragment() {
         binding.btnBack.setOnClickListener { findNavController().navigateUp() }
         binding.btnClear.setOnClickListener { viewModel.clearFiles() }
         binding.cardAddFiles.setOnClickListener {
-            pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
         }
         binding.btnProcess.setOnClickListener { viewModel.processFiles() }
         binding.btnOpenWastickers.setOnClickListener { pickWastickers.launch(arrayOf("*/*")) }

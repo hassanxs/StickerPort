@@ -9,6 +9,8 @@ import pk.org.x.stickerport.engine.decoder.AnimatedWebpDecoder
 import pk.org.x.stickerport.engine.decoder.FrameExtractor
 import pk.org.x.stickerport.engine.decoder.GifDecoder
 import pk.org.x.stickerport.engine.decoder.TgsDecoder
+import pk.org.x.stickerport.engine.decoder.VideoClip
+import pk.org.x.stickerport.engine.decoder.VideoClipDecoder
 import pk.org.x.stickerport.engine.decoder.WebmDecoder
 import pk.org.x.stickerport.engine.encoder.AnimatedWebpEncoder
 import pk.org.x.stickerport.engine.frame.FrameData
@@ -35,7 +37,8 @@ import java.io.FileInputStream
  */
 class StickerConversionEngine(private val context: Context) {
 
-    enum class SourceType { TGS, WEBM, GIF, ANIMATED_WEBP, STILL }
+    /** VIDEO: phone videos (MP4, MOV, 3GP). */
+    enum class SourceType { TGS, WEBM, GIF, ANIMATED_WEBP, VIDEO, STILL }
 
     private val config = ConversionConfig()
     private val staticConverter = StaticStickerConverter()
@@ -58,7 +61,13 @@ class StickerConversionEngine(private val context: Context) {
         }
     }
 
-    suspend fun convertSticker(inputFile: File, outputFile: File, isAnimatedPack: Boolean): StickerConversionResult {
+    /** [clip] picks the part of a video to use; videos without one start at the beginning. */
+    suspend fun convertSticker(
+        inputFile: File,
+        outputFile: File,
+        isAnimatedPack: Boolean,
+        clip: VideoClip? = null
+    ): StickerConversionResult {
         if (!inputFile.exists() || inputFile.length() == 0L) {
             return StickerConversionResult.Failed("Input file is missing or empty: ${inputFile.name}")
         }
@@ -72,7 +81,7 @@ class StickerConversionEngine(private val context: Context) {
                 type == SourceType.GIF || type == SourceType.ANIMATED_WEBP -> longSourceSemaphore.withPermit {
                     animatedSemaphore.withPermit { animated(inputFile, outputFile, type) }
                 }
-                else -> animatedSemaphore.withPermit { animated(inputFile, outputFile, type) }
+                else -> animatedSemaphore.withPermit { animated(inputFile, outputFile, type, clip) }
             }
         } catch (e: CancellationException) {
             throw e
@@ -87,7 +96,7 @@ class StickerConversionEngine(private val context: Context) {
 
     /** True when [file] has more than one frame, i.e. it must go into an animated pack. */
     suspend fun isAnimatedSource(file: File): Boolean = when (detect(file)) {
-        SourceType.TGS, SourceType.WEBM -> true
+        SourceType.TGS, SourceType.WEBM, SourceType.VIDEO -> true
         SourceType.GIF -> withContext(Dispatchers.IO) {
             runCatching { GifHeaderParser().setData(file.readBytes()).parseHeader().numFrames > 1 }.getOrDefault(false)
         }
@@ -109,10 +118,15 @@ class StickerConversionEngine(private val context: Context) {
     /** WhatsApp rejects single-frame animated stickers, so hold the image over two frames. */
     private fun holdStill(bitmap: Bitmap) = List(2) { FrameData(bitmap, 500) }
 
-    private suspend fun animated(inputFile: File, outputFile: File, type: SourceType): StickerConversionResult = withContext(Dispatchers.IO) {
+    private suspend fun animated(
+        inputFile: File,
+        outputFile: File,
+        type: SourceType,
+        clip: VideoClip? = null
+    ): StickerConversionResult = withContext(Dispatchers.IO) {
         var frames: List<FrameData> = emptyList()
         try {
-            frames = decodeFrames(inputFile, type)
+            frames = decodeFrames(inputFile, type, clip)
             if (frames.isEmpty()) return@withContext StickerConversionResult.Failed("No frames could be decoded.")
             if (frames.size == 1) frames = holdStill(frames[0].bitmap)
             encodeLadder(frames, outputFile, sourceFps = config.targetFps)
@@ -121,7 +135,7 @@ class StickerConversionEngine(private val context: Context) {
         }
     }
 
-    private suspend fun decodeFrames(file: File, type: SourceType): List<FrameData> = when (type) {
+    private suspend fun decodeFrames(file: File, type: SourceType, clip: VideoClip? = null): List<FrameData> = when (type) {
         SourceType.TGS -> {
             val composition = TgsDecoder.decode(file) ?: return emptyList()
             FrameExtractor.extractFromLottie(composition, config.targetWidth, config.targetHeight, config.targetFps, config.maxDurationMs)
@@ -129,6 +143,11 @@ class StickerConversionEngine(private val context: Context) {
         SourceType.WEBM -> normalize(WebmDecoder.decode(file, config.targetFps, config.maxDurationMs))
         SourceType.GIF -> resample(GifDecoder.decode(context, file, config.targetWidth, config.maxDurationMs))
         SourceType.ANIMATED_WEBP -> resample(AnimatedWebpDecoder.decode(file, config.targetWidth, config.maxDurationMs))
+        SourceType.VIDEO -> normalize(
+            VideoClipDecoder.decode(
+                file, clip ?: VideoClip(0, DEFAULT_CLIP_MS), config.targetFps, config.targetWidth, config.maxDurationMs
+            )
+        )
         SourceType.STILL -> emptyList()
     }
 
@@ -206,6 +225,9 @@ class StickerConversionEngine(private val context: Context) {
         private const val TAG = "StickerPort:Engine"
         private const val SIX_GB_CLASS_BYTES = 5_000_000_000L // the kernel keeps part of the advertised 6 GB
 
+        /** A video without a chosen clip gives its first seconds: short clips fit WhatsApp's 500 KB best. */
+        const val DEFAULT_CLIP_MS = 3_000L
+
         fun detect(file: File): SourceType {
             val head = ByteArray(21)
             val read = FileInputStream(file).use { it.read(head) }
@@ -213,6 +235,7 @@ class StickerConversionEngine(private val context: Context) {
                 read >= 2 && head.startsWith(0x1F, 0x8B) -> SourceType.TGS
                 read >= 4 && head.startsWith(0x1A, 0x45, 0xDF, 0xA3) -> SourceType.WEBM
                 read >= 4 && head.ascii(0, 4) == "GIF8" -> SourceType.GIF
+                read >= 8 && head.ascii(4, 4) == "ftyp" -> SourceType.VIDEO // MP4, MOV, 3GP
                 read >= 21 && isAnimatedWebp(head) -> SourceType.ANIMATED_WEBP
                 else -> SourceType.STILL
             }
