@@ -100,11 +100,19 @@
         android:label="@string/manual_title">
         <!-- The finished upload is now a saved pack; going back must not re-create it. -->
         <action
+            android:id="@+id/action_manualUploadFragment_to_stickerEditorFragment"
+            app:destination="@id/stickerEditorFragment" />
+        <action
             android:id="@+id/action_manualUploadFragment_to_stickerSelectionFragment"
             app:destination="@id/stickerSelectionFragment"
             app:popUpTo="@id/manualUploadFragment"
             app:popUpToInclusive="true" />
     </fragment>
+
+    <fragment
+        android:id="@+id/stickerEditorFragment"
+        android:name="pk.org.x.stickerport.ui.editor.StickerEditorFragment"
+        android:label="@string/editor_title" />
 
     <fragment
         android:id="@+id/storageManagementFragment"

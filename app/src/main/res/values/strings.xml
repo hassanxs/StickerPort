@@ -217,6 +217,20 @@
     <string name="manual_add">Add images</string>
     <string name="manual_add_hint">Photos, GIFs or short videos • 3 to 30</string>
     <string name="manual_selected">Selected</string>
+    <string name="editor_title">Edit sticker</string>
+    <string name="editor_preview">Preview</string>
+    <string name="editor_crop_hint">Drag the box or its corners to crop.</string>
+    <string name="editor_remove_background">Remove background</string>
+    <string name="editor_outline">White outline</string>
+    <string name="editor_add_text">Add text</string>
+    <string name="editor_edit_text">Edit text</string>
+    <string name="editor_text_to_top">Text at top</string>
+    <string name="editor_text_to_bottom">Text at bottom</string>
+    <string name="editor_text_title">Text on the sticker</string>
+    <string name="editor_text_hint">A few words</string>
+    <string name="editor_cutout_unavailable">Background removal isn\'t available on this phone. It needs Google Play services.</string>
+    <string name="editor_cutout_none">No clear subject found to cut out.</string>
+    <string name="editor_load_failed">Couldn\'t open this picture.</string>
     <string name="clip_label">▶ %1$s–%2$s</string>
     <string name="trim_title">Choose the part to use</string>
     <string name="trim_message">Up to %1$d seconds. Short clips look best, because WhatsApp allows 500 KB per sticker.</string>
@@ -335,7 +349,7 @@
 
     <!-- WhatsApp Rules -->
     <string name="rule_pack_limits">Pick at least 3 stickers of one kind. Over 30 and they are split into several WhatsApp packs for you.</string>
-    <string name="rule_manual_limits">Pick 3 to 30 pictures, GIFs or videos. Tap a video to choose the part to use.</string>
+    <string name="rule_manual_limits">Pick 3 to 30 pictures, GIFs or videos. Tap a picture to edit it, or a video to choose the part to use.</string>
     <string name="rule_tray_limits">Any picture works. StickerPort resizes it.</string>
     <string name="rule_telegram_batch">A WhatsApp pack holds up to 30 stickers, so bigger packs are split for you.</string>
 

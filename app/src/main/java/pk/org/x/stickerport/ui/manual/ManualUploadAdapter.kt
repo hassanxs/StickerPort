@@ -19,8 +19,8 @@ data class ManualUploadRow(
 
 class ManualUploadAdapter(
     private val onRemoveClick: (Uri) -> Unit,
-    /** Tapping a video opens the trim dialog. */
-    private val onVideoClick: (ManualUploadItem) -> Unit
+    /** Tapping a video opens the trim dialog, tapping a still picture the sticker editor. */
+    private val onItemClick: (ManualUploadItem) -> Unit
 ) : ListAdapter<ManualUploadRow, ManualUploadAdapter.UploadViewHolder>(DiffCallback) {
 
     fun submitList(newList: List<ManualUploadItem>, processing: Boolean) {
@@ -33,7 +33,7 @@ class ManualUploadAdapter(
             parent,
             false
         )
-        return UploadViewHolder(binding, onRemoveClick, onVideoClick)
+        return UploadViewHolder(binding, onRemoveClick, onItemClick)
     }
 
     override fun onBindViewHolder(holder: UploadViewHolder, position: Int) {
@@ -48,7 +48,7 @@ class ManualUploadAdapter(
     class UploadViewHolder(
         private val binding: ItemManualUploadBinding,
         private val onRemove: (Uri) -> Unit,
-        private val onVideo: (ManualUploadItem) -> Unit
+        private val onItem: (ManualUploadItem) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(row: ManualUploadRow) {
@@ -74,9 +74,9 @@ class ManualUploadAdapter(
                     R.string.clip_label, formatClipTime(clip.startMs), formatClipTime(clip.startMs + clip.durationMs)
                 )
             }
-            val canTrim = item.isVideo && !row.isProcessingGlobal && status != UploadStatus.PROCESSING
-            binding.cardUploadSticker.isClickable = canTrim
-            binding.cardUploadSticker.setOnClickListener(if (canTrim) ({ onVideo(item) }) else null)
+            val canOpen = (item.isVideo || item.isStill) && !row.isProcessingGlobal && status != UploadStatus.PROCESSING
+            binding.cardUploadSticker.isClickable = canOpen
+            binding.cardUploadSticker.setOnClickListener(if (canOpen) ({ onItem(item) }) else null)
         }
 
         fun clearImage() {

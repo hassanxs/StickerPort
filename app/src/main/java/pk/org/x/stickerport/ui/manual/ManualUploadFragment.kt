@@ -18,6 +18,7 @@ import pk.org.x.stickerport.ui.common.collectWithLifecycle
 import pk.org.x.stickerport.ui.common.navigateSafely
 import pk.org.x.stickerport.ui.common.requireAppContainer
 import pk.org.x.stickerport.ui.common.simpleViewModelFactory
+import pk.org.x.stickerport.ui.editor.StickerEditorFragment
 import kotlinx.coroutines.flow.combine
 
 class ManualUploadFragment : Fragment() {
@@ -62,11 +63,7 @@ class ManualUploadFragment : Fragment() {
         binding.emptyManual.txtEmptyTitle.setText(R.string.empty_manual_title)
         binding.emptyManual.txtEmptySubtitle.setText(R.string.empty_manual_subtitle)
 
-        adapter = ManualUploadAdapter(
-            onRemoveClick = { viewModel.removeFile(it) },
-            onVideoClick = { item -> VideoTrimDialog.show(this, item, viewModel.maxClipMs) { viewModel.setClip(item.uri, it) } }
-        )
-        binding.recyclerManualUploads.adapter = adapter
+        setUpList()
 
         collectWithLifecycle(combine(viewModel.items, viewModel.isProcessing) { items, busy -> items to busy }) { (items, busy) ->
             adapter?.submitList(items, busy)
@@ -97,9 +94,39 @@ class ManualUploadFragment : Fragment() {
         binding.btnProcess.setOnClickListener { viewModel.processFiles() }
         binding.btnOpenWastickers.setOnClickListener { pickWastickers.launch(arrayOf("*/*")) }
 
+        takeEditorResults()
+
         // Once: the opened file's stickers survive rotation in the ViewModel.
         if (savedInstanceState == null) {
             arguments?.getString(ARG_WASTICKERS_URI)?.let { viewModel.openWastickers(Uri.parse(it)) }
+        }
+    }
+
+    private fun setUpList() {
+        adapter = ManualUploadAdapter(
+            onRemoveClick = { viewModel.removeFile(it) },
+            onItemClick = { item ->
+                if (item.isVideo) {
+                    VideoTrimDialog.show(this, item, viewModel.maxClipMs) { viewModel.setClip(item.uri, it) }
+                } else {
+                    navigateSafely(
+                        R.id.action_manualUploadFragment_to_stickerEditorFragment,
+                        Bundle().apply { putString(StickerEditorFragment.ARG_URI, item.uri.toString()) }
+                    )
+                }
+            }
+        )
+        binding.recyclerManualUploads.adapter = adapter
+    }
+
+    private fun takeEditorResults() {
+        // The sticker editor hands back (original, edited); the edited picture takes the original's place.
+        findNavController().currentBackStackEntry?.savedStateHandle?.let { handle ->
+            handle.getLiveData<Array<String>>(StickerEditorFragment.RESULT_KEY).observe(viewLifecycleOwner) { result ->
+                if (result == null || result.size != 2) return@observe
+                handle.remove<Array<String>>(StickerEditorFragment.RESULT_KEY)
+                viewModel.replaceWithEdited(Uri.parse(result[0]), Uri.parse(result[1]))
+            }
         }
     }
 

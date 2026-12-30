@@ -225,12 +225,20 @@ class StickerConversionEngine(private val context: Context) {
         private const val TAG = "StickerPort:Engine"
         private const val SIX_GB_CLASS_BYTES = 5_000_000_000L // the kernel keeps part of the advertised 6 GB
 
+        /** How many leading bytes [detect] needs. */
+        const val HEAD_BYTES = 21
+
         /** A video without a chosen clip gives its first seconds: short clips fit WhatsApp's 500 KB best. */
         const val DEFAULT_CLIP_MS = 3_000L
 
         fun detect(file: File): SourceType {
-            val head = ByteArray(21)
+            val head = ByteArray(HEAD_BYTES)
             val read = FileInputStream(file).use { it.read(head) }
+            return detect(head, read)
+        }
+
+        /** The kind of file from its first bytes, as read into [head]. */
+        fun detect(head: ByteArray, read: Int): SourceType {
             return when {
                 read >= 2 && head.startsWith(0x1F, 0x8B) -> SourceType.TGS
                 read >= 4 && head.startsWith(0x1A, 0x45, 0xDF, 0xA3) -> SourceType.WEBM

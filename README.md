@@ -22,6 +22,8 @@ You found the perfect sticker pack on Telegram, and your friends are on WhatsApp
 | **Every format** | Still, animated (TGS) and video (WebM) stickers, plus photos, PNG, WebP, GIF and your own videos (trimmed to the part you choose) |
 | **Fast** | 12 downloads and up to 4 conversions run at once, and conversion carries on in the background |
 | **.wastickers files** | Save a pack as a `.wastickers` file, or open one made by another sticker app |
+| **Sticker editor** | Crop your pictures, add a caption and a white outline, and remove the background on the phone |
+| **Edit packs** | Set emojis, remove, reorder and add stickers after a pack is made |
 | **Big packs** | Split into WhatsApp packs of 3 to 30 stickers, each with its own name, author and icon |
 | **In your control** | Stop, resume and retry at any point. Converted stickers are kept |
 | **Private** | No ads, no account, no tracking. Conversion happens on your phone and your pictures are never uploaded |

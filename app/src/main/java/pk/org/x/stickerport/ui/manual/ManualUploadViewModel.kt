@@ -43,7 +43,9 @@ data class ManualUploadItem(
     /** Length of a video in ms; 0 for pictures and GIFs. */
     val videoMs: Long = 0,
     /** The part of a video that becomes the sticker. */
-    val clip: VideoClip? = null
+    val clip: VideoClip? = null,
+    /** A still picture, which the sticker editor can open. */
+    val isStill: Boolean = false
 ) {
     val isVideo: Boolean get() = videoMs > 0
 }
@@ -93,20 +95,37 @@ class ManualUploadViewModel(
             current + fresh.take(room).map { ManualUploadItem(it) }
         }
         if (dropped > 0) _events.trySend(ManualUploadEvent.ShowMessage(R.string.manual_limit_reached, config.maxPackStickers))
-        findVideos(uris)
+        findKinds(uris)
     }
 
-    /** Videos get their length and a first clip; reading them takes a moment, so it happens in the background. */
-    private fun findVideos(uris: List<Uri>) {
+    /**
+     * Sorts the new items: videos get their length and a first clip, still pictures can be edited.
+     * Reading files takes a moment, so it happens in the background.
+     */
+    private fun findKinds(uris: List<Uri>) {
         viewModelScope.launch(Dispatchers.IO) {
             uris.forEach { uri ->
-                if (appContext.contentResolver.getType(uri)?.startsWith("video/") != true) return@forEach
-                val length = videoLength(uri)
-                if (length <= 0) return@forEach
-                val clip = VideoClip(0, minOf(length, StickerConversionEngine.DEFAULT_CLIP_MS))
-                _items.update { list -> list.map { if (it.uri == uri) it.copy(videoMs = length, clip = clip) else it } }
+                if (appContext.contentResolver.getType(uri)?.startsWith("video/") == true) {
+                    val length = videoLength(uri)
+                    if (length <= 0) return@forEach
+                    val clip = VideoClip(0, minOf(length, StickerConversionEngine.DEFAULT_CLIP_MS))
+                    _items.update { list -> list.map { if (it.uri == uri) it.copy(videoMs = length, clip = clip) else it } }
+                } else if (isStillPicture(uri)) {
+                    _items.update { list -> list.map { if (it.uri == uri) it.copy(isStill = true) else it } }
+                }
             }
         }
+    }
+
+    private fun isStillPicture(uri: Uri): Boolean = runCatching {
+        val head = ByteArray(StickerConversionEngine.HEAD_BYTES)
+        val read = appContext.contentResolver.openInputStream(uri)?.use { it.read(head) } ?: 0
+        read > 0 && StickerConversionEngine.detect(head, read) == StickerConversionEngine.SourceType.STILL
+    }.getOrDefault(false)
+
+    /** Puts the sticker editor's result in place of the picture it was made from. */
+    fun replaceWithEdited(original: Uri, edited: Uri) = _items.update { list ->
+        list.map { if (it.uri == original) ManualUploadItem(edited, isStill = true) else it }
     }
 
     private fun videoLength(uri: Uri): Long {
@@ -146,6 +165,7 @@ class ManualUploadViewModel(
                 imported = ImportedPackInfo(contents.title, contents.author, contents.cover, dir)
                 val files = contents.stickers.take(config.maxPackStickers)
                 _items.value = files.map { ManualUploadItem(Uri.fromFile(it)) }
+                findKinds(_items.value.map { it.uri })
                 _events.send(ManualUploadEvent.FileOpened(contents.title, files.size))
                 if (contents.stickers.size > files.size) {
                     _events.send(ManualUploadEvent.ShowMessage(R.string.manual_limit_reached, config.maxPackStickers))
