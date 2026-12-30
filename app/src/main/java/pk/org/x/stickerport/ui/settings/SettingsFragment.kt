@@ -32,6 +32,7 @@ class SettingsFragment : Fragment() {
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
     private var checkingUpdates = false
+    private val backupSection = BackupSection(this)
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
@@ -45,6 +46,7 @@ class SettingsFragment : Fragment() {
         setupPreferences(appContainer.preferences)
         binding.txtVersion.text = getString(R.string.settings_version, BuildConfig.VERSION_NAME)
         setupLinks(appContainer.updateManager.isEnabled)
+        backupSection.bind(binding.rowBackup, binding.rowRestore, appContainer.packBackup)
     }
 
     /** Update check, source and legal rows appear only once the build names their addresses. */
