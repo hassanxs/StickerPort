@@ -5,6 +5,20 @@ All notable changes to StickerPort are recorded here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Edit GIFs, moving stickers and video clips: crop, words, drawing and outline work on every frame.
+- Speech, thought and shout bubbles you type into, and top and bottom meme text on pictures.
+- Send a pack to Telegram as your own sticker pack: connect your Telegram account once through the StickerPort bot. Still stickers only for now.
+- Shortcuts: long-press the StickerPort icon for a text sticker, a photo to edit or a copied pack link.
+- A bin for deleted packs: they wait a week, with Undo right away and Restore in My Packs.
+- What's new: a short look at new features after an update.
+
+### Changed
+- Leaving the editor without tapping Done asks before throwing changes away.
+- Moving stickers in a pack can be edited too.
+
 ## [1.4.0] - 2026-12-31
 
 ### Added

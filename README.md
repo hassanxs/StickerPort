@@ -19,13 +19,16 @@ You found the perfect sticker pack on Telegram, and your friends are on WhatsApp
 | | |
 |---|---|
 | **Telegram packs** | Paste or share a `t.me/addstickers` link, then convert the whole pack or just the first 30 |
+| **Send to Telegram** | Turn a pack into your own Telegram sticker pack through the StickerPort bot (still stickers) |
 | **Signal packs** | Paste or share a `signal.art/addstickers` link; the pack comes through the proxy and opens with the key in the link |
 | **Every format** | Still, animated (TGS) and video (WebM) stickers, plus photos, PNG, WebP, GIF and your own videos (trimmed to the part you choose) |
 | **Fast** | 12 downloads and up to 4 conversions run at once, and conversion carries on in the background |
 | **.wastickers files** | Save a pack as a `.wastickers` file or send it to a friend, and open ones made by other sticker apps |
 | **Sticker editor** | Crop, rotate and flip, remove the background on the phone and touch it up with a brush, add words in six fonts and eight colours, and an outline in any of those colours |
 | **Text stickers** | Type a few words and get a sticker that fills the space, still or moving (bounce, wiggle, pop in, colours) |
-| **Draw and decorate** | Draw with a pen and add emojis you can move, resize and turn |
+| **Draw and decorate** | Draw with a pen, add emojis and speech, thought or shout bubbles you can move, resize and turn, and top and bottom meme text |
+| **GIFs and videos** | The editor works on GIFs, moving stickers and video clips too |
+| **Bin** | Deleted packs wait a week before they go, with Undo |
 | **Share into StickerPort** | Share photos, GIFs or videos from your gallery or a chat; a single photo opens straight in the editor |
 | **Edit packs** | Rename packs and pick their icon, set emojis, edit pictures, remove, reorder, add, copy and move stickers, merge packs, and check Telegram for stickers added since |
 | **Big packs** | Split into WhatsApp packs of 3 to 30 stickers, each with its own name, author and icon |
@@ -75,7 +78,7 @@ Copy [local.properties.example](local.properties.example) to `local.properties` 
 
 ### The Telegram proxy
 
-Telegram requests go through a Cloudflare Worker in [`worker/`](worker/), so the bot token never ships in the APK. Signal sticker files pass through it too (`/v1/signal/`), still encrypted, so Signal packs work where Signal is blocked. Each install signs its requests with its own key, and the Worker limits how many requests it accepts.
+Telegram requests go through a Cloudflare Worker in [`worker/`](worker/), so the bot token never ships in the APK. Signal sticker files pass through it too (`/v1/signal/`), still encrypted, so Signal packs work where Signal is blocked. Sending packs to Telegram uses `/v1/tg/`: the bot replies to /start with a signed link code, and the Worker points the bot's webhook at itself. Each install signs its requests with its own key, and the Worker limits how many requests it accepts.
 
 1. Set the secrets and deploy:
    ```bash
