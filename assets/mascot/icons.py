@@ -1,6 +1,6 @@
 """Draws Porty's face as Android vector drawables: python assets/mascot/icons.py
 
-Writes ic_launcher_foreground.xml, ic_launcher_monochrome.xml and ic_logo.xml to
+Writes ic_launcher_foreground.xml, ic_launcher_monochrome.xml, ic_logo.xml and ic_notification.xml to
 app/src/main/res/drawable. Shapes and colours match porty.py, without the arms and legs.
 """
 import math
@@ -119,4 +119,14 @@ write('ic_launcher_monochrome.xml', vector(
     'Themed (monochrome) launcher icon: Porty\'s silhouette.',
     f'    <group\n        android:translateX="54"\n        android:translateY="54"\n'
     f'        android:scaleX="0.5"\n        android:scaleY="0.5">\n{mono}    </group>\n'))
+# Status bar icon: the same silhouette on Android's 24dp notification canvas.
+note = path_xml(holes, WHITE, None, 0, 8).replace('<path\n', '<path\n            android:fillType="evenOdd"\n', 1)
+write('ic_notification.xml', (
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<!-- Status bar icon while converting: Porty\'s silhouette. Made by assets/mascot/icons.py. -->\n'
+    '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+    '    android:width="24dp"\n    android:height="24dp"\n'
+    '    android:viewportWidth="24"\n    android:viewportHeight="24">\n'
+    '    <group\n        android:translateX="12"\n        android:translateY="12"\n'
+    f'        android:scaleX="0.245"\n        android:scaleY="0.245">\n{note}    </group>\n</vector>\n'))
 print('ok')

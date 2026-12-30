@@ -87,6 +87,7 @@ class StickerConversionService : Service() {
             )
             return NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .setColor(ContextCompat.getColor(context, R.color.launcher_background))
                 .setContentTitle(context.getString(R.string.notification_converting_title, packTitle))
                 .setContentText(
                     if (total > 0) context.resources.getQuantityString(R.plurals.notification_converting_progress, total, completed, total)
