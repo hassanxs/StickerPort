@@ -5,7 +5,7 @@ All notable changes to StickerPort are recorded here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-30
 
 ### Added
 - Text stickers: type a few words, pick a font and colour, and they grow to fill the sticker.
@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sticker quality setting: Best quality, Balanced or Smallest files.
 
 ### Changed
+- Clear cache in My Packs also removes leftover temporary files.
 - Making stickers is easier to find: Home has **Edit a photo** and **Text sticker** buttons, and the Make stickers screen starts from photos, words or a file. Pictures you can edit have a pencil badge.
 
 ## [1.2.0] - 2026-12-30
@@ -54,6 +55,7 @@ First StickerPort release.
 - In-app updates from your own GitHub Releases, with APK signature checks.
 - The proxy address (`PROXY_BASE_URL`), update source (`GITHUB_REPO`) and legal site (`SITE_URL`) are set in `local.properties`. Without them, Telegram import, update checks and the legal links are off.
 
+[1.3.0]: https://github.com/hassanxs/StickerPort/releases/tag/v1.3.0
 [1.2.0]: https://github.com/hassanxs/StickerPort/releases/tag/v1.2.0
 [1.1.0]: https://github.com/hassanxs/StickerPort/releases/tag/v1.1.0
 [1.0.0]: https://github.com/hassanxs/StickerPort/releases/tag/v1.0.0
