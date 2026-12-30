@@ -14,6 +14,9 @@ import pk.org.x.stickerport.ui.common.clearImage
 import pk.org.x.stickerport.ui.common.loadStickerFile
 import pk.org.x.stickerport.ui.common.stackForLargeText
 
+/** Where a pack goes: straight into WhatsApp, or into a .wastickers file. */
+enum class ExportTarget { WHATSAPP, FILE }
+
 class ExportBatchAdapter(
     /** Current (name, author) text of a batch; newer than the list item while the user types. */
     private val draftOf: (String) -> Pair<String, String>?,
@@ -21,7 +24,7 @@ class ExportBatchAdapter(
     private val onNameChanged: (String, String) -> Unit,
     private val onAuthorChanged: (String, String) -> Unit,
     private val onApplyAuthorAll: (String) -> Unit,
-    private val onExportClick: (String) -> Unit
+    private val onExportClick: (String, ExportTarget) -> Unit
 ) : ListAdapter<ExportBatchUi, ExportBatchAdapter.ViewHolder>(Diff) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
@@ -70,6 +73,7 @@ class ExportBatchAdapter(
             binding.btnBatchUpdate.visibility = if (item.pack.isExported) View.VISIBLE else View.GONE
             binding.btnBatchExport.isEnabled = !item.isLaunching && item.stickerCount > 0
             binding.btnBatchUpdate.isEnabled = !item.isLaunching && item.stickerCount > 0
+            binding.btnBatchSaveFile.isEnabled = !item.isLaunching && item.stickerCount > 0
 
             val (name, author) = draftOf(boundBatchId) ?: (item.draftName to item.draftAuthor)
             if (binding.etPackName.text?.toString() != name) binding.etPackName.setText(name)
@@ -81,8 +85,9 @@ class ExportBatchAdapter(
             binding.cardTrayPreview.setOnClickListener { onTrayClick(boundBatchId) }
             binding.txtChangeTray.setOnClickListener { onTrayClick(boundBatchId) }
             binding.btnApplyAuthorAll.setOnClickListener { onApplyAuthorAll(boundBatchId) }
-            binding.btnBatchExport.setOnClickListener { onExportClick(boundBatchId) }
-            binding.btnBatchUpdate.setOnClickListener { onExportClick(boundBatchId) }
+            binding.btnBatchExport.setOnClickListener { onExportClick(boundBatchId, ExportTarget.WHATSAPP) }
+            binding.btnBatchUpdate.setOnClickListener { onExportClick(boundBatchId, ExportTarget.WHATSAPP) }
+            binding.btnBatchSaveFile.setOnClickListener { onExportClick(boundBatchId, ExportTarget.FILE) }
 
             nameWatcher = binding.etPackName.doAfterTextChanged { text ->
                 binding.layoutPackName.error = null

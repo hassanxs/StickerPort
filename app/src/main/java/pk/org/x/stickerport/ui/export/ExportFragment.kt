@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import com.google.android.material.snackbar.Snackbar
 import pk.org.x.stickerport.R
 import pk.org.x.stickerport.databinding.FragmentExportBinding
 import pk.org.x.stickerport.provider.StickerContentProvider
@@ -27,6 +28,7 @@ class ExportFragment : Fragment() {
 
     companion object {
         private const val KEY_PENDING_BATCH = "pending_export_batch_id"
+        private const val KEY_PENDING_FILE = "pending_file_batch_id"
     }
 
     private var _binding: FragmentExportBinding? = null
@@ -35,6 +37,14 @@ class ExportFragment : Fragment() {
     private lateinit var viewModel: ExportViewModel
     private var adapter: ExportBatchAdapter? = null
     private var pendingExportBatchId: String? = null
+    private var pendingFileBatchId: String? = null
+
+    // System save dialog: the user picks where the .wastickers file goes, so no storage permission.
+    private val saveFileLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val batchId = pendingFileBatchId
+        pendingFileBatchId = null
+        if (batchId != null && uri != null) viewModel.writeFile(batchId, uri)
+    }
 
     private val whatsappLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val batchId = pendingExportBatchId
@@ -69,11 +79,12 @@ class ExportFragment : Fragment() {
             return
         }
         pendingExportBatchId = savedInstanceState?.getString(KEY_PENDING_BATCH)
+        pendingFileBatchId = savedInstanceState?.getString(KEY_PENDING_FILE)
 
         val appContainer = requireAppContainer()
         viewModel = ViewModelProvider(
             this,
-            simpleViewModelFactory { ExportViewModel(appContainer.repository, appContainer.preferences) }
+            simpleViewModelFactory { ExportViewModel(appContainer.repository, appContainer.preferences, appContainer.appContext) }
         )[ExportViewModel::class.java]
         binding.errorBanner.btnErrorRetry.visibility = View.GONE
 
@@ -83,7 +94,12 @@ class ExportFragment : Fragment() {
             onNameChanged = { batchId, name -> viewModel.updateDraftName(batchId, name) },
             onAuthorChanged = { batchId, author -> viewModel.updateDraftAuthor(batchId, author) },
             onApplyAuthorAll = { viewModel.applyAuthorToAll(it) },
-            onExportClick = { exportBatch(it) }
+            onExportClick = { batchId, target ->
+                when (target) {
+                    ExportTarget.WHATSAPP -> exportBatch(batchId)
+                    ExportTarget.FILE -> saveBatchAsFile(batchId)
+                }
+            }
         )
         binding.recyclerBatches.adapter = adapter
         binding.animAdded.addAnimatorListener(object : AnimatorListenerAdapter() {
@@ -93,6 +109,13 @@ class ExportFragment : Fragment() {
         })
 
         collectWithLifecycle(viewModel.state) { render(it) }
+        collectWithLifecycle(viewModel.fileEvents) { event ->
+            val message = when (event) {
+                is FileExportEvent.Saved -> getString(R.string.export_file_saved, event.fileName)
+                FileExportEvent.Failed -> getString(R.string.export_file_failed)
+            }
+            Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+        }
         viewModel.load(packId)
 
         binding.btnBack.setOnClickListener { findNavController().navigateUp() }
@@ -102,6 +125,7 @@ class ExportFragment : Fragment() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_PENDING_BATCH, pendingExportBatchId)
+        outState.putString(KEY_PENDING_FILE, pendingFileBatchId)
     }
 
     private fun render(state: ExportUiState) {
@@ -128,6 +152,20 @@ class ExportFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             val pack = viewModel.saveForExport(batchId) ?: return@launch
             launchWhatsApp(pack.identifier, pack.name)
+        }
+    }
+
+    private fun saveBatchAsFile(batchId: String) {
+        binding.errorBanner.cardErrorBanner.visibility = View.GONE
+        viewLifecycleOwner.lifecycleScope.launch {
+            val pack = viewModel.saveForFile(batchId) ?: return@launch
+            pendingFileBatchId = batchId
+            try {
+                saveFileLauncher.launch(ExportViewModel.fileNameFor(pack.name))
+            } catch (_: ActivityNotFoundException) {
+                pendingFileBatchId = null
+                showError(getString(R.string.export_file_failed))
+            }
         }
     }
 

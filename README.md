@@ -21,6 +21,7 @@ You found the perfect sticker pack on Telegram, and your friends are on WhatsApp
 | **Telegram packs** | Paste or share a `t.me/addstickers` link, then convert the whole pack or just the first 30 |
 | **Every format** | Still, animated (TGS) and video (WebM) stickers, plus photos, PNG, WebP and GIF |
 | **Fast** | 12 downloads and up to 4 conversions run at once, and conversion carries on in the background |
+| **.wastickers files** | Save a pack as a `.wastickers` file, or open one made by another sticker app |
 | **Big packs** | Split into WhatsApp packs of 3 to 30 stickers, each with its own name, author and icon |
 | **In your control** | Stop, resume and retry at any point. Converted stickers are kept |
 | **Private** | No ads, no account, no tracking. Conversion happens on your phone and your pictures are never uploaded |

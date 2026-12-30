@@ -1,11 +1,14 @@
 package pk.org.x.stickerport
 
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.IntentCompat
 import androidx.core.os.bundleOf
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
@@ -20,6 +23,7 @@ import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.databinding.ActivityMainBinding
 import pk.org.x.stickerport.ui.importpack.TelegramImportFragment
 import pk.org.x.stickerport.ui.importpack.TelegramLink
+import pk.org.x.stickerport.ui.manual.ManualUploadFragment
 import pk.org.x.stickerport.update.UpdateBottomSheetDialogFragment
 import pk.org.x.stickerport.update.UpdateCheckResult
 import kotlinx.coroutines.Dispatchers
@@ -146,8 +150,15 @@ class MainActivity : AppCompatActivity() {
         openSharedLink(intent)
     }
 
-    /** Opens the import screen for a pack link shared to the app or opened from t.me. */
+    /**
+     * Opens the import screen for a pack link shared to the app or opened from t.me, or the create
+     * screen for a .wastickers file opened in or shared from a file manager.
+     */
     private fun openSharedLink(intent: Intent?) {
+        sharedFileOf(intent)?.let { uri ->
+            navController.navigate(R.id.action_global_manualUploadFragment, bundleOf(ManualUploadFragment.ARG_WASTICKERS_URI to uri.toString()))
+            return
+        }
         val text = when (intent?.action) {
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
             Intent.ACTION_VIEW -> intent.dataString
@@ -155,5 +166,15 @@ class MainActivity : AppCompatActivity() {
         } ?: return
         if (TelegramLink.packName(text) == null) return
         navController.navigate(R.id.action_global_telegramImportFragment, bundleOf(TelegramImportFragment.ARG_LINK to text))
+    }
+
+    /** A file (not a web link) handed to the app; its contents are checked when it is opened. */
+    private fun sharedFileOf(intent: Intent?): Uri? {
+        val uri = when (intent?.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            else -> null
+        } ?: return null
+        return uri.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT || it.scheme == ContentResolver.SCHEME_FILE }
     }
 }

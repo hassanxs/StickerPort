@@ -10,6 +10,12 @@
         app:destination="@id/telegramImportFragment"
         app:launchSingleTop="true" />
 
+    <!-- Opened or shared .wastickers files jump here from anywhere. -->
+    <action
+        android:id="@+id/action_global_manualUploadFragment"
+        app:destination="@id/manualUploadFragment"
+        app:launchSingleTop="true" />
+
     <fragment
         android:id="@+id/onboardingFragment"
         android:name="pk.org.x.stickerport.ui.onboarding.OnboardingFragment"

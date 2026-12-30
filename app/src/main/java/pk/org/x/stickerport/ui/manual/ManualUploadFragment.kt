@@ -1,5 +1,6 @@
 package pk.org.x.stickerport.ui.manual
 
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -21,6 +22,12 @@ import kotlinx.coroutines.flow.combine
 
 class ManualUploadFragment : Fragment() {
 
+    companion object {
+        /** A .wastickers file (content or file URI) to open when the screen starts. */
+        const val ARG_WASTICKERS_URI = "wastickersUri"
+        private const val MAX_PICK = 30
+    }
+
     private var _binding: FragmentManualUploadBinding? = null
     private val binding get() = _binding!!
 
@@ -30,6 +37,11 @@ class ManualUploadFragment : Fragment() {
     // System photo picker: no storage permission, and GIFs are included with images.
     private val pickImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICK)) { uris ->
         if (uris.isNotEmpty()) viewModel.addFiles(uris)
+    }
+
+    // Any type: file managers label .wastickers files differently, and the contents are checked anyway.
+    private val pickWastickers = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.openWastickers(uri)
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -60,6 +72,7 @@ class ManualUploadFragment : Fragment() {
             binding.emptyManual.stateEmptyContainer.visibility = if (count == 0) View.VISIBLE else View.GONE
             binding.recyclerManualUploads.visibility = if (count == 0) View.GONE else View.VISIBLE
             binding.cardAddFiles.isEnabled = !busy && count < viewModel.maxItems
+            binding.btnOpenWastickers.isEnabled = !busy
             binding.btnClear.isEnabled = !busy && count > 0
             binding.btnProcess.isEnabled = !busy && count in viewModel.minItems..viewModel.maxItems
             binding.btnProcess.setText(if (busy) R.string.manual_processing else R.string.manual_create_pack)
@@ -71,27 +84,7 @@ class ManualUploadFragment : Fragment() {
             }
         }
 
-        collectWithLifecycle(viewModel.events) { event ->
-            when (event) {
-                is ManualUploadEvent.NavigateToSelection -> {
-                    if (event.skipped > 0) {
-                        val message = resources.getQuantityString(R.plurals.manual_skipped, event.skipped, event.skipped)
-                        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show() // outlives this screen
-                    }
-                    navigateSafely(
-                        R.id.action_manualUploadFragment_to_stickerSelectionFragment,
-                        Bundle().apply { putString("packName", event.packId) }
-                    )
-                }
-                is ManualUploadEvent.ShowMessage ->
-                    Snackbar.make(binding.root, getString(event.messageRes, event.arg), Snackbar.LENGTH_LONG).show()
-                is ManualUploadEvent.NotEnoughConverted -> Snackbar.make(
-                    binding.root,
-                    resources.getQuantityString(R.plurals.manual_not_enough, event.converted, event.converted),
-                    Snackbar.LENGTH_LONG
-                ).show()
-            }
-        }
+        collectWithLifecycle(viewModel.events) { showEvent(it) }
 
         binding.btnBack.setOnClickListener { findNavController().navigateUp() }
         binding.btnClear.setOnClickListener { viewModel.clearFiles() }
@@ -99,6 +92,41 @@ class ManualUploadFragment : Fragment() {
             pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
         binding.btnProcess.setOnClickListener { viewModel.processFiles() }
+        binding.btnOpenWastickers.setOnClickListener { pickWastickers.launch(arrayOf("*/*")) }
+
+        // Once: the opened file's stickers survive rotation in the ViewModel.
+        if (savedInstanceState == null) {
+            arguments?.getString(ARG_WASTICKERS_URI)?.let { viewModel.openWastickers(Uri.parse(it)) }
+        }
+    }
+
+    private fun showEvent(event: ManualUploadEvent) {
+        when (event) {
+            is ManualUploadEvent.NavigateToSelection -> {
+                if (event.skipped > 0) {
+                    val message = resources.getQuantityString(R.plurals.manual_skipped, event.skipped, event.skipped)
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show() // outlives this screen
+                }
+                navigateSafely(
+                    R.id.action_manualUploadFragment_to_stickerSelectionFragment,
+                    Bundle().apply { putString("packName", event.packId) }
+                )
+            }
+            is ManualUploadEvent.ShowMessage ->
+                Snackbar.make(binding.root, getString(event.messageRes, event.arg), Snackbar.LENGTH_LONG).show()
+            is ManualUploadEvent.FileOpened -> Snackbar.make(
+                binding.root,
+                resources.getQuantityString(
+                    R.plurals.wastickers_opened, event.count, event.title.ifBlank { getString(R.string.wastickers_untitled) }, event.count
+                ),
+                Snackbar.LENGTH_LONG
+            ).show()
+            is ManualUploadEvent.NotEnoughConverted -> Snackbar.make(
+                binding.root,
+                resources.getQuantityString(R.plurals.manual_not_enough, event.converted, event.converted),
+                Snackbar.LENGTH_LONG
+            ).show()
+        }
     }
 
     override fun onDestroyView() {
@@ -106,9 +134,5 @@ class ManualUploadFragment : Fragment() {
         adapter = null
         _binding = null
         super.onDestroyView()
-    }
-
-    private companion object {
-        const val MAX_PICK = 30
     }
 }

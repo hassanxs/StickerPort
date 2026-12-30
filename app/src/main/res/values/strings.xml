@@ -178,6 +178,18 @@
     <string name="export_apply_author_all">Use for all packs</string>
     <string name="export_change_tray">Change icon</string>
     <string name="export_done">Done</string>
+    <string name="export_save_file">Save as .wastickers file</string>
+    <string name="export_file_saved">Saved %1$s</string>
+    <string name="export_file_failed">Couldn\'t save the file. Please try again.</string>
+    <string name="home_wastickers_title">Open a .wastickers file</string>
+    <string name="home_wastickers_subtitle">Bring in a pack saved by another sticker app</string>
+    <string name="manual_open_wastickers">Or open a .wastickers file</string>
+    <string name="wastickers_open_failed">That file isn\'t a sticker pack StickerPort can open.</string>
+    <string name="wastickers_untitled">Untitled pack</string>
+    <plurals name="wastickers_opened">
+        <item quantity="one">Opened “%1$s” with %2$d sticker. Tap Create pack to convert it.</item>
+        <item quantity="other">Opened “%1$s” with %2$d stickers. Tap Create pack to convert it.</item>
+    </plurals>
     <string name="manual_title">Create from images</string>
     <string name="manual_add">Add images</string>
     <string name="manual_add_hint">Photos, PNG, WebP or GIF • 3 to 30</string>

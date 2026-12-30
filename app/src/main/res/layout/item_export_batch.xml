@@ -186,6 +186,15 @@
             android:text="@string/export_add_again"
             android:visibility="gone" />
 
+        <!-- The same pack as a file other sticker apps can open. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBatchSaveFile"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/export_save_file" />
+
     </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

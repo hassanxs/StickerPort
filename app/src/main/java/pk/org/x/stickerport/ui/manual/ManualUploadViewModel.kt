@@ -11,6 +11,7 @@ import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.data.local.entity.StickerPackEntity
 import pk.org.x.stickerport.data.repository.StickerRepository
+import pk.org.x.stickerport.data.wastickers.WastickersArchive
 import pk.org.x.stickerport.engine.ConversionConfig
 import pk.org.x.stickerport.engine.StickerConversionEngine
 import pk.org.x.stickerport.engine.StickerConversionResult
@@ -43,7 +44,11 @@ sealed class ManualUploadEvent {
     data class NavigateToSelection(val packId: String, val skipped: Int) : ManualUploadEvent()
     data class ShowMessage(@StringRes val messageRes: Int, val arg: Int = 0) : ManualUploadEvent()
     data class NotEnoughConverted(val converted: Int) : ManualUploadEvent()
+    data class FileOpened(val title: String, val count: Int) : ManualUploadEvent()
 }
+
+/** What a .wastickers file brought besides its images: they replace the default name, author and icon. */
+data class ImportedPackInfo(val title: String, val author: String, val cover: File?, val dir: File)
 
 class ManualUploadViewModel(
     private val repository: StickerRepository,
@@ -60,6 +65,8 @@ class ManualUploadViewModel(
 
     private val _isProcessing = MutableStateFlow(false)
     val isProcessing: StateFlow<Boolean> = _isProcessing.asStateFlow()
+
+    private var imported: ImportedPackInfo? = null
 
     private val _events = Channel<ManualUploadEvent>(Channel.BUFFERED)
     val events: Flow<ManualUploadEvent> = _events.receiveAsFlow()
@@ -83,6 +90,50 @@ class ManualUploadViewModel(
 
     fun clearFiles() {
         _items.value = emptyList()
+        dropImported()
+    }
+
+    /**
+     * Opens a .wastickers file: its stickers become this screen's images, and its name, author and
+     * cover are used for the pack. Anything picked before is replaced.
+     */
+    fun openWastickers(uri: Uri) {
+        if (_isProcessing.value) return
+        _isProcessing.value = true
+        viewModelScope.launch(Dispatchers.IO) {
+            val dir = File(appContext.cacheDir, "wastickers_${System.currentTimeMillis()}")
+            try {
+                val contents = appContext.contentResolver.openInputStream(uri)?.use { WastickersArchive.read(it, dir) }
+                    ?: throw java.io.IOException("Cannot open $uri")
+                dropImported()
+                imported = ImportedPackInfo(contents.title, contents.author, contents.cover, dir)
+                val files = contents.stickers.take(config.maxPackStickers)
+                _items.value = files.map { ManualUploadItem(Uri.fromFile(it)) }
+                _events.send(ManualUploadEvent.FileOpened(contents.title, files.size))
+                if (contents.stickers.size > files.size) {
+                    _events.send(ManualUploadEvent.ShowMessage(R.string.manual_limit_reached, config.maxPackStickers))
+                }
+            } catch (e: CancellationException) {
+                dir.deleteRecursively()
+                throw e
+            } catch (e: Exception) {
+                Log.w("StickerPort:Manual", "Cannot open .wastickers file", e)
+                dir.deleteRecursively()
+                _events.send(ManualUploadEvent.ShowMessage(R.string.wastickers_open_failed))
+            } finally {
+                _isProcessing.value = false
+            }
+        }
+    }
+
+    private fun dropImported() {
+        imported?.dir?.deleteRecursively()
+        imported = null
+    }
+
+    override fun onCleared() {
+        dropImported()
+        super.onCleared()
     }
 
     fun processFiles() {
@@ -132,16 +183,22 @@ class ManualUploadViewModel(
         }
     }
 
-    /** Writes the pack and its stickers to the database; the tray icon comes from the first sticker that works. */
+    /**
+     * Writes the pack and its stickers to the database. The tray icon is an opened file's cover, else the
+     * first sticker that works.
+     */
     private suspend fun savePack(packId: String, packDir: File, done: List<ManualUploadItem>, animatedPack: Boolean) {
         val trayFile = File(packDir, "tray.webp")
-        val trayOk = done.any { ImageProcessor.processTrayIcon(File(it.finalPath), trayFile) }
+        val info = imported
+        val trayOk = info?.cover?.let { ImageProcessor.processTrayIcon(it, trayFile) } == true ||
+            done.any { ImageProcessor.processTrayIcon(File(it.finalPath), trayFile) }
         val packNumber = repository.getAllPacksSync().count { it.identifier.startsWith("custom_") } + 1
         repository.insertPack(
             StickerPackEntity(
                 identifier = packId,
-                name = appContext.getString(R.string.manual_pack_name, packNumber),
-                publisher = preferences.defaultAuthor.ifBlank { appContext.getString(R.string.manual_pack_publisher) },
+                name = info?.title?.ifBlank { null } ?: appContext.getString(R.string.manual_pack_name, packNumber),
+                publisher = info?.author?.ifBlank { null }
+                    ?: preferences.defaultAuthor.ifBlank { appContext.getString(R.string.manual_pack_publisher) },
                 trayImageFile = if (trayOk) trayFile.absolutePath else "",
                 publisherEmail = "",
                 publisherWebsite = "",

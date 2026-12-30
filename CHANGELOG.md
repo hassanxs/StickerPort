@@ -5,6 +5,12 @@ All notable changes to StickerPort are recorded here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Save any pack as a `.wastickers` file, next to Add to WhatsApp, to share it or open it in another sticker app.
+- Open `.wastickers` files: from the new Home card, from Create from images, or by tapping or sharing the file in a file manager. The name, author and icon come from the file.
+
 ## [1.0.0] - 2026-12-30
 
 First StickerPort release.

@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.os.bundleOf
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -19,6 +21,7 @@ import pk.org.x.stickerport.ui.common.requireAppContainer
 import pk.org.x.stickerport.ui.common.showMascot
 import pk.org.x.stickerport.ui.common.simpleViewModelFactory
 import pk.org.x.stickerport.ui.conversion.ConversionProgress
+import pk.org.x.stickerport.ui.manual.ManualUploadFragment
 
 class HomeFragment : Fragment() {
 
@@ -27,6 +30,16 @@ class HomeFragment : Fragment() {
 
     private lateinit var viewModel: HomeViewModel
     private var adapter: RecentPacksAdapter? = null
+
+    // A .wastickers file opens in the create-from-images screen, which turns it into a pack.
+    private val pickWastickers = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            navigateSafely(
+                R.id.action_homeFragment_to_manualUploadFragment,
+                bundleOf(ManualUploadFragment.ARG_WASTICKERS_URI to uri.toString())
+            )
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
@@ -81,6 +94,7 @@ class HomeFragment : Fragment() {
 
         binding.cardImportTelegram.setOnClickListener { navigateSafely(R.id.action_homeFragment_to_telegramImportFragment) }
         binding.cardManualUpload.setOnClickListener { navigateSafely(R.id.action_homeFragment_to_manualUploadFragment) }
+        binding.cardOpenWastickers.setOnClickListener { pickWastickers.launch(arrayOf("*/*")) }
         binding.btnSeeAll.setOnClickListener {
             // "See all" is the My Packs tab; switching tabs keeps one back stack per tab.
             requireActivity().findViewById<BottomNavigationView>(R.id.bottomNavigation).selectedItemId = R.id.storageManagementFragment

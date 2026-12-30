@@ -1,18 +1,32 @@
 package pk.org.x.stickerport.ui.export
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import pk.org.x.stickerport.R
 import pk.org.x.stickerport.data.local.AppPreferences
+import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.data.local.entity.StickerPackEntity
 import pk.org.x.stickerport.data.repository.StickerRepository
+import pk.org.x.stickerport.data.wastickers.WastickersArchive
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
 
 data class ExportBatchUi(
     val batchIndex: Int,
@@ -26,6 +40,12 @@ data class ExportBatchUi(
     val isLaunching: Boolean = false
 )
 
+/** The outcome of saving a pack as a .wastickers file. */
+sealed class FileExportEvent {
+    data class Saved(val fileName: String) : FileExportEvent()
+    data object Failed : FileExportEvent()
+}
+
 data class ExportUiState(
     val isLoading: Boolean = true,
     val batches: List<ExportBatchUi> = emptyList()
@@ -33,12 +53,24 @@ data class ExportUiState(
 
 class ExportViewModel(
     private val repository: StickerRepository,
-    private val preferences: AppPreferences
+    private val preferences: AppPreferences,
+    context: Context
 ) : ViewModel() {
 
     companion object {
         const val MAX_NAME_LENGTH = 128 // WhatsApp limit for pack name and publisher
+        private const val COVER_SIZE = 96 // .wastickers tray icon, like WhatsApp's
+        private val UNSAFE_FILE_CHARS = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]+")
+
+        /** A file name for the save dialog: the pack name without characters file systems refuse. */
+        fun fileNameFor(packName: String): String =
+            packName.replace(UNSAFE_FILE_CHARS, " ").trim().take(60).trim().ifEmpty { "stickers" } + WastickersArchive.EXTENSION
     }
+
+    private val appContext = context.applicationContext
+
+    private val _fileEvents = Channel<FileExportEvent>(Channel.BUFFERED)
+    val fileEvents: Flow<FileExportEvent> = _fileEvents.receiveAsFlow()
 
     private val _state = MutableStateFlow(ExportUiState())
     val state: StateFlow<ExportUiState> = _state.asStateFlow()
@@ -56,9 +88,7 @@ class ExportViewModel(
                 .ifEmpty { listOfNotNull(repository.getPackById(parentPackId)) }
             val multi = raw.size > 1
             val items = raw.mapIndexed { index, pack ->
-                val count = repository.getReadyStickersForExportPackSync(pack.identifier)
-                    .ifEmpty { repository.getStickersForPackSync(pack.identifier).filter { it.status == "READY" && it.isSelected } }
-                    .size
+                val count = stickersOf(pack.identifier).size
                 val defaultAuthor = preferences.defaultAuthor
                 val resolvedPublisher = if (pack.publisher.isBlank() || pack.publisher == "Telegram" || pack.publisher == "Me") {
                     defaultAuthor.ifBlank { pack.publisher }
@@ -144,6 +174,70 @@ class ExportViewModel(
         drafts[batchId] = name to author
         updateBatch(batchId) { it.copy(pack = saved, draftName = name, draftAuthor = author) }
         return saved
+    }
+
+    /** Checks and saves the name and author before the save dialog opens; null when they need fixing. */
+    suspend fun saveForFile(batchId: String): StickerPackEntity? {
+        val item = _state.value.batches.firstOrNull { it.pack.identifier == batchId } ?: return null
+        val draft = drafts[batchId] ?: (item.pack.name to item.pack.publisher)
+        val name = draft.first.trim()
+        val author = draft.second.trim()
+        val nameErr = validateField(name, R.string.export_name_required)
+        val authorErr = validateField(author, R.string.export_author_required)
+        updateBatch(batchId) {
+            it.copy(draftName = draft.first, draftAuthor = draft.second, nameErrorRes = nameErr, authorErrorRes = authorErr)
+        }
+        if (nameErr != null || authorErr != null) return null
+        repository.updatePackInfo(batchId, name, author)
+        val saved = item.pack.copy(name = name, publisher = author)
+        updateBatch(batchId) { it.copy(pack = saved) }
+        return saved
+    }
+
+    /** Writes the pack as a .wastickers file to [uri], a document the user picked in the save dialog. */
+    fun writeFile(batchId: String, uri: Uri) {
+        viewModelScope.launch {
+            val pack = _state.value.batches.firstOrNull { it.pack.identifier == batchId }?.pack
+                ?: repository.getPackById(batchId)
+            val ok = pack != null && withContext(Dispatchers.IO) {
+                try {
+                    val stickers = stickersOf(batchId).map { File(it.imageFile) }.filter { it.isFile }
+                    if (stickers.isEmpty()) return@withContext false
+                    val cover = coverPng(File(pack.trayImageFile)) ?: coverPng(stickers.first())
+                    appContext.contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                        WastickersArchive.write(out, pack.name, pack.publisher, cover, stickers)
+                    } != null
+                } catch (e: Exception) {
+                    Log.e("StickerPort:Export", "Cannot write .wastickers", e)
+                    false
+                }
+            }
+            _fileEvents.send(if (ok) FileExportEvent.Saved(savedName(uri) ?: fileNameFor(pack!!.name)) else FileExportEvent.Failed)
+        }
+    }
+
+    /** The name the file really got: the save dialog may have changed it, e.g. "Pack (1).wastickers". */
+    private suspend fun savedName(uri: Uri): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            appContext.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+    }
+
+    private suspend fun stickersOf(packId: String): List<StickerEntity> =
+        repository.getReadyStickersForExportPackSync(packId)
+            .ifEmpty { repository.getStickersForPackSync(packId).filter { it.status == "READY" && it.isSelected } }
+
+    /** The tray icon as a 96 px PNG, the cover of a .wastickers file. */
+    private fun coverPng(source: File): ByteArray? {
+        if (!source.isFile) return null
+        val bitmap = BitmapFactory.decodeFile(source.absolutePath) ?: return null
+        val scaled = Bitmap.createScaledBitmap(bitmap, COVER_SIZE, COVER_SIZE, true)
+        return ByteArrayOutputStream().use { out ->
+            scaled.compress(Bitmap.CompressFormat.PNG, 100, out)
+            out.toByteArray()
+        }
     }
 
     fun markExported(batchId: String) {
