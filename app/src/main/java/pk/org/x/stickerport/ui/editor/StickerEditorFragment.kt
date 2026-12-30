@@ -68,6 +68,7 @@ class StickerEditorFragment : Fragment() {
         collectWithLifecycle(viewModel.state) { render(it) }
         collectWithLifecycle(viewModel.events) { event ->
             when (event) {
+                EditorEvent.CutoutDownloading -> snack(R.string.editor_cutout_downloading)
                 EditorEvent.CutoutUnavailable -> snack(R.string.editor_cutout_unavailable)
                 EditorEvent.NoSubject -> snack(R.string.editor_cutout_none)
                 is EditorEvent.Saved -> {

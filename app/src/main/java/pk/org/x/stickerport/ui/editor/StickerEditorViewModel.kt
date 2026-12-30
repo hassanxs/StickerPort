@@ -31,6 +31,7 @@ data class EditorState(
 )
 
 sealed class EditorEvent {
+    object CutoutDownloading : EditorEvent()
     object CutoutUnavailable : EditorEvent()
     object NoSubject : EditorEvent()
     data class Saved(val file: File) : EditorEvent()
@@ -105,7 +106,7 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
     private suspend fun cutoutFor(crop: RectF, picture: Bitmap): Bitmap? {
         cutout?.takeIf { it.first == crop }?.let { return it.second }
         _state.update { it.copy(cutting = true) }
-        val cut = SubjectCutout.cut(picture)
+        val cut = SubjectCutout.cut(appContext, picture) { _events.trySend(EditorEvent.CutoutDownloading) }
         val trimmed = cut?.let {
             withContext(Dispatchers.Default) { if (StickerRenderer.isInvisible(it)) null else StickerRenderer.trimTransparent(it) }
         }

@@ -149,6 +149,15 @@ class ManualUploadViewModel(
         dropImported()
     }
 
+    private var openedFromArgument = false
+
+    /** Opens the file this screen was started with, the first time only. */
+    fun openWastickersOnce(uri: Uri) {
+        if (openedFromArgument) return
+        openedFromArgument = true
+        openWastickers(uri)
+    }
+
     /**
      * Opens a .wastickers file: its stickers become this screen's images, and its name, author and
      * cover are used for the pack. Anything picked before is replaced.

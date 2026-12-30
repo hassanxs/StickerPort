@@ -96,10 +96,8 @@ class ManualUploadFragment : Fragment() {
 
         takeEditorResults()
 
-        // Once: the opened file's stickers survive rotation in the ViewModel.
-        if (savedInstanceState == null) {
-            arguments?.getString(ARG_WASTICKERS_URI)?.let { viewModel.openWastickers(Uri.parse(it)) }
-        }
+        // Once per screen: coming back from the editor or rotating must not open the file again over the edits.
+        arguments?.getString(ARG_WASTICKERS_URI)?.let { viewModel.openWastickersOnce(Uri.parse(it)) }
     }
 
     private fun setUpList() {
