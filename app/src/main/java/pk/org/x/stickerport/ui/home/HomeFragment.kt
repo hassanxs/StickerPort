@@ -20,6 +20,7 @@ import pk.org.x.stickerport.ui.common.collectWithLifecycle
 import pk.org.x.stickerport.ui.common.navigateSafely
 import pk.org.x.stickerport.ui.common.requireAppContainer
 import pk.org.x.stickerport.ui.common.showMascot
+import pk.org.x.stickerport.ui.common.stackForLargeText
 import pk.org.x.stickerport.ui.common.simpleViewModelFactory
 import pk.org.x.stickerport.ui.conversion.ConversionProgress
 import pk.org.x.stickerport.ui.manual.ManualUploadFragment
@@ -107,6 +108,7 @@ class HomeFragment : Fragment() {
         }
 
         binding.cardImportTelegram.setOnClickListener { navigateSafely(R.id.action_homeFragment_to_telegramImportFragment) }
+        binding.studioButtons.stackForLargeText()
         binding.cardManualUpload.setOnClickListener { navigateSafely(R.id.action_homeFragment_to_manualUploadFragment) }
         binding.btnStudioPhoto.setOnClickListener {
             pickPhotoToEdit.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))

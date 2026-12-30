@@ -5,6 +5,7 @@ import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipDrawable
 import pk.org.x.stickerport.databinding.FragmentStickerEditorBinding
+import pk.org.x.stickerport.ui.common.stackForLargeText
 
 /** Connects the editor's four tab panels to its view model, and shows the state in them. */
 class EditorPanels(private val binding: FragmentStickerEditorBinding, private val viewModel: StickerEditorViewModel) {
@@ -16,9 +17,14 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
         viewModel.updateLook { it.copy(outlineColor = color, outline = true) }
     }
     private val fontChips = mutableMapOf<StickerFont, Chip>()
+    private val motionChips = mutableMapOf<TextMotion, Chip>()
+    private val draw = DrawPanel(binding, viewModel)
     private var showingText: String? = null
 
     init {
+        // Large text: rows of buttons go one under another instead of cutting their words off.
+        binding.panelCrop.turnButtons.stackForLargeText()
+        binding.panelDraw.groupEmoji.stackForLargeText()
         bindCrop()
         bindBackground()
         bindText()
@@ -55,24 +61,31 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
             }
         }
         StickerFont.entries.forEach { font ->
-            val chip = Chip(panel.root.context).apply {
-                setChipDrawable(
-                    ChipDrawable.createFromAttributes(context, null, 0, com.google.android.material.R.style.Widget_Material3_Chip_Filter)
-                )
-                text = context.getString(font.label)
-                typeface = font.typeface
-                isCheckable = true
-                setOnClickListener { viewModel.updateLook { it.copy(font = font) } }
-            }
+            val chip = choiceChip(font.label) { viewModel.updateLook { it.copy(font = font) } }.apply { typeface = font.typeface }
             fontChips[font] = chip
             panel.chipsFont.addView(chip)
+        }
+        TextMotion.entries.forEach { motion ->
+            val chip = choiceChip(motion.label) { viewModel.updateLook { it.copy(motion = motion) } }
+            motionChips[motion] = chip
+            panel.chipsMotion.addView(chip)
         }
         panel.togglePlace.addOnButtonCheckedListener { _, id, checked ->
             if (checked) viewModel.updateLook { it.copy(captionOnTop = id == panel.btnPlaceTop.id) }
         }
     }
 
+    private fun choiceChip(label: Int, onPick: () -> Unit) = Chip(binding.root.context).apply {
+        setChipDrawable(ChipDrawable.createFromAttributes(context, null, 0, com.google.android.material.R.style.Widget_Material3_Chip_Filter))
+        text = context.getString(label)
+        isCheckable = true
+        setOnClickListener { onPick() }
+    }
+
+    fun dismiss() = draw.dismiss()
+
     fun render(state: EditorState) {
+        draw.render(state)
         binding.panelCrop.root.isVisible = state.tool == EditorTool.CROP
         binding.panelBackground.root.isVisible = state.tool == EditorTool.BACKGROUND
         binding.panelText.root.isVisible = state.tool == EditorTool.TEXT
@@ -99,6 +112,8 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
             panel.etText.setText(look.caption)
         }
         fontChips.forEach { (font, chip) -> chip.isChecked = font == look.font }
+        motionChips.forEach { (motion, chip) -> chip.isChecked = motion == look.motion }
+        panel.scrollMotion.isVisible = state.textOnly
         textSwatches.select(look.textColor)
         panel.togglePlace.isVisible = !state.textOnly
         panel.togglePlace.check(if (look.captionOnTop) panel.btnPlaceTop.id else panel.btnPlaceBottom.id)

@@ -10,6 +10,12 @@
         app:destination="@id/telegramImportFragment"
         app:launchSingleTop="true" />
 
+    <!-- Shared or opened Signal sticker links jump here from anywhere. -->
+    <action
+        android:id="@+id/action_global_signalImportFragment"
+        app:destination="@id/signalImportFragment"
+        app:launchSingleTop="true" />
+
     <!-- Opened or shared .wastickers files jump here from anywhere. -->
     <action
         android:id="@+id/action_global_manualUploadFragment"
@@ -50,11 +56,27 @@
         android:name="pk.org.x.stickerport.ui.importpack.TelegramImportFragment"
         android:label="@string/import_title">
         <action
+            android:id="@+id/action_telegramImportFragment_to_signalImportFragment"
+            app:destination="@id/signalImportFragment"
+            app:popUpTo="@id/telegramImportFragment"
+            app:popUpToInclusive="true" />
+        <action
             android:id="@+id/action_telegramImportFragment_to_downloadConversionFragment"
             app:destination="@id/downloadConversionFragment" />
         <action
             android:id="@+id/action_telegramImportFragment_to_stickerSelectionFragment"
             app:destination="@id/stickerSelectionFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/signalImportFragment"
+        android:name="pk.org.x.stickerport.ui.importpack.SignalImportFragment"
+        android:label="@string/signal_title">
+        <action
+            android:id="@+id/action_signalImportFragment_to_stickerSelectionFragment"
+            app:destination="@id/stickerSelectionFragment"
+            app:popUpTo="@id/signalImportFragment"
+            app:popUpToInclusive="true" />
     </fragment>
 
     <fragment

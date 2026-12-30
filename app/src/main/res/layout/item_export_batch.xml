@@ -188,6 +188,7 @@
 
         <!-- The same pack as a file other sticker apps can open: saved, or sent to a friend. -->
         <LinearLayout
+            android:id="@+id/fileButtons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"

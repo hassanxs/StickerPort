@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import pk.org.x.stickerport.R
 import pk.org.x.stickerport.databinding.ItemExportBatchBinding
+import pk.org.x.stickerport.ui.common.stackForLargeText
 import pk.org.x.stickerport.ui.common.clearImage
 import pk.org.x.stickerport.ui.common.loadStickerFile
 import pk.org.x.stickerport.ui.common.stackForLargeText
@@ -46,6 +47,7 @@ class ExportBatchAdapter(
         private var authorWatcher: TextWatcher? = null
 
         init {
+            binding.fileButtons.stackForLargeText()
             binding.headerRow.stackForLargeText()
         }
 

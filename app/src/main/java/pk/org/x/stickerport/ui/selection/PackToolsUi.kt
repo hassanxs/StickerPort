@@ -2,13 +2,18 @@ package pk.org.x.stickerport.ui.selection
 
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputFilter
+import android.text.InputType
 import android.view.View
+import android.widget.LinearLayout
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import pk.org.x.stickerport.R
 import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.data.local.entity.StickerPackEntity
@@ -36,10 +41,12 @@ class PackToolsUi(
 
     fun showPackMenu(anchor: View) {
         val menu = PopupMenu(context, anchor)
-        if (tools.state.value.isTelegramPack) menu.menu.add(0, MENU_TELEGRAM, 0, R.string.pack_menu_check_telegram)
-        menu.menu.add(0, MENU_MERGE, 1, R.string.pack_menu_merge)
+        menu.menu.add(0, MENU_RENAME, 0, R.string.pack_menu_rename)
+        if (tools.state.value.isTelegramPack) menu.menu.add(0, MENU_TELEGRAM, 1, R.string.pack_menu_check_telegram)
+        menu.menu.add(0, MENU_MERGE, 2, R.string.pack_menu_merge)
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                MENU_RENAME -> showRename()
                 MENU_TELEGRAM -> tools.checkTelegram()
                 MENU_MERGE -> chooseTarget(R.string.pack_merge_choose) { confirmMerge(it) }
             }
@@ -53,6 +60,7 @@ class PackToolsUi(
         val actions = buildList {
             add(context.getString(R.string.sticker_options_emojis, EmojiText.fromStored(sticker.emojis)) to { onEmojis(sticker) })
             if (!sticker.isAnimated) add(context.getString(R.string.sticker_options_edit_picture) to { editPicture(sticker) })
+            add(context.getString(R.string.sticker_options_cover) to { tools.setCover(sticker) })
             add(context.getString(R.string.sticker_options_copy) to {
                 chooseTarget(R.string.pack_copy_choose) { tools.copy(sticker, it) }
             })
@@ -78,6 +86,54 @@ class PackToolsUi(
                     }
                 }
         )
+    }
+
+    /** Name and author of the pack, in one dialog. */
+    private fun showRename() {
+        val current = tools.state.value
+        val name = field(R.string.export_pack_name, current.name)
+        val author = field(R.string.export_author, current.author)
+        val pad = context.resources.getDimensionPixelSize(R.dimen.dialog_field_padding)
+        val form = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+            addView(name.first)
+            addView(author.first)
+        }
+        val dialog = MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.pack_rename_title)
+            .setView(form)
+            .setPositiveButton(R.string.action_save, null)
+            .setNegativeButton(R.string.action_cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val newName = name.second.text?.toString().orEmpty().trim()
+                val newAuthor = author.second.text?.toString().orEmpty().trim()
+                name.first.error = if (newName.isEmpty()) context.getString(R.string.export_name_required) else null
+                author.first.error = if (newAuthor.isEmpty()) context.getString(R.string.export_author_required) else null
+                if (newName.isNotEmpty() && newAuthor.isNotEmpty()) {
+                    tools.rename(newName, newAuthor)
+                    dialog.dismiss()
+                }
+            }
+        }
+        this.dialog?.dismiss()
+        this.dialog = dialog
+        dialog.show()
+    }
+
+    private fun field(hint: Int, value: String): Pair<TextInputLayout, TextInputEditText> {
+        val input = TextInputEditText(context).apply {
+            setText(value)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            filters = arrayOf(InputFilter.LengthFilter(MAX_NAME))
+        }
+        val layout = TextInputLayout(context).apply {
+            this.hint = context.getString(hint)
+            addView(input)
+        }
+        return layout to input
     }
 
     private fun editPicture(sticker: StickerEntity) {
@@ -114,17 +170,14 @@ class PackToolsUi(
     }
 
     fun handleEvent(event: PackToolsEvent) {
+        messageOf(event)?.let {
+            snack(it)
+            return
+        }
         when (event) {
             PackToolsEvent.Changed -> onReload()
-            is PackToolsEvent.Copied -> snack(context.getString(R.string.pack_copied, event.target))
-            is PackToolsEvent.Moved -> snack(context.getString(R.string.pack_moved, event.target))
             is PackToolsEvent.Merged -> openMergedPack(event)
-            PackToolsEvent.PictureReplaced -> snack(context.getString(R.string.pack_picture_replaced))
-            PackToolsEvent.Failed -> snack(context.getString(R.string.pack_change_failed))
             is PackToolsEvent.TelegramNew -> confirmTelegramUpdate(event)
-            PackToolsEvent.TelegramUpToDate -> snack(context.getString(R.string.pack_telegram_up_to_date))
-            PackToolsEvent.TelegramFailed -> snack(context.getString(R.string.pack_telegram_failed))
-            PackToolsEvent.ConversionBusy -> snack(context.getString(R.string.pack_telegram_busy))
             is PackToolsEvent.TelegramStarted -> fragment.navigateSafely(
                 R.id.action_stickerSelectionFragment_to_downloadConversionFragment,
                 Bundle().apply {
@@ -133,7 +186,22 @@ class PackToolsUi(
                     putBoolean("convertAll", true)
                 }
             )
+            else -> Unit
         }
+    }
+
+    /** The short message an event shows, or null for events that do more. */
+    private fun messageOf(event: PackToolsEvent): String? = when (event) {
+        is PackToolsEvent.Copied -> context.getString(R.string.pack_copied, event.target)
+        is PackToolsEvent.Moved -> context.getString(R.string.pack_moved, event.target)
+        PackToolsEvent.PictureReplaced -> context.getString(R.string.pack_picture_replaced)
+        PackToolsEvent.Renamed -> context.getString(R.string.pack_renamed)
+        PackToolsEvent.CoverChanged -> context.getString(R.string.pack_cover_changed)
+        PackToolsEvent.Failed -> context.getString(R.string.pack_change_failed)
+        PackToolsEvent.TelegramUpToDate -> context.getString(R.string.pack_telegram_up_to_date)
+        PackToolsEvent.TelegramFailed -> context.getString(R.string.pack_telegram_failed)
+        PackToolsEvent.ConversionBusy -> context.getString(R.string.pack_telegram_busy)
+        else -> null
     }
 
     private fun confirmTelegramUpdate(event: PackToolsEvent.TelegramNew) {
@@ -181,6 +249,8 @@ class PackToolsUi(
         const val TAG_REPLACE = "replace:"
         const val TAG_ADD = "add"
         private const val MENU_TELEGRAM = 1
+        private const val MENU_RENAME = 3
+        private const val MAX_NAME = 128
         private const val MENU_MERGE = 2
     }
 }

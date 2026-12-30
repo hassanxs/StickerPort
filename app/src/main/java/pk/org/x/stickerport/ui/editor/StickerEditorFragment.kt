@@ -30,6 +30,7 @@ class StickerEditorFragment : Fragment() {
         const val ARG_TEXT = "textOnly"
         const val ARG_TAG = "tag"
         const val RESULT_KEY = "edited_sticker"
+        private const val FIXED_TABS = 3
 
         fun editPicture(uri: Uri, tag: String = "") = bundleOf(ARG_URI to uri.toString(), ARG_TAG to tag)
 
@@ -44,6 +45,7 @@ class StickerEditorFragment : Fragment() {
     private var shownSource: Any? = null
     private var shownMaskVersion = -1
     private var loadErrorShown = false
+    private var player: FramePlayer? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentStickerEditorBinding.inflate(inflater, container, false)
@@ -72,6 +74,7 @@ class StickerEditorFragment : Fragment() {
         binding.brushView.onStrokeStart = { viewModel.strokeStarted() }
         binding.brushView.onStrokeEnd = { viewModel.strokeEnded() }
         panels = EditorPanels(binding, viewModel)
+        player = FramePlayer(listOf(binding.imgStage, binding.imgPreview))
         setUpTabs(textOnly)
 
         collectWithLifecycle(viewModel.state) { render(it) }
@@ -86,8 +89,11 @@ class StickerEditorFragment : Fragment() {
     }
 
     private fun setUpTabs(textOnly: Boolean) {
-        tools = if (textOnly) listOf(EditorTool.TEXT, EditorTool.OUTLINE) else EditorTool.entries
+        tools = if (textOnly) listOf(EditorTool.TEXT, EditorTool.DRAW, EditorTool.OUTLINE) else EditorTool.entries
         tools.forEach { tool -> binding.tabs.addTab(binding.tabs.newTab().setText(labelOf(tool)), false) }
+        // Three tabs share the width; five keep their words on one line and scroll when they need to.
+        binding.tabs.tabMode = if (tools.size > FIXED_TABS) TabLayout.MODE_SCROLLABLE else TabLayout.MODE_FIXED
+        binding.tabs.tabGravity = if (tools.size > FIXED_TABS) TabLayout.GRAVITY_CENTER else TabLayout.GRAVITY_FILL
         binding.tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) = viewModel.setTool(tools[tab.position])
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
@@ -98,6 +104,7 @@ class StickerEditorFragment : Fragment() {
     private fun labelOf(tool: EditorTool) = when (tool) {
         EditorTool.CROP -> R.string.editor_tab_crop
         EditorTool.BACKGROUND -> R.string.editor_tab_background
+        EditorTool.DRAW -> R.string.editor_tab_draw
         EditorTool.TEXT -> R.string.editor_tab_text
         EditorTool.OUTLINE -> R.string.editor_tab_outline
     }
@@ -137,14 +144,13 @@ class StickerEditorFragment : Fragment() {
         val onPicture = !state.textOnly && (state.tool == EditorTool.CROP || state.tool == EditorTool.BACKGROUND)
         binding.cropView.isVisible = !state.textOnly && state.tool == EditorTool.CROP
         binding.brushView.isVisible = !state.textOnly && state.tool == EditorTool.BACKGROUND
+        val drawing = state.tool == EditorTool.DRAW
+        binding.decorateView.isVisible = drawing && state.base != null
         binding.cardPreview.isVisible = onPicture && state.preview != null
-        binding.imgStage.isVisible = !onPicture && state.preview != null
-        state.preview?.let {
-            binding.imgPreview.setImageBitmap(it)
-            binding.imgStage.setImageBitmap(it)
-        }
+        binding.imgStage.isVisible = !onPicture && !drawing && state.preview != null
+        player?.show(state.frames, state.preview)
         val hint = stageHint(state)
-        binding.txtStageHint.isVisible = hint != null && !onPicture
+        binding.txtStageHint.isVisible = hint != null && !onPicture && !drawing
         hint?.let { binding.txtStageHint.setText(it) }
     }
 
@@ -166,6 +172,9 @@ class StickerEditorFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        player?.stop()
+        player = null
+        panels?.dismiss()
         panels = null
         _binding = null
         shownSource = null

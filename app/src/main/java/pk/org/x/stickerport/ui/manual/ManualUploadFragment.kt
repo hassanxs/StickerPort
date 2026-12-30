@@ -21,6 +21,7 @@ import pk.org.x.stickerport.ui.common.collectWithLifecycle
 import pk.org.x.stickerport.ui.common.navigateSafely
 import pk.org.x.stickerport.ui.common.requireAppContainer
 import pk.org.x.stickerport.ui.common.simpleViewModelFactory
+import pk.org.x.stickerport.ui.common.stackForLargeText
 import pk.org.x.stickerport.ui.editor.StickerEditorFragment
 import pk.org.x.stickerport.ui.selection.PackToolsUi
 import kotlinx.coroutines.flow.combine
@@ -81,6 +82,7 @@ class ManualUploadFragment : Fragment() {
         binding.emptyManual.txtEmptySubtitle.setText(R.string.empty_manual_subtitle)
 
         setUpList()
+        binding.bottomActionLayout.stackForLargeText()
 
         collectWithLifecycle(combine(viewModel.items, viewModel.isProcessing) { items, busy -> items to busy }) { (items, busy) ->
             adapter?.submitList(items, busy)

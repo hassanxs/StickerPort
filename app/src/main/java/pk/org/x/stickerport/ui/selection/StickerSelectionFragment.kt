@@ -104,6 +104,8 @@ class StickerSelectionFragment : Fragment() {
         collectWithLifecycle(viewModel.state) { render(it) }
         collectWithLifecycle(viewModel.events) { handleEvent(it) }
         collectWithLifecycle(tools.events) { packTools?.handleEvent(it) }
+        // The pack's name heads the screen, so a rename shows at once; the count is on the Continue button.
+        collectWithLifecycle(tools.state) { binding.txtPackTitle.text = it.name }
         takeEditorResults()
 
         viewModel.load(packName)
@@ -169,7 +171,6 @@ class StickerSelectionFragment : Fragment() {
         renderEditMode(state)
 
         val count = state.selectedCount
-        binding.txtSelectionCount.text = resources.getQuantityString(R.plurals.selection_count, count, count)
         binding.chipSelectAll.isEnabled = state.stickers.isNotEmpty()
         binding.chipClear.isEnabled = count > 0
 

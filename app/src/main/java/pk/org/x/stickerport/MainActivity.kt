@@ -21,6 +21,8 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.databinding.ActivityMainBinding
+import pk.org.x.stickerport.data.signal.SignalLink
+import pk.org.x.stickerport.ui.importpack.SignalImportFragment
 import pk.org.x.stickerport.ui.importpack.TelegramImportFragment
 import pk.org.x.stickerport.ui.importpack.TelegramLink
 import pk.org.x.stickerport.ui.manual.ManualUploadFragment
@@ -170,6 +172,10 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_global_manualUploadFragment,
                 bundleOf(ManualUploadFragment.ARG_WASTICKERS_URI to file.toString())
             )
+            link != null && SignalLink.parse(link) != null -> navController.navigate(
+                R.id.action_global_signalImportFragment,
+                bundleOf(SignalImportFragment.ARG_LINK to link)
+            )
             link != null -> navController.navigate(
                 R.id.action_global_telegramImportFragment,
                 bundleOf(TelegramImportFragment.ARG_LINK to link)
@@ -177,14 +183,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** A t.me/addstickers link shared to the app or opened from the web. */
+    /** A t.me/addstickers or Signal sticker link shared to the app or opened from the web. */
     private fun sharedLinkOf(intent: Intent?): String? {
         val text = when (intent?.action) {
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
             Intent.ACTION_VIEW -> intent.dataString
             else -> null
         }
-        return text?.takeIf { TelegramLink.packName(it) != null }
+        return text?.takeIf { TelegramLink.packName(it) != null || SignalLink.parse(it) != null }
     }
 
     /** Photos, GIFs or videos shared from another app, to make stickers of. */

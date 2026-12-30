@@ -5,4 +5,6 @@
     <dimen name="mascot_headroom">44dp</dimen>
     <!-- Space around a text field placed inside a dialog. -->
     <dimen name="dialog_field_padding">24dp</dimen>
+    <!-- The editor's tool panel scrolls past this height, so the picture keeps its room with large text. -->
+    <dimen name="editor_panel_max_height">280dp</dimen>
 </resources>

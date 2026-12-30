@@ -17,6 +17,15 @@ enum class StickerFont(@StringRes val label: Int, private val family: String, pr
     val typeface: Typeface get() = Typeface.create(family, style)
 }
 
+/** How the words of a text sticker move; anything but [NONE] makes an animated sticker. */
+enum class TextMotion(@StringRes val label: Int) {
+    NONE(R.string.motion_none),
+    BOUNCE(R.string.motion_bounce),
+    WIGGLE(R.string.motion_wiggle),
+    POP(R.string.motion_pop),
+    COLOURS(R.string.motion_colours)
+}
+
 /** The colours offered for words and outlines. */
 object StickerColors {
     val all: List<Int> = listOf(
@@ -44,5 +53,6 @@ data class StickerLook(
     val caption: String = "",
     val captionOnTop: Boolean = false,
     val font: StickerFont = StickerFont.BOLD,
-    val textColor: Int = Color.WHITE
+    val textColor: Int = Color.WHITE,
+    val motion: TextMotion = TextMotion.NONE
 )

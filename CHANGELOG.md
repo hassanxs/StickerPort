@@ -5,6 +5,18 @@ All notable changes to StickerPort are recorded here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Moving text stickers: words can bounce, wiggle, pop in or change colour, and become animated stickers.
+- Draw on stickers with a pen in eight colours, and add emojis you can drag, resize and turn.
+- Bring over Signal sticker packs: share or paste a signal.art/addstickers link. Packs come through the StickerPort proxy, so they work where Signal is blocked.
+- Rename a pack and change its author from the pack screen, and make any sticker the pack's icon.
+
+### Changed
+- The pack screen shows the pack's name at the top.
+- Large text: rows of buttons stack instead of cutting their words, and the editor's tools scroll so the picture keeps its room.
+
 ## [1.3.0] - 2026-12-30
 
 ### Added

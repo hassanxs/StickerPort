@@ -61,7 +61,7 @@
         app:cardBackgroundColor="?attr/colorSurfaceVariant"
         app:cardCornerRadius="20dp"
         app:cardElevation="0dp"
-        app:layout_constraintBottom_toTopOf="@id/panel"
+        app:layout_constraintBottom_toTopOf="@id/panelDivider"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/appBarLayout"
@@ -79,6 +79,15 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@string/editor_brush_hint"
+            android:visibility="gone" />
+
+        <!-- Draw tab: pen lines and emojis on the finished sticker. -->
+        <pk.org.x.stickerport.ui.editor.DecorateView
+            android:id="@+id/decorateView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_margin="12dp"
+            android:contentDescription="@string/editor_draw_hint"
             android:visibility="gone" />
 
         <!-- The finished sticker, big, while working on words and outline. -->
@@ -132,25 +141,30 @@
         </com.google.android.material.card.MaterialCardView>
     </com.google.android.material.card.MaterialCardView>
 
-    <LinearLayout
+    <View
+        android:id="@+id/panelDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/colorOutlineVariant"
+        app:layout_constraintBottom_toTopOf="@id/panel" />
+
+    <!-- The tools of the chosen tab; it scrolls when large text makes it taller than its room. -->
+    <androidx.core.widget.NestedScrollView
         android:id="@+id/panel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
-        android:orientation="vertical"
-        app:layout_constraintBottom_toBottomOf="parent">
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/colorOutlineVariant" />
+        app:layout_constrainedHeight="true"
+        app:layout_constraintBottom_toTopOf="@id/tabs"
+        app:layout_constraintHeight_max="@dimen/editor_panel_max_height">
 
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="150dp"
             android:paddingHorizontal="16dp"
-            android:paddingTop="12dp">
+            android:paddingTop="12dp"
+            android:paddingBottom="8dp">
 
             <include
                 android:id="@+id/panelCrop"
@@ -159,6 +173,11 @@
             <include
                 android:id="@+id/panelBackground"
                 layout="@layout/panel_editor_background"
+                android:visibility="gone" />
+
+            <include
+                android:id="@+id/panelDraw"
+                layout="@layout/panel_editor_draw"
                 android:visibility="gone" />
 
             <include
@@ -171,14 +190,15 @@
                 layout="@layout/panel_editor_outline"
                 android:visibility="gone" />
         </FrameLayout>
+    </androidx.core.widget.NestedScrollView>
 
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tabs"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="?attr/colorSurface"
-            app:tabGravity="fill"
-            app:tabMode="fixed" />
-    </LinearLayout>
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurface"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:tabGravity="fill"
+        app:tabMode="fixed" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

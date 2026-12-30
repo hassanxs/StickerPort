@@ -9,6 +9,7 @@ import pk.org.x.stickerport.data.network.FileDownloader
 import pk.org.x.stickerport.data.network.ProxyAuthManager
 import pk.org.x.stickerport.data.network.TelegramBotApi
 import pk.org.x.stickerport.data.backup.PackBackup
+import pk.org.x.stickerport.data.signal.SignalImporter
 import pk.org.x.stickerport.data.repository.PackEditor
 import pk.org.x.stickerport.data.repository.PackOrganizer
 import pk.org.x.stickerport.data.repository.StickerAdder
@@ -84,6 +85,10 @@ class AppContainer(context: Context) {
 
     val packOrganizer: PackOrganizer by lazy {
         PackOrganizer(repository, packEditor, preferences, appContext.filesDir)
+    }
+
+    val signalImporter: SignalImporter by lazy {
+        SignalImporter(appContext, fileDownloader, repository, conversionEngine, preferences)
     }
 
     val preferences: AppPreferences by lazy {

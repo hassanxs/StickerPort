@@ -85,6 +85,23 @@
                 <data android:pathPrefix="/addstickers/" />
             </intent-filter>
 
+            <!-- Offer the app for Signal sticker pack links (the pack id and key are in the #fragment). -->
+            <intent-filter tools:ignore="AppLinkUrlError,AppLinkWarning">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="signal.art" />
+                <data android:pathPrefix="/addstickers" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sgnl" />
+                <data android:host="addstickers" />
+            </intent-filter>
+
             <!-- Open a .wastickers file from a file manager. Most give it a generic type, so match the name too. -->
             <intent-filter tools:ignore="AppLinkUrlError">
                 <action android:name="android.intent.action.VIEW" />

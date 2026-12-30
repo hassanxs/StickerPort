@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** The editor's tabs. */
-enum class EditorTool { CROP, BACKGROUND, TEXT, OUTLINE }
+enum class EditorTool { CROP, BACKGROUND, DRAW, TEXT, OUTLINE }
 
 data class EditorState(
     /** A sticker of words only, with no picture. */
@@ -33,7 +33,12 @@ data class EditorState(
     val crop: RectF? = null,
     val look: StickerLook = StickerLook(),
     val cutting: Boolean = false,
+    /** The finished sticker without decorations, for the Draw tab. */
+    val base: Bitmap? = null,
     val preview: Bitmap? = null,
+    /** The frames of a moving text sticker, shown in a loop. */
+    val frames: List<Bitmap>? = null,
+    val decorations: List<Decoration> = emptyList(),
     val tool: EditorTool = EditorTool.CROP,
     val erasing: Boolean = true,
     /** Changes whenever the mask is replaced or changed outside the brush, so the brush view shows it. */
@@ -70,7 +75,7 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
         if (started) return
         started = true
         viewModelScope.launch {
-            val bitmap = withContext(Dispatchers.IO) { decode(uri) }
+            val bitmap = withContext(Dispatchers.IO) { decodePicture(appContext, uri) }
             if (bitmap == null) {
                 _state.value = EditorState(loadFailed = true)
                 return@launch
@@ -99,7 +104,13 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
         refresh()
     }
 
-    /** Changes the words, font, colours or outline. */
+    /** Replaces the pen lines and emojis, after the Draw tab changed them. */
+    fun setDecorations(items: List<Decoration>) {
+        _state.update { it.copy(decorations = items) }
+        refresh()
+    }
+
+    /** Changes the words, font, colours, motion or outline. */
     fun updateLook(change: (StickerLook) -> StickerLook) {
         _state.update { it.copy(look = change(it.look)) }
         refresh()
@@ -180,67 +191,52 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
         refresh()
     }
 
-    /** Draws the preview again, a moment after the last change. */
+    /** Draws the sticker again, a moment after the last change. */
     private fun refresh() {
         val current = _state.value
+        if (!current.textOnly && current.source == null) return
+        val mask = if (current.textOnly) null else masks.snapshot()
         renderJob?.cancel()
-        if (current.textOnly) {
-            renderJob = viewModelScope.launch {
-                delay(RENDER_DELAY_MS)
-                val preview = if (current.look.caption.isBlank()) {
-                    null
-                } else {
-                    withContext(Dispatchers.Default) { StickerRenderer.renderText(current.look) }
-                }
-                _state.update { it.copy(preview = preview) }
-            }
-            return
-        }
-        val source = current.source ?: return
-        val crop = current.crop ?: return
-        val mask = masks.snapshot()
         renderJob = viewModelScope.launch {
             delay(RENDER_DELAY_MS)
-            val preview = withContext(Dispatchers.Default) { StickerRenderer.renderEdited(source, crop, mask, current.look) }
-            _state.update { it.copy(preview = preview) }
+            val made = withContext(Dispatchers.Default) { StickerComposer.compose(current, mask) }
+            _state.update { it.copy(base = made.base, preview = made.preview, frames = made.frames) }
         }
     }
 
-    /** Writes the finished sticker as a PNG in the cache and reports it. */
+    /** Writes the finished sticker (a PNG, or an animated WebP when the words move) and reports it. */
     fun save() {
         viewModelScope.launch {
             renderJob?.join()
-            val preview = _state.value.preview ?: return@launch
-            val file = withContext(Dispatchers.IO) {
-                val dir = File(appContext.cacheDir, "edits").apply { mkdirs() }
-                File(dir, "edit_${System.currentTimeMillis()}.png").also { out ->
-                    out.outputStream().use { preview.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
-                }
-            }
-            _events.send(EditorEvent.Saved(file))
+            val current = _state.value
+            if (current.preview == null) return@launch
+            val made = Composed(current.base, current.preview, current.frames)
+            val file = withContext(Dispatchers.IO) { StickerComposer.write(made, File(appContext.cacheDir, "edits")) }
+            if (file != null) _events.send(EditorEvent.Saved(file))
         }
-    }
-
-    private fun decode(uri: Uri): Bitmap? = try {
-        val source = if (uri.scheme == "file") {
-            ImageDecoder.createSource(File(requireNotNull(uri.path)))
-        } else {
-            ImageDecoder.createSource(appContext.contentResolver, uri)
-        }
-        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            decoder.isMutableRequired = false
-            val longest = maxOf(info.size.width, info.size.height)
-            if (longest > MAX_SIDE) decoder.setTargetSampleSize((longest + MAX_SIDE - 1) / MAX_SIDE)
-        }.copy(Bitmap.Config.ARGB_8888, false)
-    } catch (_: Exception) {
-        null
     }
 
     private companion object {
-        const val MAX_SIDE = 1600
-        const val PNG_QUALITY = 100
         const val QUARTER_TURN = 90f
         const val RENDER_DELAY_MS = 80L
     }
 }
+
+/** Opens a picture to edit, scaled down so its longest side is at most [MAX_PICTURE_SIDE]. */
+private fun decodePicture(context: Context, uri: Uri): Bitmap? = try {
+    val source = if (uri.scheme == "file") {
+        ImageDecoder.createSource(File(requireNotNull(uri.path)))
+    } else {
+        ImageDecoder.createSource(context.contentResolver, uri)
+    }
+    ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        decoder.isMutableRequired = false
+        val longest = maxOf(info.size.width, info.size.height)
+        if (longest > MAX_PICTURE_SIDE) decoder.setTargetSampleSize((longest + MAX_PICTURE_SIDE - 1) / MAX_PICTURE_SIDE)
+    }.copy(Bitmap.Config.ARGB_8888, false)
+} catch (_: Exception) {
+    null
+}
+
+private const val MAX_PICTURE_SIDE = 1600

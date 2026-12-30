@@ -25,6 +25,9 @@ export interface Env {
 const PACK_NAME_RE = /^[A-Za-z0-9_]{1,64}$/;
 const FILE_ID_RE = /^[A-Za-z0-9_=-]{8,256}$/;
 const SAFE_TG_PATH_RE = /^[A-Za-z0-9_./-]{1,256}$/;
+// Signal sticker packs: a 32-hex pack id, then its encrypted manifest or one encrypted sticker.
+const SIGNAL_PATH_RE = /^([0-9a-f]{32})\/(manifest\.proto|full\/\d{1,4})$/;
+const SIGNAL_CDN = "https://cdn-ca.signal.org/stickers";
 
 const REGISTER_WINDOW_MS = 120_000;
 const REQUEST_WINDOW_MS = 90_000;
@@ -216,6 +219,26 @@ async function handleStickerFile(fileId: string, env: Env): Promise<Response> {
   return new Response(fileRes.body, { status: 200, headers });
 }
 
+/**
+ * Passes one file of a public Signal sticker pack through, for phones on networks that block Signal.
+ * The files are encrypted with the key in the pack link, which never reaches the proxy.
+ */
+async function handleSignalFile(path: string): Promise<Response> {
+  const match = SIGNAL_PATH_RE.exec(path);
+  if (!match) return jsonError(400, "invalid_signal_path");
+  const res = await fetch(`${SIGNAL_CDN}/${match[1]}/${match[2]}`);
+  if (!res.ok || !res.body) return jsonError(res.status === 403 || res.status === 404 ? 404 : 502, "signal_download_failed");
+  const headers = new Headers({
+    "Content-Type": "application/octet-stream",
+    "Cache-Control": "public, max-age=86400, immutable",
+    "Strict-Transport-Security": SECURITY_HEADERS["Strict-Transport-Security"],
+    "X-Content-Type-Options": "nosniff"
+  });
+  const length = res.headers.get("Content-Length");
+  if (length) headers.set("Content-Length", length);
+  return new Response(res.body, { status: 200, headers });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -232,9 +255,13 @@ export default {
       return jsonError(405, "method_not_allowed");
     }
 
-    if (url.pathname.startsWith("/v1/pack/") || url.pathname.startsWith("/v1/file/")) {
+    if (url.pathname.startsWith("/v1/pack/") || url.pathname.startsWith("/v1/file/") || url.pathname.startsWith("/v1/signal/")) {
       const auth = await authenticateRequest(request, url, env);
       if (auth instanceof Response) return auth;
+
+      if (url.pathname.startsWith("/v1/signal/")) {
+        return handleSignalFile(url.pathname.slice("/v1/signal/".length));
+      }
 
       if (url.pathname.startsWith("/v1/pack/")) {
         const packName = decodeURIComponent(url.pathname.slice("/v1/pack/".length));

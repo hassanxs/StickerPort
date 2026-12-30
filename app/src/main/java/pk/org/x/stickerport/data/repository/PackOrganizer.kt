@@ -3,6 +3,7 @@ package pk.org.x.stickerport.data.repository
 import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.data.local.entity.StickerPackEntity
+import pk.org.x.stickerport.utils.ImageProcessor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -50,6 +51,42 @@ class PackOrganizer(
         preferences.forgetSkippedStickers(sourcePackId)
         withContext(Dispatchers.IO) { File(filesDir, "packs/$sourcePackId").deleteRecursively() }
         return moved
+    }
+
+    /**
+     * Renames a saved pack. Its WhatsApp packs not yet in WhatsApp follow when they still carry the old
+     * name ("Old" or "Old (2)") or the old author.
+     */
+    suspend fun rename(packId: String, name: String, author: String) {
+        val old = repository.getPackById(packId) ?: return
+        repository.updatePackInfo(packId, name, author)
+        repository.getChildPacksSync(packId).filter { !it.isExported }.forEach { batch ->
+            val newName = when {
+                batch.name == old.name -> name
+                batch.name.startsWith("${old.name} (") -> name + batch.name.removePrefix(old.name)
+                else -> batch.name
+            }
+            repository.updatePackInfo(batch.identifier, newName, if (batch.publisher == old.publisher) author else batch.publisher)
+        }
+    }
+
+    /** Makes [sticker] the pack's icon, shown in StickerPort and used for its WhatsApp pack. */
+    suspend fun setCover(packId: String, sticker: StickerEntity): Boolean = withContext(Dispatchers.IO) {
+        val pack = repository.getPackById(packId) ?: return@withContext false
+        val tray = File(filesDir, "packs/$packId/tray_${System.currentTimeMillis()}.webp")
+        if (!ImageProcessor.processTrayIcon(File(sticker.imageFile), tray)) return@withContext false
+        repository.updatePack(pack.copy(trayImageFile = tray.absolutePath))
+        // A single WhatsApp pack not yet added takes the new icon too, as its own file; split packs keep theirs.
+        val batches = repository.getChildPacksSync(packId)
+        batches.singleOrNull()?.takeIf { !it.isExported }?.let { batch ->
+            val own = File(tray.parentFile, "tray_${batch.identifier.substringAfterLast("__")}_${System.currentTimeMillis()}.webp")
+            if (runCatching { tray.copyTo(own, overwrite = true) }.isSuccess) repository.updatePack(batch.copy(trayImageFile = own.absolutePath))
+        }
+        // The old icon goes unless a WhatsApp pack still uses it.
+        val oldTray = File(pack.trayImageFile)
+        val stillUsed = repository.getChildPacksSync(packId).any { it.trayImageFile == oldTray.absolutePath }
+        if (oldTray.parentFile == tray.parentFile && oldTray != tray && !stillUsed) oldTray.delete()
+        true
     }
 
     private suspend fun copyAll(stickers: List<StickerEntity>, targetPackId: String): Int {

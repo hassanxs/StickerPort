@@ -11,6 +11,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
+import androidx.core.os.bundleOf
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -20,6 +21,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import pk.org.x.stickerport.BuildConfig
 import pk.org.x.stickerport.R
+import pk.org.x.stickerport.data.signal.SignalLink
 import pk.org.x.stickerport.databinding.FragmentTelegramImportBinding
 import pk.org.x.stickerport.engine.BatchPartitioner
 import pk.org.x.stickerport.ui.common.collectWithLifecycle
@@ -60,7 +62,10 @@ class TelegramImportFragment : Fragment() {
         binding.rulesBanner.txtRulesText.setText(R.string.rule_telegram_batch)
         binding.btnBack.setOnClickListener { findNavController().navigateUp() }
         binding.layoutStickerLink.setEndIconOnClickListener { pasteFromClipboard() }
-        binding.etStickerLink.doAfterTextChanged { if (!settingTextFromCode) viewModel.onInputChanged(it?.toString().orEmpty()) }
+        binding.etStickerLink.doAfterTextChanged {
+            val text = it?.toString().orEmpty()
+            if (!settingTextFromCode && !openSignal(text)) viewModel.onInputChanged(text)
+        }
         binding.etStickerLink.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_GO) {
                 fetchFromInput()
@@ -210,8 +215,16 @@ class TelegramImportFragment : Fragment() {
         )
     }
 
+    /** A Signal pack link goes to the Signal screen; true when [text] was one. */
+    private fun openSignal(text: String): Boolean {
+        if (SignalLink.parse(text) == null) return false
+        navigateSafely(R.id.action_telegramImportFragment_to_signalImportFragment, bundleOf(SignalImportFragment.ARG_LINK to text))
+        return true
+    }
+
     private fun fetchFromInput() {
         val text = binding.etStickerLink.text?.toString().orEmpty()
+        if (openSignal(text)) return
         if (text.isBlank()) {
             binding.layoutStickerLink.error = getString(R.string.import_enter_link)
             return
@@ -227,6 +240,7 @@ class TelegramImportFragment : Fragment() {
             Snackbar.make(binding.root, R.string.import_clipboard_empty, Snackbar.LENGTH_SHORT).show()
             return
         }
+        if (openSignal(text)) return
         setInput(text.trim())
         viewModel.fetch(text)
     }

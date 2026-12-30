@@ -34,10 +34,12 @@
                     app:tint="?attr/colorOnSurface" />
 
                 <TextView
-                    android:id="@+id/txtSelectionCount"
+                    android:id="@+id/txtPackTitle"
                     style="@style/Widget.StickerPort.ToolbarTitle"
                     android:layout_marginStart="8dp"
-                    tools:text="120 selected" />
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    tools:text="Hot Cherry" />
 
                 <!-- Edit mode: emojis, removing, reordering and adding stickers. -->
                 <com.google.android.material.button.MaterialButton

@@ -85,8 +85,11 @@ fun ImageView.loadStickerFile(path: String, animate: Boolean = false) {
 fun ImageView.clearImage() = Glide.with(context.applicationContext).clear(this)
 
 /** Puts side-by-side views under each other when large text would break them. Stretched ones stay full width. */
+/** From this text size up, buttons side by side no longer fit their words (seen on a Mi 10T). */
+private const val LARGE_TEXT_SCALE = 1.15f
+
 fun LinearLayout.stackForLargeText() {
-    if (resources.configuration.fontScale < 1.3f) return
+    if (resources.configuration.fontScale < LARGE_TEXT_SCALE) return
     orientation = LinearLayout.VERTICAL
     val gap = (8 * resources.displayMetrics.density).toInt()
     children.forEachIndexed { i, child ->

@@ -13,7 +13,7 @@
     <string name="nav_settings">Settings</string>
     <string name="home_import_eyebrow">From Telegram</string>
     <string name="home_import_title">Bring over a Telegram pack</string>
-    <string name="home_import_subtitle">Paste a t.me/addstickers link. Still, animated and video stickers all make the trip.</string>
+    <string name="home_import_subtitle">Paste a t.me/addstickers link, or a Signal sticker link. Still, animated and video stickers all make the trip.</string>
     <string name="home_manual_title">Make your own stickers</string>
     <string name="home_manual_subtitle">From photos, videos or words. Crop, remove the background, add an outline.</string>
     <string name="home_recent_title">Recent packs</string>
@@ -41,10 +41,6 @@
     <plurals name="pack_details">
         <item quantity="one">%1$d sticker • %2$s</item>
         <item quantity="other">%1$d stickers • %2$s</item>
-    </plurals>
-    <plurals name="selection_count">
-        <item quantity="one">%1$d selected</item>
-        <item quantity="other">%1$d selected</item>
     </plurals>
     <plurals name="selection_batch_summary">
         <item quantity="one">%1$d selected • 1 pack (%2$s)</item>
@@ -127,6 +123,34 @@
     </plurals>
     <string name="export_no_whatsapp">WhatsApp isn\'t installed on this device.</string>
     <string name="import_fetch">Find pack</string>
+    <string name="signal_title">Import from Signal</string>
+    <string name="signal_convert">Convert</string>
+    <plurals name="signal_convert_all">
+        <item quantity="one">Convert %1$d sticker</item>
+        <item quantity="other">Convert all %1$d</item>
+    </plurals>
+    <plurals name="signal_count">
+        <item quantity="one">%1$d sticker</item>
+        <item quantity="other">%1$d stickers</item>
+    </plurals>
+    <string name="signal_by">by %1$s</string>
+    <string name="signal_untitled">Signal pack</string>
+    <string name="signal_open_existing">Open the pack in StickerPort</string>
+    <string name="signal_converting">Converting %1$d of %2$d…</string>
+    <string name="signal_converting_button">Converting…</string>
+    <plurals name="signal_done">
+        <item quantity="one">%1$d sticker brought over from Signal</item>
+        <item quantity="other">%1$d stickers brought over from Signal</item>
+    </plurals>
+    <plurals name="signal_done_some_failed">
+        <item quantity="one">%1$d sticker brought over; %2$d couldn\'t be converted</item>
+        <item quantity="other">%1$d stickers brought over; %2$d couldn\'t be converted</item>
+    </plurals>
+    <string name="signal_bad_link">This doesn\'t look like a Signal sticker link. It should start with signal.art/addstickers.</string>
+    <string name="signal_offline">Couldn\'t reach Signal. Check your connection and try again.</string>
+    <string name="signal_failed">Couldn\'t open this Signal pack. The link may be incomplete.</string>
+    <string name="signal_note">The pack comes from Signal\'s sticker server through StickerPort\'s proxy, and the key in the link opens it on your phone. No Signal account needed. Packs over 30 stickers are split into several WhatsApp packs.</string>
+    <string name="cd_signal_cover">Pack cover</string>
     <string name="import_convert_first">Convert first %1$d</string>
     <string name="import_convert_all">Convert all %1$d</string>
     <string name="import_open_pack">Open pack</string>
@@ -236,6 +260,11 @@
     <string name="cd_pack_menu">More pack options</string>
     <string name="pack_menu_check_telegram">Check Telegram for new stickers</string>
     <string name="pack_menu_merge">Merge into another pack</string>
+    <string name="pack_menu_rename">Rename pack</string>
+    <string name="pack_rename_title">Name and author</string>
+    <string name="pack_renamed">Pack renamed</string>
+    <string name="sticker_options_cover">Use as pack icon</string>
+    <string name="pack_cover_changed">Pack icon changed</string>
     <string name="pack_merge_choose">Merge into which pack?</string>
     <string name="pack_copy_choose">Copy to which pack?</string>
     <string name="pack_move_choose">Move to which pack?</string>
@@ -281,6 +310,20 @@
     <string name="editor_tab_background">Background</string>
     <string name="editor_tab_text">Text</string>
     <string name="editor_tab_outline">Outline</string>
+    <string name="editor_tab_draw">Draw</string>
+    <string name="editor_pen">Pen</string>
+    <string name="editor_emoji">Emoji</string>
+    <string name="editor_pen_size">Size</string>
+    <string name="editor_add_emoji">Add emoji</string>
+    <string name="editor_delete_emoji">Delete emoji</string>
+    <string name="editor_draw_hint">Draw on the sticker with one finger.</string>
+    <string name="editor_emoji_hint">Drag an emoji to move it. Pinch and twist with two fingers to resize and turn it.</string>
+    <string name="editor_motion">Motion</string>
+    <string name="motion_none">Still</string>
+    <string name="motion_bounce">Bounce</string>
+    <string name="motion_wiggle">Wiggle</string>
+    <string name="motion_pop">Pop in</string>
+    <string name="motion_colours">Colours</string>
     <string name="editor_rotate">Rotate</string>
     <string name="editor_flip">Flip</string>
     <string name="editor_auto_remove">Remove background automatically</string>

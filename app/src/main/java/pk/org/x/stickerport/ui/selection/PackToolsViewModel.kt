@@ -33,6 +33,8 @@ sealed class PackToolsEvent {
     data class Moved(val target: String) : PackToolsEvent()
     data class Merged(val targetId: String, val target: String, val count: Int) : PackToolsEvent()
     object PictureReplaced : PackToolsEvent()
+    object Renamed : PackToolsEvent()
+    object CoverChanged : PackToolsEvent()
     object Failed : PackToolsEvent()
     data class TelegramNew(val count: Int, val title: String) : PackToolsEvent()
     object TelegramUpToDate : PackToolsEvent()
@@ -42,7 +44,12 @@ sealed class PackToolsEvent {
 }
 
 /** What the pack screen's menu needs to know. */
-data class PackToolsState(val isTelegramPack: Boolean = false, val busy: Boolean = false)
+data class PackToolsState(
+    val isTelegramPack: Boolean = false,
+    val busy: Boolean = false,
+    val name: String = "",
+    val author: String = ""
+)
 
 /**
  * The pack screen's tools beyond picking stickers: copy, move and merge, editing a sticker's picture,
@@ -67,10 +74,24 @@ class PackToolsViewModel(
     fun load(packId: String) {
         if (this.packId == packId) return
         this.packId = packId
-        viewModelScope.launch {
-            val pack = repository.getPackById(packId)
-            _state.value = _state.value.copy(isTelegramPack = pack != null && isTelegramPack(pack))
-        }
+        viewModelScope.launch { refreshPack() }
+    }
+
+    private suspend fun refreshPack() {
+        val pack = repository.getPackById(packId) ?: return
+        _state.value = _state.value.copy(isTelegramPack = isTelegramPack(pack), name = pack.name, author = pack.publisher)
+    }
+
+    /** Gives the pack a new name and author. */
+    fun rename(name: String, author: String) = run(reload = false) {
+        organizer.rename(packId, name.trim(), author.trim())
+        refreshPack()
+        PackToolsEvent.Renamed
+    }
+
+    /** Makes a sticker the pack's icon. */
+    fun setCover(sticker: StickerEntity) = run(reload = false) {
+        if (organizer.setCover(packId, sticker)) PackToolsEvent.CoverChanged else PackToolsEvent.Failed
     }
 
     /** The packs a sticker can be copied, moved or merged into. */
@@ -152,6 +173,9 @@ class PackToolsViewModel(
         /** Packs brought over from Telegram keep the Telegram pack's name as their id. */
         fun isTelegramPack(pack: StickerPackEntity) =
             pack.parentPackId == null && TELEGRAM_NAME.matches(pack.identifier) &&
-                !pack.identifier.startsWith("custom_") && !pack.identifier.startsWith("restored_")
+                SAVED_HERE.none { pack.identifier.startsWith(it) }
+
+        /** Ids StickerPort gives packs it made itself or brought from elsewhere. */
+        val SAVED_HERE = listOf("custom_", "restored_", "signal_")
     }
 }

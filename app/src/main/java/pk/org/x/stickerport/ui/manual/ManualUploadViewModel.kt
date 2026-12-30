@@ -141,12 +141,14 @@ class ManualUploadViewModel(
     fun takeEdited(original: Uri?, edited: Uri) {
         val replaced = original != null && _items.value.any { it.uri == original }
         if (replaced) {
-            _items.update { list -> list.map { if (it.uri == original) ManualUploadItem(edited, isStill = true) else it } }
+            _items.update { list -> list.map { if (it.uri == original) ManualUploadItem(edited) else it } }
         } else if (_items.value.size < config.maxPackStickers) {
-            _items.update { it + ManualUploadItem(edited, isStill = true) }
+            _items.update { it + ManualUploadItem(edited) }
         } else {
             _events.trySend(ManualUploadEvent.ShowMessage(R.string.manual_limit_reached, config.maxPackStickers))
+            return
         }
+        findKinds(listOf(edited)) // a moving text sticker is animated, and cannot be opened in the editor again
     }
 
     private var startHandled = false
