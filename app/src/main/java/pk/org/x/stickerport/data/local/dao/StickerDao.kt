@@ -33,14 +33,14 @@ interface StickerDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStickers(stickers: List<StickerEntity>): LongArray
 
-    /** Library packs only (excludes split WhatsApp export batch rows). */
-    @Query("SELECT * FROM sticker_packs WHERE parentPackId IS NULL")
+    /** Library packs only (excludes split WhatsApp export batch rows and packs in the bin). */
+    @Query("SELECT * FROM sticker_packs WHERE parentPackId IS NULL AND deletedAt IS NULL")
     fun getAllPacks(): Flow<List<StickerPackEntity>>
 
     @Query("SELECT * FROM sticker_packs WHERE identifier = :packId LIMIT 1")
     suspend fun getPackById(packId: String): StickerPackEntity?
 
-    @Query("SELECT * FROM sticker_packs WHERE parentPackId IS NULL")
+    @Query("SELECT * FROM sticker_packs WHERE parentPackId IS NULL AND deletedAt IS NULL")
     suspend fun getAllPacksSync(): List<StickerPackEntity>
 
     @Query("SELECT * FROM sticker_packs WHERE parentPackId = :parentPackId ORDER BY dateAdded ASC, identifier ASC")

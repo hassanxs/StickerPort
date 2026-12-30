@@ -37,6 +37,7 @@ class StickerSelectionFragment : Fragment() {
     private lateinit var viewModel: SelectionViewModel
     private lateinit var tools: PackToolsViewModel
     private var packTools: PackToolsUi? = null
+    private var telegramSend: TelegramSendUi? = null
     private var adapter: SelectableStickerAdapter? = null
     private var dialog: AlertDialog? = null
 
@@ -85,6 +86,13 @@ class StickerSelectionFragment : Fragment() {
             onRemove = { confirmRemove(it) },
             onReload = { viewModel.load(packName) }
         )
+        packTools?.onSendToTelegram = {
+            // The picked stickers, or all of them when none are picked.
+            val all = viewModel.state.value.stickers
+            val picked = all.filter { it.isSelected }.ifEmpty { all }.map { it.entity }
+            telegramSend?.start(tools.state.value.name.ifBlank { packName }, picked)
+        }
+        telegramSend = TelegramSendUi(this, requireAppContainer().telegramSender) { binding.root }
 
         binding.rulesBanner.txtRulesText.setText(R.string.rule_pack_limits)
         binding.emptySelection.txtEmptyTitle.setText(R.string.empty_selection_title)
@@ -294,6 +302,8 @@ class StickerSelectionFragment : Fragment() {
     override fun onDestroyView() {
         packTools?.dismiss()
         packTools = null
+        telegramSend?.dismiss()
+        telegramSend = null
         dialog?.dismiss()
         dialog = null
         binding.recyclerStickers.adapter = null

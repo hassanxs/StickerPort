@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.inputmethod.EditorInfo
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.getSystemService
@@ -36,6 +37,9 @@ class TelegramImportFragment : Fragment() {
     companion object {
         /** Optional argument: a link shared to the app or opened from a t.me URL. */
         const val ARG_LINK = "link"
+
+        /** Read a copied link from the clipboard when the screen opens (the launcher shortcut). */
+        const val ARG_PASTE = "paste"
         private const val BATCH = 30
     }
 
@@ -82,6 +86,9 @@ class TelegramImportFragment : Fragment() {
         }
 
         collectWithLifecycle(viewModel.state) { render(it) }
+
+        // The paste shortcut: the clipboard can be read once the window has focus.
+        if (savedInstanceState == null && arguments?.getBoolean(ARG_PASTE) == true) pasteWhenFocused(view)
 
         // A shared or opened link fetches immediately, once.
         val sharedLink = arguments?.getString(ARG_LINK)
@@ -231,6 +238,20 @@ class TelegramImportFragment : Fragment() {
         }
         binding.layoutStickerLink.error = null
         viewModel.fetch(text)
+    }
+
+    private fun pasteWhenFocused(view: View) {
+        if (view.hasWindowFocus()) {
+            pasteFromClipboard()
+            return
+        }
+        view.viewTreeObserver.addOnWindowFocusChangeListener(object : ViewTreeObserver.OnWindowFocusChangeListener {
+            override fun onWindowFocusChanged(hasFocus: Boolean) {
+                if (!hasFocus) return
+                view.viewTreeObserver.removeOnWindowFocusChangeListener(this)
+                if (_binding != null) pasteFromClipboard()
+            }
+        })
     }
 
     private fun pasteFromClipboard() {

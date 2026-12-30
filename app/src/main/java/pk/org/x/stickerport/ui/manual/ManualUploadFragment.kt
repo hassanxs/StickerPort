@@ -40,6 +40,9 @@ class ManualUploadFragment : Fragment() {
 
         /** Start with a new text sticker. */
         const val ARG_START_TEXT = "startText"
+
+        /** Start by picking one photo, which then opens in the editor. */
+        const val ARG_PICK_PHOTO = "pickPhoto"
         private const val MAX_PICK = 30
         private const val EDITOR_RESULT_SIZE = 3
     }
@@ -53,6 +56,11 @@ class ManualUploadFragment : Fragment() {
     // System photo picker: no storage permission; GIFs come with pictures, videos are offered too.
     private val pickImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICK)) { uris ->
         if (uris.isNotEmpty()) viewModel.addFiles(uris)
+    }
+
+    // One photo to edit (the launcher shortcut): it is added like a shared photo and opens in the editor.
+    private val pickOnePhoto = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.addSharedOnce(listOf(uri), editFirst = true, again = true)
     }
 
     // Any type: file managers label .wastickers files differently, and the contents are checked anyway.
@@ -129,6 +137,9 @@ class ManualUploadFragment : Fragment() {
             viewModel.addSharedOnce(uris.map(Uri::parse), args.getBoolean(ARG_EDIT_FIRST))
         }
         if (args.getBoolean(ARG_START_TEXT) && viewModel.claimStart()) openTextEditor()
+        if (args.getBoolean(ARG_PICK_PHOTO) && viewModel.claimStart()) {
+            pickOnePhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
     }
 
     private fun openTextEditor() {
@@ -161,10 +172,22 @@ class ManualUploadFragment : Fragment() {
         adapter = ManualUploadAdapter(
             onRemoveClick = { viewModel.removeFile(it) },
             onItemClick = { item ->
-                if (item.isVideo) {
-                    VideoTrimDialog.show(this, item, viewModel.maxClipMs) { viewModel.setClip(item.uri, it) }
-                } else {
-                    openPictureEditor(item.uri)
+                when {
+                    item.isVideo -> VideoTrimDialog.show(
+                        this, item, viewModel.maxClipMs,
+                        onSave = { viewModel.setClip(item.uri, it) },
+                        onEdit = { clip ->
+                            navigateSafely(
+                                R.id.action_manualUploadFragment_to_stickerEditorFragment,
+                                StickerEditorFragment.editPicture(item.uri, moving = true, clip = clip)
+                            )
+                        }
+                    )
+                    item.isMoving -> navigateSafely(
+                        R.id.action_manualUploadFragment_to_stickerEditorFragment,
+                        StickerEditorFragment.editPicture(item.uri, moving = true)
+                    )
+                    else -> openPictureEditor(item.uri)
                 }
             }
         )

@@ -5,15 +5,18 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.OnBackPressedCallback
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
 import pk.org.x.stickerport.R
 import pk.org.x.stickerport.databinding.FragmentStickerEditorBinding
+import pk.org.x.stickerport.engine.decoder.VideoClip
 import pk.org.x.stickerport.ui.common.collectWithLifecycle
 import pk.org.x.stickerport.ui.common.requireAppContainer
 import pk.org.x.stickerport.ui.common.simpleViewModelFactory
@@ -29,10 +32,20 @@ class StickerEditorFragment : Fragment() {
         const val ARG_URI = "uri"
         const val ARG_TEXT = "textOnly"
         const val ARG_TAG = "tag"
+        const val ARG_MOVING = "moving"
+        const val ARG_CLIP_START = "clipStart"
+        const val ARG_CLIP_LENGTH = "clipLength"
         const val RESULT_KEY = "edited_sticker"
-        private const val FIXED_TABS = 3
+        private const val FIXED_TABS = 4
 
-        fun editPicture(uri: Uri, tag: String = "") = bundleOf(ARG_URI to uri.toString(), ARG_TAG to tag)
+        /** Edits a picture; [moving] for a GIF, animated sticker or video, whose part to use is [clip]. */
+        fun editPicture(uri: Uri, tag: String = "", moving: Boolean = false, clip: VideoClip? = null) = bundleOf(
+            ARG_URI to uri.toString(),
+            ARG_TAG to tag,
+            ARG_MOVING to moving,
+            ARG_CLIP_START to (clip?.startMs ?: -1L),
+            ARG_CLIP_LENGTH to (clip?.durationMs ?: -1L)
+        )
 
         fun makeText(tag: String = "") = bundleOf(ARG_TEXT to true, ARG_TAG to tag)
     }
@@ -65,17 +78,21 @@ class StickerEditorFragment : Fragment() {
         viewModel = ViewModelProvider(this, simpleViewModelFactory { StickerEditorViewModel(appContainer.appContext) })[
             StickerEditorViewModel::class.java
         ]
-        if (uri != null) viewModel.load(uri) else viewModel.startText()
+        val clip = args.getLong(ARG_CLIP_START, -1L).takeIf { it >= 0 }?.let { VideoClip(it, args.getLong(ARG_CLIP_LENGTH)) }
+        if (uri != null) viewModel.load(uri, clip) else viewModel.startText()
 
         binding.txtTitle.setText(if (textOnly) R.string.editor_title_text else R.string.editor_title)
-        binding.btnBack.setOnClickListener { findNavController().navigateUp() }
+        binding.btnBack.setOnClickListener { leave() }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = leave()
+        })
         binding.btnSave.setOnClickListener { viewModel.save() }
         binding.cropView.onCropChanged = { viewModel.setCrop(it) }
         binding.brushView.onStrokeStart = { viewModel.strokeStarted() }
         binding.brushView.onStrokeEnd = { viewModel.strokeEnded() }
         panels = EditorPanels(binding, viewModel)
         player = FramePlayer(listOf(binding.imgStage, binding.imgPreview))
-        setUpTabs(textOnly)
+        setUpTabs(textOnly, args.getBoolean(ARG_MOVING))
 
         collectWithLifecycle(viewModel.state) { render(it) }
         collectWithLifecycle(viewModel.events) { event ->
@@ -88,10 +105,14 @@ class StickerEditorFragment : Fragment() {
         }
     }
 
-    private fun setUpTabs(textOnly: Boolean) {
-        tools = if (textOnly) listOf(EditorTool.TEXT, EditorTool.DRAW, EditorTool.OUTLINE) else EditorTool.entries
+    private fun setUpTabs(textOnly: Boolean, moving: Boolean) {
+        tools = when {
+            textOnly -> listOf(EditorTool.TEXT, EditorTool.DRAW, EditorTool.OUTLINE)
+            moving -> EditorTool.entries - EditorTool.BACKGROUND // background removal works on single pictures
+            else -> EditorTool.entries
+        }
         tools.forEach { tool -> binding.tabs.addTab(binding.tabs.newTab().setText(labelOf(tool)), false) }
-        // Three tabs share the width; five keep their words on one line and scroll when they need to.
+        // Up to four tabs share the width; five keep their words on one line and scroll when they need to.
         binding.tabs.tabMode = if (tools.size > FIXED_TABS) TabLayout.MODE_SCROLLABLE else TabLayout.MODE_FIXED
         binding.tabs.tabGravity = if (tools.size > FIXED_TABS) TabLayout.GRAVITY_CENTER else TabLayout.GRAVITY_FILL
         binding.tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
@@ -148,7 +169,7 @@ class StickerEditorFragment : Fragment() {
         binding.decorateView.isVisible = drawing && state.base != null
         binding.cardPreview.isVisible = onPicture && state.preview != null
         binding.imgStage.isVisible = !onPicture && !drawing && state.preview != null
-        player?.show(state.frames, state.preview)
+        player?.show(state.frames, state.preview, state.frameTimes)
         val hint = stageHint(state)
         binding.txtStageHint.isVisible = hint != null && !onPicture && !drawing
         hint?.let { binding.txtStageHint.setText(it) }
@@ -158,6 +179,20 @@ class StickerEditorFragment : Fragment() {
         state.textOnly && state.look.caption.isBlank() -> R.string.editor_text_empty
         !state.textOnly && state.source != null && state.preview == null && state.removedSome -> R.string.editor_nothing_left
         else -> null
+    }
+
+    /** Back without Done: changes would be lost, so ask first. */
+    private fun leave() {
+        if (!viewModel.edited) {
+            findNavController().navigateUp()
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.editor_discard_title)
+            .setMessage(R.string.editor_discard_message)
+            .setPositiveButton(R.string.editor_discard) { _, _ -> findNavController().navigateUp() }
+            .setNegativeButton(R.string.editor_keep_editing, null)
+            .show()
     }
 
     private fun sendResult(tag: String, original: Uri?, event: EditorEvent.Saved) {

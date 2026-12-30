@@ -4,6 +4,7 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipDrawable
+import pk.org.x.stickerport.R
 import pk.org.x.stickerport.databinding.FragmentStickerEditorBinding
 import pk.org.x.stickerport.ui.common.stackForLargeText
 
@@ -20,6 +21,7 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
     private val motionChips = mutableMapOf<TextMotion, Chip>()
     private val draw = DrawPanel(binding, viewModel)
     private var showingText: String? = null
+    private var showingTopText: String? = null
 
     init {
         // Large text: rows of buttons go one under another instead of cutting their words off.
@@ -58,6 +60,13 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
             if (value != showingText) {
                 showingText = value
                 viewModel.updateLook { it.copy(caption = value) }
+            }
+        }
+        panel.etTopText.doAfterTextChanged { text ->
+            val value = text?.toString().orEmpty()
+            if (value != showingTopText) {
+                showingTopText = value
+                viewModel.updateLook { it.copy(topCaption = value) }
             }
         }
         StickerFont.entries.forEach { font ->
@@ -115,8 +124,14 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
         motionChips.forEach { (motion, chip) -> chip.isChecked = motion == look.motion }
         panel.scrollMotion.isVisible = state.textOnly
         textSwatches.select(look.textColor)
-        panel.togglePlace.isVisible = !state.textOnly
-        panel.togglePlace.check(if (look.captionOnTop) panel.btnPlaceTop.id else panel.btnPlaceBottom.id)
+        // Pictures get meme text: a top line and a bottom line. Words-only stickers have one field.
+        panel.togglePlace.isVisible = false
+        panel.layoutTopText.isVisible = !state.textOnly
+        panel.layoutText.hint = binding.root.context.getString(if (state.textOnly) R.string.editor_text_hint else R.string.editor_bottom_text)
+        if (showingTopText == null || showingTopText != look.topCaption && !panel.etTopText.hasFocus()) {
+            showingTopText = look.topCaption
+            panel.etTopText.setText(look.topCaption)
+        }
     }
 
     private companion object {

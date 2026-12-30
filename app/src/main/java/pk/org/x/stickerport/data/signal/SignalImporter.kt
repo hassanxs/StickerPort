@@ -5,6 +5,7 @@ import android.util.Log
 import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.data.local.entity.StickerPackEntity
+import pk.org.x.stickerport.data.repository.PackBin
 import pk.org.x.stickerport.data.repository.StickerRepository
 import pk.org.x.stickerport.engine.StickerConversionEngine
 import pk.org.x.stickerport.engine.StickerConversionResult
@@ -50,7 +51,8 @@ class SignalImporter(
     private val downloader: FileDownloader,
     private val repository: StickerRepository,
     private val engine: StickerConversionEngine,
-    private val preferences: AppPreferences
+    private val preferences: AppPreferences,
+    private val bin: PackBin
 ) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -73,7 +75,8 @@ class SignalImporter(
                     runCatching { File(workDir(link), "cover").apply { writeBytes(fetch(link, "full/${sticker.id}")) } }.getOrNull()
                 }
                 val id = packIdOf(link)
-                SignalImportState.Ready(link, manifest, cover, id.takeIf { repository.getPackById(it) != null })
+                val live = repository.getPackById(id)?.takeIf { it.deletedAt == null }
+                SignalImportState.Ready(link, manifest, cover, live?.identifier)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SignalPackException) {
@@ -96,6 +99,7 @@ class SignalImporter(
         _state.value = SignalImportState.Converting(manifest.title, 0, manifest.stickers.size)
         job = scope.launch {
             val packId = packIdOf(ready.link)
+            bin.purgeIfBinned(packId)
             val packDir = File(appContext.filesDir, "packs/$packId").apply { mkdirs() }
             try {
                 val made = convertAll(ready.link, manifest, packDir)

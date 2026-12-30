@@ -26,6 +26,8 @@ class AppPreferences(context: Context) {
         private const val KEY_QUALITY = "sticker_quality"
         private const val KEY_UPDATE_NOTIFICATIONS = "update_notifications"
         private const val KEY_UPDATE_NOTIFIED = "update_notified_version"
+        private const val KEY_LAST_SEEN_VERSION = "last_seen_version_code"
+        private const val KEY_TELEGRAM_CODE = "telegram_link_code"
         private const val PREFIX_SKIPPED_STICKERS = "skipped_stickers_"
 
         const val THEME_SYSTEM = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
@@ -83,6 +85,16 @@ class AppPreferences(context: Context) {
     var notifiedUpdateVersion: String?
         get() = prefs.getString(KEY_UPDATE_NOTIFIED, null)
         set(value) = prefs.edit { putString(KEY_UPDATE_NOTIFIED, value) }
+
+    /** The app version whose "what's new" was shown (or that was installed fresh); 0 before that existed. */
+    var lastSeenVersionCode: Int
+        get() = prefs.getInt(KEY_LAST_SEEN_VERSION, 0)
+        set(value) = prefs.edit { putInt(KEY_LAST_SEEN_VERSION, value) }
+
+    /** The code from StickerPort's Telegram bot that links the user's Telegram account; null until linked. */
+    var telegramLinkCode: String?
+        get() = prefs.getString(KEY_TELEGRAM_CODE, null)
+        set(value) = prefs.edit { putString(KEY_TELEGRAM_CODE, value) }
 
     /** How new stickers are encoded: smaller files or sharper pictures. */
     var stickerQuality: StickerQuality

@@ -74,9 +74,9 @@ class ManualUploadAdapter(
                     R.string.clip_label, formatClipTime(clip.startMs), formatClipTime(clip.startMs + clip.durationMs)
                 )
             }
-            val canOpen = (item.isVideo || item.isStill) && !row.isProcessingGlobal && status != UploadStatus.PROCESSING
-            binding.imgEditBadge.isVisible = item.isStill && canOpen
-            if (item.isStill) {
+            val canOpen = (item.isVideo || item.isStill || item.isMoving) && !row.isProcessingGlobal && status != UploadStatus.PROCESSING
+            binding.imgEditBadge.isVisible = (item.isStill || item.isMoving) && canOpen
+            if (item.isStill || item.isMoving) {
                 binding.imgUploadSticker.contentDescription =
                     binding.root.context.getString(R.string.cd_sticker_tap_to_edit, bindingAdapterPosition + 1)
             }

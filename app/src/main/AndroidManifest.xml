@@ -67,6 +67,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Long-press shortcuts: text sticker, edit a photo, paste a pack link. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+
             <!-- "Share" a pack link from Telegram straight into the app. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

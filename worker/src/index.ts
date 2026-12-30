@@ -9,6 +9,7 @@ import {
   verifyEcdsaSignature
 } from "./auth";
 import type { NonceGuard } from "./nonceGuard";
+import { handleBot, handleCheck, handleCreate, handleHook, handleUpload } from "./telegramExport";
 
 export { NonceGuard } from "./nonceGuard";
 
@@ -249,6 +250,24 @@ export default {
 
     if (request.method === "POST" && url.pathname === "/v1/auth/register") {
       return handleRegister(request, env);
+    }
+
+    // Telegram delivers the bot's messages here; the secret header proves it is Telegram.
+    if (request.method === "POST" && url.pathname === "/v1/tg/hook") {
+      return handleHook(request, env);
+    }
+
+    // Sending packs to Telegram: signed like every app request, GET and POST.
+    if (url.pathname.startsWith("/v1/tg/")) {
+      const auth = await authenticateRequest(request, url, env);
+      if (auth instanceof Response) return auth;
+      const rest = url.pathname.slice("/v1/tg/".length);
+      const [action, code = ""] = rest.split("/");
+      if (request.method === "GET" && action === "bot") return handleBot(env, `${url.origin}/v1/tg/hook`);
+      if (request.method === "GET" && action === "check") return handleCheck(code, env);
+      if (request.method === "POST" && action === "upload") return handleUpload(code, request, env);
+      if (request.method === "POST" && action === "create") return handleCreate(code, request, env);
+      return jsonError(404, "not_found");
     }
 
     if (request.method !== "GET") {

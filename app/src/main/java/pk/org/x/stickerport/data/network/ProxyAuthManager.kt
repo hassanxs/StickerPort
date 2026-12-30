@@ -13,6 +13,7 @@ import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONObject
@@ -60,6 +61,21 @@ class ProxyAuthManager(
             prefs.getString(KEY_CERT, null)?.takeIf { it != rejected.header(HEADER_CERT) } ?: registerNewCert()
         }
         return buildSignedGet(path, cert)
+    }
+
+    /** A signed POST of [body] to [path] (sending stickers to Telegram). */
+    suspend fun signedPost(path: String, body: RequestBody): Request {
+        requireConfigured()
+        val cert = ensureDeviceCert()
+        return buildSignedGet(path, cert).newBuilder().apply { resign(this, "POST", path) }.post(body).build()
+    }
+
+    /** Signs again for [method], since the method is part of what is signed. */
+    private fun resign(builder: Request.Builder, method: String, path: String) {
+        val ts = System.currentTimeMillis().toString()
+        val nonce = generateNonce()
+        val sig = signWithDeviceKey("$method\n$path\n$ts\n$nonce".toByteArray(Charsets.UTF_8))
+        builder.header("X-Timestamp", ts).header("X-Nonce", nonce).header("X-Signature", sig)
     }
 
     /** A build without PROXY_BASE_URL has no server to ask, so importing reports it as unavailable. */

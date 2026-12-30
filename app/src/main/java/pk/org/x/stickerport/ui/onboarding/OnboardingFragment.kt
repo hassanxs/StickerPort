@@ -14,6 +14,8 @@ import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.color.MaterialColors
 import pk.org.x.stickerport.MainActivity
 import pk.org.x.stickerport.R
+import pk.org.x.stickerport.ui.common.requireAppContainer
+import pk.org.x.stickerport.ui.whatsnew.WhatsNewSheet
 import pk.org.x.stickerport.databinding.FragmentOnboardingBinding
 import pk.org.x.stickerport.ui.common.navigateSafely
 
@@ -97,6 +99,7 @@ class OnboardingFragment : Fragment() {
     private fun completeOnboarding() {
         requireContext().getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE)
             .edit { putBoolean(MainActivity.KEY_ONBOARDING_DONE, true) }
+        WhatsNewSheet.markSeen(requireAppContainer().preferences)
         navigateSafely(R.id.action_onboardingFragment_to_homeFragment)
     }
 

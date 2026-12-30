@@ -111,11 +111,11 @@ class PackToolsViewModel(
         PackToolsEvent.Merged(target.identifier, target.name, count)
     }
 
-    /** Puts the sticker editor's picture in place of a still sticker's. */
+    /** Puts the sticker editor's picture in place of a sticker's; a moving sticker stays moving. */
     fun replacePicture(sticker: StickerEntity, edited: Uri) = run {
         val out = File(File(sticker.imageFile).parentFile, "edited_${System.currentTimeMillis()}.webp")
         val input = File(requireNotNull(edited.path))
-        val ok = engine.convertSticker(input, out, isAnimatedPack = false) is StickerConversionResult.Success
+        val ok = engine.convertSticker(input, out, isAnimatedPack = sticker.isAnimated) is StickerConversionResult.Success
         if (ok) {
             editor.replaceImage(sticker.id, out.absolutePath, sticker.exportPackId)
             withContext(Dispatchers.IO) { File(sticker.imageFile).delete() }

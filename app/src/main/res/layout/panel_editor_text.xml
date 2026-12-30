@@ -6,6 +6,26 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
+    <!-- Pictures: the top line of meme text; the field below is then the bottom line. -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/layoutTopText"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:hint="@string/editor_top_text"
+        android:visibility="gone"
+        app:endIconMode="clear_text">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etTopText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textCapCharacters"
+            android:maxLength="40"
+            android:maxLines="1" />
+    </com.google.android.material.textfield.TextInputLayout>
+
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/layoutText"
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"

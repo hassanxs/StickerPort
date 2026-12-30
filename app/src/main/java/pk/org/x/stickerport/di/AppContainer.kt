@@ -10,6 +10,8 @@ import pk.org.x.stickerport.data.network.ProxyAuthManager
 import pk.org.x.stickerport.data.network.TelegramBotApi
 import pk.org.x.stickerport.data.backup.PackBackup
 import pk.org.x.stickerport.data.signal.SignalImporter
+import pk.org.x.stickerport.data.telegram.TelegramSender
+import pk.org.x.stickerport.data.repository.PackBin
 import pk.org.x.stickerport.data.repository.PackEditor
 import pk.org.x.stickerport.data.repository.PackOrganizer
 import pk.org.x.stickerport.data.repository.StickerAdder
@@ -88,7 +90,11 @@ class AppContainer(context: Context) {
     }
 
     val signalImporter: SignalImporter by lazy {
-        SignalImporter(appContext, fileDownloader, repository, conversionEngine, preferences)
+        SignalImporter(appContext, fileDownloader, repository, conversionEngine, preferences, packBin)
+    }
+
+    val telegramSender: TelegramSender by lazy {
+        TelegramSender(okHttpClient, proxyAuthManager, preferences)
     }
 
     val preferences: AppPreferences by lazy {
@@ -99,8 +105,12 @@ class AppContainer(context: Context) {
         StickerConversionEngine(appContext) { preferences.stickerQuality }
     }
 
+    val packBin: PackBin by lazy {
+        PackBin(repository, database.stickerEditDao(), preferences, appContext.filesDir, appContext.cacheDir)
+    }
+
     val conversionManager: ConversionManager by lazy {
-        ConversionManager(appContext, repository, conversionEngine, preferences, packEditor)
+        ConversionManager(appContext, repository, conversionEngine, preferences, packEditor, packBin)
     }
 
     val updateManager: AppUpdateManager by lazy {

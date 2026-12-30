@@ -22,6 +22,17 @@ private fun distance(e: MotionEvent) = hypot(e.getX(1) - e.getX(0), e.getY(1) - 
 /** The angle of the line between the first two fingers, in degrees. */
 private fun angle(e: MotionEvent) = Math.toDegrees(atan2(e.getY(1) - e.getY(0), e.getX(1) - e.getX(0)).toDouble()).toFloat()
 
+/** A dashed box around the selected item; [p] is its placement (x, y, size, angle). */
+private fun drawBox(canvas: Canvas, p: FloatArray, paint: Paint) {
+    val half = p[2] * BOX_RATIO
+    canvas.save()
+    canvas.rotate(p[3], p[0], p[1])
+    canvas.drawRect(p[0] - half, p[1] - half, p[0] + half, p[1] + half, paint)
+    canvas.restore()
+}
+
+private const val BOX_RATIO = 0.62f
+
 /**
  * The Draw tab's surface: the sticker with its pen lines and emojis. With [penMode] one finger draws;
  * otherwise a finger drags an emoji, and two fingers resize and turn it. Changes are reported through
@@ -77,10 +88,20 @@ class DecorateView @JvmOverloads constructor(context: Context, attrs: AttributeS
         invalidate()
     }
 
-    /** Places [emoji] in the middle and selects it, ready to move. */
-    fun addEmoji(emoji: String) {
-        items.add(Decoration.Emoji(emoji, CENTER, CENTER, EMOJI_SIZE, 0f))
+    /** Places an emoji or bubble and selects it, ready to move. */
+    fun add(item: Decoration) {
+        items.add(item)
         select(items.lastIndex)
+        publish()
+    }
+
+    /** The selected emoji or bubble, if any. */
+    val selectedItem: Decoration? get() = items.getOrNull(selected)
+
+    /** Puts [item] in place of the selected one, such as a bubble with new words. */
+    fun replaceSelected(item: Decoration) {
+        if (selected !in items.indices) return
+        items[selected] = item
         publish()
     }
 
@@ -109,15 +130,7 @@ class DecorateView @JvmOverloads constructor(context: Context, attrs: AttributeS
         base?.let { canvas.drawBitmap(it, 0f, 0f, bitmapPaint) }
         DecorationPainter.draw(canvas, items)
         stroke?.let { DecorationPainter.drawStroke(canvas, Decoration.Stroke(it, penColor, penWidth)) }
-        (items.getOrNull(selected) as? Decoration.Emoji)?.let { drawBox(canvas, it) }
-        canvas.restore()
-    }
-
-    private fun drawBox(canvas: Canvas, emoji: Decoration.Emoji) {
-        val half = emoji.size * BOX_RATIO
-        canvas.save()
-        canvas.rotate(emoji.angle, emoji.x, emoji.y)
-        canvas.drawRect(emoji.x - half, emoji.y - half, emoji.x + half, emoji.y + half, boxPaint)
+        items.getOrNull(selected)?.placement()?.let { drawBox(canvas, it, boxPaint) }
         canvas.restore()
     }
 
@@ -155,8 +168,9 @@ class DecorateView @JvmOverloads constructor(context: Context, attrs: AttributeS
 
     private fun drag(p: PointF) {
         val from = dragFrom ?: return
-        val emoji = items.getOrNull(selected) as? Decoration.Emoji ?: return
-        items[selected] = emoji.copy(x = emoji.x + p.x - from.x, y = emoji.y + p.y - from.y)
+        val item = items.getOrNull(selected) ?: return
+        val at = item.placement() ?: return
+        items[selected] = item.placed(at[0] + p.x - from.x, at[1] + p.y - from.y, at[2], at[3])
         dragFrom = p
         changed = true
     }
@@ -168,12 +182,13 @@ class DecorateView @JvmOverloads constructor(context: Context, attrs: AttributeS
     }
 
     private fun pinch(event: MotionEvent) {
-        val emoji = items.getOrNull(selected) as? Decoration.Emoji ?: return
+        val item = items.getOrNull(selected) ?: return
+        val at = item.placement() ?: return
         val d = distance(event)
         val a = angle(event)
         if (pinchDistance > 0f) {
-            val size = (emoji.size * d / pinchDistance).coerceIn(MIN_EMOJI, MAX_EMOJI)
-            items[selected] = emoji.copy(size = size, angle = emoji.angle + a - pinchAngle)
+            val size = (at[2] * d / pinchDistance).coerceIn(MIN_EMOJI, MAX_EMOJI)
+            items[selected] = item.placed(at[0], at[1], size, at[3] + a - pinchAngle)
             changed = true
         }
         pinchDistance = d
@@ -204,10 +219,10 @@ class DecorateView @JvmOverloads constructor(context: Context, attrs: AttributeS
         invalidate()
     }
 
-    /** The top emoji under [p], or -1. */
+    /** The top emoji or bubble under [p], or -1. */
     private fun hitEmoji(p: PointF): Int = items.indices.lastOrNull { i ->
-        val e = items[i] as? Decoration.Emoji ?: return@lastOrNull false
-        hypot(p.x - e.x, p.y - e.y) <= e.size * HIT_RATIO
+        val at = items[i].placement() ?: return@lastOrNull false
+        hypot(p.x - at[0], p.y - at[1]) <= at[2] * HIT_RATIO
     } ?: -1
 
     private fun stickerPoint(x: Float, y: Float): PointF {
@@ -215,15 +230,15 @@ class DecorateView @JvmOverloads constructor(context: Context, attrs: AttributeS
         return PointF(pts[0], pts[1])
     }
 
-    private companion object {
+    companion object {
         const val CENTER = StickerRenderer.SIZE / 2f
-        const val DEFAULT_PEN = 14f
         const val EMOJI_SIZE = 140f
-        const val MIN_EMOJI = 40f
-        const val MAX_EMOJI = 480f
-        const val HIT_RATIO = 0.7f
-        const val BOX_RATIO = 0.62f
-        const val BOX_STROKE = 3f
-        const val DASH = 10f
+        const val BUBBLE_SIZE = 260f
+        private const val DEFAULT_PEN = 14f
+        private const val MIN_EMOJI = 40f
+        private const val MAX_EMOJI = 480f
+        private const val HIT_RATIO = 0.7f
+        private const val BOX_STROKE = 3f
+        private const val DASH = 10f
     }
 }

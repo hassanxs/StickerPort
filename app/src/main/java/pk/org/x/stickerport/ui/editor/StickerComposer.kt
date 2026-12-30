@@ -8,15 +8,39 @@ import java.io.File
  * A sticker as the editor shows it: [base] without decorations (the Draw tab draws them live on top),
  * [preview] with them, and [frames] when the words move.
  */
-data class Composed(val base: Bitmap? = null, val preview: Bitmap? = null, val frames: List<Bitmap>? = null)
+data class Composed(
+    val base: Bitmap? = null,
+    val preview: Bitmap? = null,
+    val frames: List<Bitmap>? = null,
+    /** How long each of [frames] shows, in ms; null means [StickerAnimator.FRAME_MS] each. */
+    val durations: IntArray? = null
+)
 
 /** Puts the editor's work together into a finished sticker, and writes it to a file. */
 object StickerComposer {
     private const val WEBP_QUALITY = 90
     private const val PNG_QUALITY = 100
 
-    /** The sticker for [state]; [mask] is the editor's mask, or null while nothing was removed. */
-    fun compose(state: EditorState, mask: Bitmap?): Composed = if (state.textOnly) composeText(state) else composePicture(state, mask)
+    /**
+     * The sticker for [state]; [mask] is the editor's mask, or null while nothing was removed, and
+     * [moving] the frames of a GIF or video being edited.
+     */
+    fun compose(state: EditorState, mask: Bitmap?, moving: FrameSet? = null): Composed = when {
+        state.textOnly -> composeText(state)
+        moving != null -> composeMoving(state, moving)
+        else -> composePicture(state, mask)
+    }
+
+    /** Every frame cropped, with words, outline and decorations, keeping its own timing. */
+    private fun composeMoving(state: EditorState, moving: FrameSet): Composed {
+        val crop = state.crop ?: return Composed()
+        val frames = moving.frames.mapNotNull { frame ->
+            StickerRenderer.renderEdited(frame.bitmap, crop, null, state.look)?.let { DecorationPainter.apply(it, state.decorations) }
+        }
+        if (frames.size != moving.frames.size) return Composed()
+        val base = StickerRenderer.renderEdited(moving.first, crop, null, state.look)
+        return Composed(base, frames.first(), frames, moving.frames.map { it.durationMs }.toIntArray())
+    }
 
     private fun composeText(state: EditorState): Composed {
         val look = state.look
@@ -44,7 +68,7 @@ object StickerComposer {
         val frames = sticker.frames
         val preview = sticker.preview
         return when {
-            frames != null -> writeFrames(frames, File(dir, "edit_$stamp.webp"))
+            frames != null -> writeFrames(frames, sticker.durations, File(dir, "edit_$stamp.webp"))
             preview != null -> File(dir, "edit_$stamp.png").also { out ->
                 out.outputStream().use { preview.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
             }
@@ -52,8 +76,9 @@ object StickerComposer {
         }
     }
 
-    private fun writeFrames(frames: List<Bitmap>, out: File): File? {
-        val bytes = AnimatedWebpEncoder().encode(frames.toTypedArray(), IntArray(frames.size) { StickerAnimator.FRAME_MS }, WEBP_QUALITY)
+    private fun writeFrames(frames: List<Bitmap>, durations: IntArray?, out: File): File? {
+        val times = durations ?: IntArray(frames.size) { StickerAnimator.FRAME_MS }
+        val bytes = AnimatedWebpEncoder().encode(frames.toTypedArray(), times, WEBP_QUALITY)
         return bytes?.let { out.apply { writeBytes(it) } }
     }
 }

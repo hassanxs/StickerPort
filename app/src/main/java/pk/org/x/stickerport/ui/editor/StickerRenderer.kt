@@ -77,7 +77,8 @@ object StickerRenderer {
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         if (look.outline) drawOutline(canvas, picture, dest, look.outlineColor)
         canvas.drawBitmap(picture, null, dest, paint)
-        if (look.caption.isNotBlank()) drawCaption(canvas, look)
+        if (look.caption.isNotBlank()) drawCaption(canvas, look, look.caption, look.captionOnTop)
+        if (look.topCaption.isNotBlank()) drawCaption(canvas, look, look.topCaption, onTop = true)
         return out
     }
 
@@ -96,7 +97,7 @@ object StickerRenderer {
     /** A sticker of words alone, as big as they fit. */
     fun renderText(look: StickerLook): Bitmap {
         val art = TextLayout.draw(look.caption.trim(), look, SIZE)
-        return render(trimTransparent(art), look.copy(caption = ""))
+        return render(trimTransparent(art), look.copy(caption = "", topCaption = ""))
     }
 
     /** A border that follows the picture's shape: its silhouette stamped in a ring around it. */
@@ -113,8 +114,8 @@ object StickerRenderer {
     }
 
     /** One line of words with an edge, shrunk until it fits the width. */
-    private fun drawCaption(canvas: Canvas, look: StickerLook) {
-        val text = look.caption.trim()
+    private fun drawCaption(canvas: Canvas, look: StickerLook, caption: String, onTop: Boolean) {
+        val text = caption.trim()
         val fill = TextLayout.fillPaint(look).apply { textSize = CAPTION_MAX_PX }
         val maxWidth = SIZE - 2 * (MARGIN_PX + OUTLINE_PX)
         while (fill.textSize > CAPTION_MIN_PX && fill.measureText(text) > maxWidth) fill.textSize -= 2f
@@ -125,7 +126,7 @@ object StickerRenderer {
         }
         val edge = TextLayout.edgePaint(fill, look)
         val metrics = fill.fontMetrics
-        val y = if (look.captionOnTop) {
+        val y = if (onTop) {
             MARGIN_PX + edge.strokeWidth - metrics.ascent
         } else {
             SIZE - MARGIN_PX - edge.strokeWidth - metrics.descent

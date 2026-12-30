@@ -52,6 +52,8 @@ data class StickerLook(
     val outlineColor: Int = Color.WHITE,
     val caption: String = "",
     val captionOnTop: Boolean = false,
+    /** The top line of meme text on a picture; [caption] is then the bottom line. */
+    val topCaption: String = "",
     val font: StickerFont = StickerFont.BOLD,
     val textColor: Int = Color.WHITE,
     val motion: TextMotion = TextMotion.NONE

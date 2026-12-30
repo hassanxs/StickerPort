@@ -20,5 +20,7 @@ data class StickerPackEntity(
     val dateAdded: Long,
     /** Non-null for WhatsApp export batches derived from a library pack (max 30 stickers each). */
     val parentPackId: String? = null,
-    val isExported: Boolean = false
+    val isExported: Boolean = false,
+    /** When the pack went to the bin; null while it is in use. Packs in the bin go for good after a week. */
+    val deletedAt: Long? = null
 )

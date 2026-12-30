@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import pk.org.x.stickerport.engine.decoder.VideoClip
 import java.io.File
 
 /** The editor's tabs. */
@@ -36,8 +37,12 @@ data class EditorState(
     /** The finished sticker without decorations, for the Draw tab. */
     val base: Bitmap? = null,
     val preview: Bitmap? = null,
-    /** The frames of a moving text sticker, shown in a loop. */
+    /** The frames of a moving sticker (words that move, or an edited GIF or video), shown in a loop. */
     val frames: List<Bitmap>? = null,
+    /** How long each of [frames] shows, in ms; null for moving words (even timing). */
+    val frameTimes: IntArray? = null,
+    /** A GIF, animated sticker or video clip is being edited. */
+    val moving: Boolean = false,
     val decorations: List<Decoration> = emptyList(),
     val tool: EditorTool = EditorTool.CROP,
     val erasing: Boolean = true,
@@ -68,20 +73,30 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
     val masks = MaskEditor()
     private var started = false
     private var cutoutCache: Bitmap? = null
+    private var moving: FrameSet? = null
     private var renderJob: Job? = null
 
-    /** Opens a picture to edit; only the first call counts. */
-    fun load(uri: Uri) {
+    /** Something was changed, so leaving without Done asks first. */
+    var edited = false
+        private set
+
+    /**
+     * Opens a picture, GIF, animated sticker or video ([clip] is the part to use) to edit; only the
+     * first call counts.
+     */
+    fun load(uri: Uri, clip: VideoClip? = null) {
         if (started) return
         started = true
         viewModelScope.launch {
-            val bitmap = withContext(Dispatchers.IO) { decodePicture(appContext, uri) }
+            val frames = AnimatedSource.load(appContext, uri, clip)
+            moving = frames
+            val bitmap = frames?.first ?: withContext(Dispatchers.IO) { decodePicture(appContext, uri) }
             if (bitmap == null) {
                 _state.value = EditorState(loadFailed = true)
                 return@launch
             }
             masks.reset(bitmap.width, bitmap.height)
-            _state.value = EditorState(source = bitmap, crop = fullCrop(bitmap))
+            _state.value = EditorState(source = bitmap, crop = fullCrop(bitmap), moving = frames != null)
             refresh()
         }
     }
@@ -100,18 +115,21 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
     fun setTool(tool: EditorTool) = _state.update { it.copy(tool = tool) }
 
     fun setCrop(crop: RectF) {
+        edited = true
         _state.update { it.copy(crop = crop) }
         refresh()
     }
 
     /** Replaces the pen lines and emojis, after the Draw tab changed them. */
     fun setDecorations(items: List<Decoration>) {
+        edited = true
         _state.update { it.copy(decorations = items) }
         refresh()
     }
 
     /** Changes the words, font, colours, motion or outline. */
     fun updateLook(change: (StickerLook) -> StickerLook) {
+        edited = true
         _state.update { it.copy(look = change(it.look)) }
         refresh()
     }
@@ -121,6 +139,7 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
     fun strokeStarted() = masks.keepUndo()
 
     fun strokeEnded() {
+        edited = true
         masks.markTouched()
         _state.update { it.copy(canUndo = masks.canUndo, removedSome = masks.touched) }
         refresh()
@@ -136,6 +155,7 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
     }
 
     private fun maskChanged() {
+        edited = true
         _state.update { it.copy(maskVersion = it.maskVersion + 1, canUndo = masks.canUndo, removedSome = masks.touched) }
         refresh()
     }
@@ -176,6 +196,7 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
     fun flip() = turn { w, _ -> Matrix().apply { postScale(-1f, 1f); postTranslate(w.toFloat(), 0f) } }
 
     private fun turn(matrixFor: (Int, Int) -> Matrix) {
+        edited = true
         val current = _state.value
         val source = current.source ?: return
         if (current.cutting) return
@@ -184,6 +205,7 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
         val crop = RectF(current.crop ?: fullCrop(source)).also { matrix.mapRect(it) }
         crop.intersect(0f, 0f, turned.width.toFloat(), turned.height.toFloat())
         masks.transform(matrix)
+        moving?.transform(matrix)
         cutoutCache = null
         _state.update {
             it.copy(source = turned, crop = crop, maskVersion = it.maskVersion + 1, canUndo = masks.canUndo)
@@ -197,10 +219,11 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
         if (!current.textOnly && current.source == null) return
         val mask = if (current.textOnly) null else masks.snapshot()
         renderJob?.cancel()
+        val frames = moving
         renderJob = viewModelScope.launch {
-            delay(RENDER_DELAY_MS)
-            val made = withContext(Dispatchers.Default) { StickerComposer.compose(current, mask) }
-            _state.update { it.copy(base = made.base, preview = made.preview, frames = made.frames) }
+            delay(if (frames != null) MOVING_RENDER_DELAY_MS else RENDER_DELAY_MS) // every frame is drawn again
+            val made = withContext(Dispatchers.Default) { StickerComposer.compose(current, mask, frames) }
+            _state.update { it.copy(base = made.base, preview = made.preview, frames = made.frames, frameTimes = made.durations) }
         }
     }
 
@@ -210,7 +233,7 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
             renderJob?.join()
             val current = _state.value
             if (current.preview == null) return@launch
-            val made = Composed(current.base, current.preview, current.frames)
+            val made = Composed(current.base, current.preview, current.frames, current.frameTimes)
             val file = withContext(Dispatchers.IO) { StickerComposer.write(made, File(appContext.cacheDir, "edits")) }
             if (file != null) _events.send(EditorEvent.Saved(file))
         }
@@ -219,6 +242,7 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
     private companion object {
         const val QUARTER_TURN = 90f
         const val RENDER_DELAY_MS = 80L
+        const val MOVING_RENDER_DELAY_MS = 300L
     }
 }
 

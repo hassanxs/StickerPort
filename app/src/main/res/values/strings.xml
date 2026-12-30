@@ -25,10 +25,41 @@
     <string name="storage_clear_cache_title">Clear cache?</string>
     <string name="storage_clear_cache_message">Frees %1$s of temporary image data. Your packs are not affected.</string>
     <string name="storage_cache_cleared">Cache cleared</string>
-    <string name="storage_delete_pack_title">Delete “%1$s”?</string>
-    <string name="storage_delete_pack_message">The converted stickers are removed from this device.</string>
-    <string name="storage_delete_all_title">Delete all packs?</string>
-    <string name="storage_delete_all_message">Every converted pack is removed from this device. This can\'t be undone.</string>
+    <string name="action_undo">Undo</string>
+    <string name="whats_new_title">New in StickerPort %1$s</string>
+    <string name="whats_new_got_it">Got it</string>
+    <!-- One line per feature: title|what it does and where to find it. Update for each release. -->
+    <string-array name="whats_new_items">
+        <item>Edit GIFs and videos|Crop, draw, add words and an outline on moving stickers too. Tap one in Make stickers.</item>
+        <item>Speech bubbles and meme text|In the editor, Draw has bubbles you type into, and Text has top and bottom meme lines.</item>
+        <item>Send packs to Telegram|Open a pack, tap ⋮, then Send to Telegram.</item>
+        <item>Shortcuts|Long-press the StickerPort icon for a text sticker, a photo or a copied link.</item>
+        <item>A bin for packs|Deleted packs wait in the bin in My Packs for a week, so a wrong tap can be undone.</item>
+    </string-array>
+    <string name="action_close">Close</string>
+    <string name="bin_button">Bin (%1$d)</string>
+    <string name="bin_title">Bin</string>
+    <plurals name="bin_message">
+        <item quantity="one">Deleted packs wait here for %1$d day, then go for good.</item>
+        <item quantity="other">Deleted packs wait here for %1$d days, then go for good.</item>
+    </plurals>
+    <plurals name="bin_days_left">
+        <item quantity="one">Deleted for good in %1$d day</item>
+        <item quantity="other">Deleted for good in %1$d days</item>
+    </plurals>
+    <string name="bin_restore">Restore</string>
+    <string name="bin_delete_forever">Delete</string>
+    <string name="bin_empty">Empty bin</string>
+    <string name="bin_empty_title">Empty the bin?</string>
+    <string name="bin_delete_forever_title">Delete “%1$s” for good?</string>
+    <string name="bin_delete_forever_message">Its stickers are removed from this device. This can\'t be undone.</string>
+    <string name="bin_moved_one">“%1$s” moved to the bin</string>
+    <plurals name="bin_moved_all">
+        <item quantity="one">%1$d pack moved to the bin</item>
+        <item quantity="other">%1$d packs moved to the bin</item>
+    </plurals>
+    <string name="storage_delete_all_title">Move all packs to the bin?</string>
+    <string name="storage_delete_all_message">You can bring them back from the bin for a week. After that they are deleted from this device.</string>
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
     <string name="cd_delete_named_pack">Delete %1$s</string>
@@ -230,6 +261,12 @@
     <string name="home_wastickers_title">Open a .wastickers file</string>
     <string name="home_wastickers_subtitle">Bring in a pack saved by another sticker app</string>
     <string name="home_studio_photo">Edit a photo</string>
+    <string name="shortcut_text">Text sticker</string>
+    <string name="shortcut_text_long">Make a text sticker</string>
+    <string name="shortcut_photo">Edit a photo</string>
+    <string name="shortcut_photo_long">Make a sticker from a photo</string>
+    <string name="shortcut_link">Paste a link</string>
+    <string name="shortcut_link_long">Bring over a pack from a copied link</string>
     <string name="home_studio_text">Text sticker</string>
     <string name="wastickers_open_failed">That file isn\'t a sticker pack StickerPort can open.</string>
     <string name="wastickers_untitled">Untitled pack</string>
@@ -261,6 +298,34 @@
     <string name="pack_menu_check_telegram">Check Telegram for new stickers</string>
     <string name="pack_menu_merge">Merge into another pack</string>
     <string name="pack_menu_rename">Rename pack</string>
+    <string name="pack_menu_send_telegram">Send to Telegram</string>
+    <string name="tg_link_title">Connect Telegram</string>
+    <string name="tg_link_steps">Your pack is made under your own Telegram account. To connect it once:\n\n1. Tap Open bot, then Start in Telegram.\n2. The bot sends a code. Tap it to copy.\n3. Paste it below and tap Connect.</string>
+    <string name="tg_link_open_bot">Open bot</string>
+    <string name="tg_link_connect">Connect</string>
+    <string name="tg_code_hint">Code from the bot</string>
+    <string name="cd_paste">Paste</string>
+    <string name="tg_bad_code">That code doesn\'t work. Copy the code the bot sent and try again.</string>
+    <string name="tg_no_telegram">Telegram isn\'t installed on this phone.</string>
+    <string name="tg_send_title">Send to Telegram</string>
+    <string name="tg_title_hint">Pack name on Telegram</string>
+    <plurals name="tg_send_count">
+        <item quantity="one">%1$d sticker will go to a new Telegram pack.</item>
+        <item quantity="other">%1$d stickers will go to a new Telegram pack.</item>
+    </plurals>
+    <plurals name="tg_send_skipped">
+        <item quantity="one">%1$d still sticker will go to a new Telegram pack. Moving stickers can\'t go to Telegram yet, so %2$d stays here.</item>
+        <item quantity="other">%1$d still stickers will go to a new Telegram pack. Moving stickers can\'t go to Telegram yet, so %2$d stay here.</item>
+    </plurals>
+    <string name="tg_send">Send</string>
+    <string name="tg_unlink">Disconnect</string>
+    <string name="tg_sending">Sending %1$d of %2$d…</string>
+    <string name="tg_sent_title">On Telegram now</string>
+    <string name="tg_sent_message">Your pack is on Telegram, under your account. Open it to add it to your stickers.</string>
+    <string name="tg_open_pack">Open in Telegram</string>
+    <string name="tg_send_no_still">Only still stickers can go to Telegram for now, and this pack has none.</string>
+    <string name="tg_send_offline">Couldn\'t reach Telegram. Check your connection and try again.</string>
+    <string name="tg_send_refused">Telegram didn\'t accept the pack: %1$s</string>
     <string name="pack_rename_title">Name and author</string>
     <string name="pack_renamed">Pack renamed</string>
     <string name="sticker_options_cover">Use as pack icon</string>
@@ -311,6 +376,24 @@
     <string name="editor_tab_text">Text</string>
     <string name="editor_tab_outline">Outline</string>
     <string name="editor_tab_draw">Draw</string>
+    <string name="editor_bubble">Bubble</string>
+    <string name="editor_add_bubble">Add bubble</string>
+    <string name="editor_edit_words">Edit words</string>
+    <string name="editor_add">Add</string>
+    <string name="editor_edit">Edit</string>
+    <string name="editor_delete">Delete</string>
+    <string name="editor_bubble_words">Words in the bubble</string>
+    <string name="editor_bubble_hint">Drag a bubble to move it. Pinch and twist with two fingers to resize and turn it.</string>
+    <string name="bubble_speech">Speech</string>
+    <string name="bubble_thought">Thought</string>
+    <string name="bubble_shout">Shout</string>
+    <string name="editor_top_text">Top text</string>
+    <string name="editor_discard_title">Discard your changes?</string>
+    <string name="editor_discard_message">This sticker isn\'t saved yet. Tap Done to keep it.</string>
+    <string name="editor_discard">Discard</string>
+    <string name="editor_keep_editing">Keep editing</string>
+    <string name="clip_edit">Edit</string>
+    <string name="editor_bottom_text">Bottom text</string>
     <string name="editor_pen">Pen</string>
     <string name="editor_emoji">Emoji</string>
     <string name="editor_pen_size">Size</string>

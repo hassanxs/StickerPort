@@ -32,7 +32,8 @@ object VideoTrimDialog {
     private const val PREVIEW_DELAY_MS = 150L
 
     /** [video] must be a video with a clip. */
-    fun show(fragment: Fragment, video: ManualUploadItem, maxMs: Long, onSave: (VideoClip) -> Unit) {
+    /** [onEdit] keeps the chosen part and opens it in the sticker editor. */
+    fun show(fragment: Fragment, video: ManualUploadItem, maxMs: Long, onSave: (VideoClip) -> Unit, onEdit: (VideoClip) -> Unit) {
         val uri = video.uri
         val current = video.clip ?: return
         val videoMs = video.videoMs
@@ -83,6 +84,12 @@ object VideoTrimDialog {
             .setPositiveButton(R.string.action_save) { _, _ ->
                 val (from, to) = slider.values.let { it[0] to it[1] }
                 onSave(VideoClip((from * 1000).toLong(), ((to - from) * 1000).toLong()))
+            }
+            .setNeutralButton(R.string.clip_edit) { _, _ ->
+                val (from, to) = slider.values.let { it[0] to it[1] }
+                val clip = VideoClip((from * 1000).toLong(), ((to - from) * 1000).toLong())
+                onSave(clip)
+                onEdit(clip)
             }
             .setNegativeButton(R.string.action_cancel, null)
             .setOnDismissListener { previewJob?.cancel() }

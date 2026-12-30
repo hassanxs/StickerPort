@@ -36,6 +36,9 @@ class PackToolsUi(
     private val onRemove: (Long) -> Unit,
     private val onReload: () -> Unit
 ) {
+    /** What "Send to Telegram" in the pack menu does. */
+    var onSendToTelegram: (() -> Unit)? = null
+
     private val context get() = fragment.requireContext()
     private var dialog: AlertDialog? = null
 
@@ -44,9 +47,11 @@ class PackToolsUi(
         menu.menu.add(0, MENU_RENAME, 0, R.string.pack_menu_rename)
         if (tools.state.value.isTelegramPack) menu.menu.add(0, MENU_TELEGRAM, 1, R.string.pack_menu_check_telegram)
         menu.menu.add(0, MENU_MERGE, 2, R.string.pack_menu_merge)
+        menu.menu.add(0, MENU_SEND_TELEGRAM, 3, R.string.pack_menu_send_telegram)
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 MENU_RENAME -> showRename()
+                MENU_SEND_TELEGRAM -> onSendToTelegram?.invoke()
                 MENU_TELEGRAM -> tools.checkTelegram()
                 MENU_MERGE -> chooseTarget(R.string.pack_merge_choose) { confirmMerge(it) }
             }
@@ -59,7 +64,7 @@ class PackToolsUi(
     fun showStickerOptions(sticker: StickerEntity) {
         val actions = buildList {
             add(context.getString(R.string.sticker_options_emojis, EmojiText.fromStored(sticker.emojis)) to { onEmojis(sticker) })
-            if (!sticker.isAnimated) add(context.getString(R.string.sticker_options_edit_picture) to { editPicture(sticker) })
+            add(context.getString(R.string.sticker_options_edit_picture) to { editPicture(sticker) })
             add(context.getString(R.string.sticker_options_cover) to { tools.setCover(sticker) })
             add(context.getString(R.string.sticker_options_copy) to {
                 chooseTarget(R.string.pack_copy_choose) { tools.copy(sticker, it) }
@@ -139,7 +144,7 @@ class PackToolsUi(
     private fun editPicture(sticker: StickerEntity) {
         fragment.navigateSafely(
             R.id.action_stickerSelectionFragment_to_stickerEditorFragment,
-            StickerEditorFragment.editPicture(Uri.fromFile(File(sticker.imageFile)), TAG_REPLACE + sticker.id)
+            StickerEditorFragment.editPicture(Uri.fromFile(File(sticker.imageFile)), TAG_REPLACE + sticker.id, moving = sticker.isAnimated)
         )
     }
 
@@ -250,6 +255,7 @@ class PackToolsUi(
         const val TAG_ADD = "add"
         private const val MENU_TELEGRAM = 1
         private const val MENU_RENAME = 3
+        private const val MENU_SEND_TELEGRAM = 4
         private const val MAX_NAME = 128
         private const val MENU_MERGE = 2
     }

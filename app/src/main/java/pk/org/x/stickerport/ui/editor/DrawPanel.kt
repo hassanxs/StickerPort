@@ -25,23 +25,56 @@ class DrawPanel(private val binding: FragmentStickerEditorBinding, private val v
         }
         swatches.select(surface.penColor)
         surface.onChanged = { viewModel.setDecorations(it) }
-        surface.onSelectionChanged = { panel.btnDeleteEmoji.isEnabled = it }
+        surface.onSelectionChanged = { selected ->
+            panel.btnDeleteEmoji.isEnabled = selected
+            panel.btnEditBubble.isEnabled = selected && surface.selectedItem is Decoration.Bubble
+        }
         panel.toggleDraw.addOnButtonCheckedListener { _, id, checked ->
-            if (checked) showMode(pen = id == panel.btnPen.id)
+            if (checked) {
+                showMode(
+                    when (id) {
+                        panel.btnEmoji.id -> Mode.EMOJI
+                        panel.btnBubble.id -> Mode.BUBBLE
+                        else -> Mode.PEN
+                    }
+                )
+            }
         }
         panel.sliderPen.addOnChangeListener { _, value, _ -> surface.penWidth = value }
-        panel.btnAddEmoji.setOnClickListener { pickEmoji() }
+        panel.btnAddEmoji.setOnClickListener { if (mode == Mode.BUBBLE) bubbleDialog.show(null) else pickEmoji() }
+        panel.btnEditBubble.setOnClickListener { (surface.selectedItem as? Decoration.Bubble)?.let { bubbleDialog.show(it) } }
         panel.btnDeleteEmoji.setOnClickListener { surface.deleteSelected() }
         panel.btnDrawUndo.setOnClickListener {
             viewModel.setDecorations(viewModel.state.value.decorations.dropLast(1))
         }
     }
 
-    private fun showMode(pen: Boolean) {
-        surface.penMode = pen
-        panel.groupPen.isVisible = pen
-        panel.groupEmoji.isVisible = !pen
-        panel.txtDrawHint.setText(if (pen) R.string.editor_draw_hint else R.string.editor_emoji_hint)
+    private enum class Mode { PEN, EMOJI, BUBBLE }
+
+    private var mode = Mode.PEN
+
+    private val bubbleDialog = BubbleDialog(binding.root.context) { old, text, style ->
+        if (old == null) {
+            surface.add(Decoration.Bubble(text, style, DecorateView.CENTER, DecorateView.CENTER, DecorateView.BUBBLE_SIZE, 0f))
+        } else {
+            surface.replaceSelected(old.copy(text = text, style = style))
+        }
+    }
+
+    private fun showMode(mode: Mode) {
+        this.mode = mode
+        surface.penMode = mode == Mode.PEN
+        panel.groupPen.isVisible = mode == Mode.PEN
+        panel.groupEmoji.isVisible = mode != Mode.PEN
+        panel.btnEditBubble.isVisible = mode == Mode.BUBBLE
+        panel.btnAddEmoji.setText(if (mode == Mode.BUBBLE) R.string.editor_add else R.string.editor_add_emoji)
+        panel.txtDrawHint.setText(
+            when (mode) {
+                Mode.PEN -> R.string.editor_draw_hint
+                Mode.EMOJI -> R.string.editor_emoji_hint
+                Mode.BUBBLE -> R.string.editor_bubble_hint
+            }
+        )
     }
 
     fun render(state: EditorState) {
@@ -72,7 +105,7 @@ class DrawPanel(private val binding: FragmentStickerEditorBinding, private val v
                 isFocusable = true
                 setBackgroundResource(android.R.drawable.list_selector_background)
                 setOnClickListener {
-                    surface.addEmoji(emoji)
+                    surface.add(Decoration.Emoji(emoji, DecorateView.CENTER, DecorateView.CENTER, DecorateView.EMOJI_SIZE, 0f))
                     dialog?.dismiss()
                 }
             })
@@ -88,6 +121,7 @@ class DrawPanel(private val binding: FragmentStickerEditorBinding, private val v
     fun dismiss() {
         dialog?.dismiss()
         dialog = null
+        bubbleDialog.dismiss()
     }
 
     private companion object {

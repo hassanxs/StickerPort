@@ -13,6 +13,35 @@ sealed class Decoration {
 
     /** An emoji centred at ([x], [y]), [size] px tall, turned by [angle] degrees. */
     data class Emoji(val text: String, val x: Float, val y: Float, val size: Float, val angle: Float) : Decoration()
+
+    /** A speech, thought or shout bubble with [text] inside, [size] px wide, centred at ([x], [y]). */
+    data class Bubble(
+        val text: String,
+        val style: BubbleStyle,
+        val x: Float,
+        val y: Float,
+        val size: Float,
+        val angle: Float
+    ) : Decoration()
+}
+
+enum class BubbleStyle { SPEECH, THOUGHT, SHOUT }
+
+/** Emojis and bubbles can be moved, resized and turned; pen lines cannot. */
+val Decoration.isPlaceable: Boolean get() = this !is Decoration.Stroke
+
+/** Where a placeable decoration is, and how big: (x, y, size, angle); null for pen lines. */
+fun Decoration.placement(): FloatArray? = when (this) {
+    is Decoration.Emoji -> floatArrayOf(x, y, size, angle)
+    is Decoration.Bubble -> floatArrayOf(x, y, size, angle)
+    is Decoration.Stroke -> null
+}
+
+/** The same decoration at a new place, size and angle. */
+fun Decoration.placed(x: Float, y: Float, size: Float, angle: Float): Decoration = when (this) {
+    is Decoration.Emoji -> copy(x = x, y = y, size = size, angle = angle)
+    is Decoration.Bubble -> copy(x = x, y = y, size = size, angle = angle)
+    is Decoration.Stroke -> this
 }
 
 /** Draws decorations on a canvas or a finished sticker. */
@@ -31,6 +60,7 @@ object DecorationPainter {
             when (item) {
                 is Decoration.Stroke -> drawStroke(canvas, item)
                 is Decoration.Emoji -> drawEmoji(canvas, item)
+                is Decoration.Bubble -> BubblePainter.draw(canvas, item)
             }
         }
     }

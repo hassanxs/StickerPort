@@ -8,6 +8,7 @@ import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.data.local.entity.StickerPackEntity
 import pk.org.x.stickerport.data.network.model.TelegramSticker
+import pk.org.x.stickerport.data.repository.PackBin
 import pk.org.x.stickerport.data.repository.PackEditor
 import pk.org.x.stickerport.data.repository.StickerRepository
 import pk.org.x.stickerport.engine.StickerConversionEngine
@@ -48,7 +49,8 @@ class ConversionManager(
     private val repository: StickerRepository,
     private val conversionEngine: StickerConversionEngine,
     private val preferences: AppPreferences,
-    private val editor: PackEditor
+    private val editor: PackEditor,
+    private val bin: PackBin
 ) {
     private companion object {
         const val TAG = "StickerPort:ConversionMgr"
@@ -228,6 +230,7 @@ class ConversionManager(
 
     /** Ensures the pack row exists and drops unfinished rows so they are retried. Returns READY stickers. */
     private suspend fun prepareResume(packName: String, packTitle: String): List<StickerEntity> {
+        bin.purgeIfBinned(packName) // brought over again after deleting: start fresh
         if (repository.getPackById(packName) == null) {
             repository.insertPack(
                 StickerPackEntity(

@@ -53,10 +53,13 @@ class PackBackup(
             var skipped = 0
             val stamp = System.currentTimeMillis()
             packs.forEachIndexed { i, pack ->
-                if (pack.stickers.isEmpty() || (SAFE_ID.matches(pack.identifier) && repository.getPackById(pack.identifier) != null)) {
+                val existing = if (SAFE_ID.matches(pack.identifier)) repository.getPackById(pack.identifier) else null
+                if (pack.stickers.isEmpty() || (existing != null && existing.deletedAt == null)) {
                     skipped++
                     return@forEachIndexed
                 }
+                // A pack waiting in the bin gives way to the one in the backup.
+                if (existing != null) repository.deletePack(existing.identifier)
                 val id = pack.identifier.takeIf { SAFE_ID.matches(it) } ?: "restored_${stamp}_$i"
                 stickers += restorePack(id, pack)
                 restored++

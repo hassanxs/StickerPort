@@ -29,6 +29,7 @@ import pk.org.x.stickerport.ui.manual.ManualUploadFragment
 import pk.org.x.stickerport.update.UpdateBottomSheetDialogFragment
 import pk.org.x.stickerport.update.UpdateCheckResult
 import pk.org.x.stickerport.update.UpdateNotifier
+import pk.org.x.stickerport.ui.whatsnew.WhatsNewSheet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,6 +40,9 @@ class MainActivity : AppCompatActivity() {
         const val PREFS = AppPreferences.PREFS_NAME
         const val KEY_ONBOARDING_DONE = "onboarding_complete"
         private const val KEY_STARTUP_UPDATE_CHECKED = "startup_update_checked"
+        private const val ACTION_TEXT_STICKER = "pk.org.x.stickerport.action.TEXT_STICKER"
+        private const val ACTION_EDIT_PHOTO = "pk.org.x.stickerport.action.EDIT_PHOTO"
+        private const val ACTION_PASTE_LINK = "pk.org.x.stickerport.action.PASTE_LINK"
         private val TOP_LEVEL = setOf(R.id.homeFragment, R.id.storageManagementFragment, R.id.settingsFragment)
     }
 
@@ -68,7 +72,9 @@ class MainActivity : AppCompatActivity() {
             ViewCompat.requestApplyInsets(binding.root)
             if (destination.id == R.id.homeFragment && !startupUpdateChecked) {
                 startupUpdateChecked = true
-                checkForUpdatesAtStartup()
+                // After an update: what's new first; the next update, if any, waits for the next start.
+                val prefs = (application as StickerPortApplication).container.preferences
+                if (!WhatsNewSheet.showIfUpdated(prefs, supportFragmentManager)) checkForUpdatesAtStartup()
             }
         }
         navController.setGraph(graph, null) // restores the saved back stack after recreation
@@ -182,6 +188,7 @@ class MainActivity : AppCompatActivity() {
      * screen for a .wastickers file opened in or shared from a file manager.
      */
     private fun openSharedLink(intent: Intent?) {
+        if (openShortcut(intent)) return
         val media = sharedMediaOf(intent)
         val file = sharedFileOf(intent)
         val link = sharedLinkOf(intent)
@@ -206,6 +213,21 @@ class MainActivity : AppCompatActivity() {
                 bundleOf(TelegramImportFragment.ARG_LINK to link)
             )
         }
+    }
+
+    /** The launcher's long-press shortcuts; true when [intent] was one. */
+    private fun openShortcut(intent: Intent?): Boolean {
+        val args = when (intent?.action) {
+            ACTION_TEXT_STICKER -> bundleOf(ManualUploadFragment.ARG_START_TEXT to true)
+            ACTION_EDIT_PHOTO -> bundleOf(ManualUploadFragment.ARG_PICK_PHOTO to true)
+            ACTION_PASTE_LINK -> {
+                navController.navigate(R.id.action_global_telegramImportFragment, bundleOf(TelegramImportFragment.ARG_PASTE to true))
+                return true
+            }
+            else -> return false
+        }
+        navController.navigate(R.id.action_global_manualUploadFragment, args)
+        return true
     }
 
     /** A t.me/addstickers or Signal sticker link shared to the app or opened from the web. */

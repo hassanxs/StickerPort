@@ -6,6 +6,10 @@ import android.util.Log
 import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.di.AppContainer
 import pk.org.x.stickerport.update.UpdateScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class StickerPortApplication : Application() {
 
@@ -17,6 +21,8 @@ class StickerPortApplication : Application() {
         AppPreferences(this).applyTheme()
         container = AppContainer(this)
         UpdateScheduler.apply(this, container.preferences.updateNotifications)
+        // Packs in the bin longer than a week go for good.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { container.packBin.purgeExpired() }
 
         if (BuildConfig.DEBUG) {
             setupStrictMode()

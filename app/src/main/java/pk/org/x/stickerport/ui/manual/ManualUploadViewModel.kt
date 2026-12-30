@@ -48,7 +48,9 @@ data class ManualUploadItem(
     /** The part of a video that becomes the sticker. */
     val clip: VideoClip? = null,
     /** A still picture, which the sticker editor can open. */
-    val isStill: Boolean = false
+    val isStill: Boolean = false,
+    /** A GIF or animated sticker, which the sticker editor can open too. */
+    val isMoving: Boolean = false
 ) {
     val isVideo: Boolean get() = videoMs > 0
 }
@@ -122,6 +124,8 @@ class ManualUploadViewModel(
                     _items.update { list -> list.map { if (it.uri == uri) it.copy(videoMs = length, clip = clip) else it } }
                 } else if (kind == StickerConversionEngine.SourceType.STILL) {
                     _items.update { list -> list.map { if (it.uri == uri) it.copy(isStill = true) else it } }
+                } else if (kind == StickerConversionEngine.SourceType.GIF || kind == StickerConversionEngine.SourceType.ANIMATED_WEBP) {
+                    _items.update { list -> list.map { if (it.uri == uri) it.copy(isMoving = true) else it } }
                 }
             }
         }
@@ -157,8 +161,8 @@ class ManualUploadViewModel(
      * Pictures or videos shared from another app, or picked on Home. They are copied first: another
      * app's permission to read them ends with this screen. A single photo to [editFirst] opens the editor.
      */
-    fun addSharedOnce(uris: List<Uri>, editFirst: Boolean) {
-        if (startHandled) return
+    fun addSharedOnce(uris: List<Uri>, editFirst: Boolean, again: Boolean = false) {
+        if (startHandled && !again) return
         startHandled = true
         viewModelScope.launch(Dispatchers.IO) {
             val dir = File(appContext.cacheDir, "shared").apply { mkdirs() }

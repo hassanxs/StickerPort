@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the StickerPort icon: the three things people start most. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_text"
+        android:shortcutId="text_sticker"
+        android:shortcutLongLabel="@string/shortcut_text_long"
+        android:shortcutShortLabel="@string/shortcut_text">
+        <intent
+            android:action="pk.org.x.stickerport.action.TEXT_STICKER"
+            android:targetClass="pk.org.x.stickerport.MainActivity"
+            android:targetPackage="pk.org.x.stickerport" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_edit"
+        android:shortcutId="edit_photo"
+        android:shortcutLongLabel="@string/shortcut_photo_long"
+        android:shortcutShortLabel="@string/shortcut_photo">
+        <intent
+            android:action="pk.org.x.stickerport.action.EDIT_PHOTO"
+            android:targetClass="pk.org.x.stickerport.MainActivity"
+            android:targetPackage="pk.org.x.stickerport" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_link"
+        android:shortcutId="paste_link"
+        android:shortcutLongLabel="@string/shortcut_link_long"
+        android:shortcutShortLabel="@string/shortcut_link">
+        <intent
+            android:action="pk.org.x.stickerport.action.PASTE_LINK"
+            android:targetClass="pk.org.x.stickerport.MainActivity"
+            android:targetPackage="pk.org.x.stickerport" />
+    </shortcut>
+</shortcuts>

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -27,6 +28,7 @@ class StorageManagementFragment : Fragment() {
 
     private lateinit var viewModel: StorageViewModel
     private var adapter: StorageAdapter? = null
+    private var binDialog: BinDialog? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentStorageManagementBinding.inflate(inflater, container, false)
@@ -38,7 +40,9 @@ class StorageManagementFragment : Fragment() {
         val appContainer = requireAppContainer()
         viewModel = ViewModelProvider(
             this,
-            simpleViewModelFactory { StorageViewModel(appContainer.repository, appContainer.conversionManager, appContainer.appContext) }
+            simpleViewModelFactory {
+                StorageViewModel(appContainer.repository, appContainer.conversionManager, appContainer.packBin, appContainer.appContext)
+            }
         )[StorageViewModel::class.java]
 
         adapter = StorageAdapter(
@@ -48,11 +52,7 @@ class StorageManagementFragment : Fragment() {
                     Bundle().apply { putString("packName", info.pack.identifier) }
                 )
             },
-            onDeleteClick = { info ->
-                confirm(getString(R.string.storage_delete_pack_title, info.pack.name), getString(R.string.storage_delete_pack_message)) {
-                    viewModel.deletePack(info.pack.identifier)
-                }
-            }
+            onDeleteClick = { info -> viewModel.deletePack(info.pack) } // undoable: it goes to the bin
         )
         binding.recyclerStoragePacks.adapter = adapter
         binding.emptyStorage.txtEmptyTitle.setText(R.string.empty_storage_title)
@@ -79,7 +79,10 @@ class StorageManagementFragment : Fragment() {
             binding.btnDeleteAll.isEnabled = state.packs.isNotEmpty()
             binding.btnClearCache.isEnabled = state.cacheBytes > 0
             adapter?.submitList(state.packs)
+            binding.btnBin.isVisible = state.binned.isNotEmpty()
+            binding.btnBin.text = getString(R.string.bin_button, state.binned.size)
         }
+        setUpBin()
 
         binding.btnClearCache.setOnClickListener {
             val size = formatFileSize(viewModel.state.value.cacheBytes)
@@ -93,6 +96,33 @@ class StorageManagementFragment : Fragment() {
                 viewModel.deleteAll()
             }
         }
+    }
+
+    /** Deleting goes to the bin: an Undo right away, and the Bin button to restore or delete for good. */
+    private fun setUpBin() {
+        collectWithLifecycle(viewModel.binnedEvents) { event ->
+            val text = if (event.name.isNotEmpty()) {
+                getString(R.string.bin_moved_one, event.name)
+            } else {
+                resources.getQuantityString(R.plurals.bin_moved_all, event.packIds.size, event.packIds.size)
+            }
+            Snackbar.make(binding.root, text, Snackbar.LENGTH_LONG)
+                .setAction(R.string.action_undo) { viewModel.restore(event.packIds) }
+                .show()
+        }
+        binDialog = BinDialog(
+            requireContext(),
+            onRestore = { viewModel.restore(listOf(it.identifier)) },
+            onDeleteForever = { pack ->
+                confirm(getString(R.string.bin_delete_forever_title, pack.name), getString(R.string.bin_delete_forever_message)) {
+                    viewModel.deleteForever(pack.identifier)
+                }
+            },
+            onEmpty = {
+                confirm(getString(R.string.bin_empty_title), getString(R.string.bin_delete_forever_message)) { viewModel.emptyBin() }
+            }
+        )
+        binding.btnBin.setOnClickListener { binDialog?.show(viewModel.state.value.binned) }
     }
 
     override fun onStart() {
@@ -114,6 +144,8 @@ class StorageManagementFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        binDialog?.dismiss()
+        binDialog = null
         binding.recyclerStoragePacks.adapter = null
         adapter = null
         _binding = null
