@@ -5,6 +5,18 @@ All notable changes to StickerPort are recorded here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Sticker editor: tap a picture in Create from images to crop it, remove its background on your phone, and add a white outline or a caption.
+- Your own videos become animated stickers: tap a video to choose the part to use.
+- Edit packs after making them: set each sticker's emojis, remove stickers, change their order and add more.
+- Back up all packs to one file in Settings, and restore them, for example on a new phone.
+
+### Fixed
+- The intro screens no longer glare in dark mode.
+- Animated and video Telegram packs show a preview picture instead of a grey box.
+
 ## [1.1.0] - 2026-12-30
 
 ### Added

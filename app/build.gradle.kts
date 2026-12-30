@@ -14,6 +14,10 @@ if (localPropertiesFile.exists()) {
     localProperties.load(FileInputStream(localPropertiesFile))
 }
 
+/** A build setting from local.properties, else from an environment variable (how CI passes secrets). */
+fun setting(name: String, default: String = ""): String =
+    localProperties.getProperty(name) ?: System.getenv(name)?.takeIf { it.isNotEmpty() } ?: default
+
 android {
     namespace = "pk.org.x.stickerport"
     compileSdk = 36
@@ -28,11 +32,11 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         
         // Your own Cloudflare Worker (see worker/). Empty: importing from Telegram is unavailable.
-        val proxyUrl = localProperties.getProperty("PROXY_BASE_URL", "").trim()
+        val proxyUrl = setting("PROXY_BASE_URL").trim()
         buildConfigField("String", "PROXY_BASE_URL", "\"$proxyUrl\"")
 
         // "owner/repo" on GitHub: in-app updates come from its Releases. Empty: no update checks.
-        val githubRepo = localProperties.getProperty("GITHUB_REPO", "").trim()
+        val githubRepo = setting("GITHUB_REPO").trim()
         buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
 
         // Site with privacy-policy.html, terms-of-service.html and open-source-licenses.html (docs/).
@@ -40,7 +44,7 @@ android {
         val defaultSite = githubRepo.split('/').takeIf { it.size == 2 }
             ?.let { (owner, repo) -> "https://${owner.lowercase()}.github.io/$repo" }
             .orEmpty()
-        val siteUrl = localProperties.getProperty("SITE_URL", defaultSite).trim().trimEnd('/')
+        val siteUrl = setting("SITE_URL", defaultSite).trim().trimEnd('/')
         buildConfigField("String", "SITE_URL", "\"$siteUrl\"")
 
         externalNativeBuild {
@@ -55,14 +59,14 @@ android {
         }
     }
 
-    val keystoreFile = localProperties.getProperty("KEYSTORE_FILE", "")
+    val keystoreFile = setting("KEYSTORE_FILE")
     signingConfigs {
         create("release") {
             if (keystoreFile.isNotEmpty()) {
                 storeFile = file(keystoreFile)
-                storePassword = localProperties.getProperty("KEYSTORE_PASSWORD", "")
-                keyAlias = localProperties.getProperty("KEY_ALIAS", "")
-                keyPassword = localProperties.getProperty("KEY_PASSWORD", "")
+                storePassword = setting("KEYSTORE_PASSWORD")
+                keyAlias = setting("KEY_ALIAS")
+                keyPassword = setting("KEY_PASSWORD")
             }
         }
     }

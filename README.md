@@ -84,6 +84,25 @@ Telegram requests go through a Cloudflare Worker in [`worker/`](worker/), so the
 2. Set `PROXY_BASE_URL` in `local.properties` to your Worker's address.
 3. Optional: to change the app's registration key, make a new P-256 key pair. Put the public key in `APP_REG_PUB_SPKI` ([wrangler.toml](worker/wrangler.toml)) and the private key in [auth_key.h](app/src/main/cpp/auth_key.h), encoded the way that file decodes it. Then deploy and build again.
 
+### Releases
+
+Every push is built and tested on GitHub. To publish a version, set `versionName` in `app/build.gradle.kts`, add its section to `CHANGELOG.md`, then push a matching tag:
+
+```bash
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+The release workflow builds, signs and publishes the APK, using the changelog section as release notes. It needs these, under **Settings → Secrets and variables → Actions**:
+
+| Name | Kind | What it is |
+|---|---|---|
+| `KEYSTORE_BASE64` | Secret | Your signing key (`.jks`) encoded as base64 |
+| `KEYSTORE_PASSWORD` | Secret | The keystore password |
+| `KEY_PASSWORD` | Secret | The key password (usually the same) |
+| `PROXY_BASE_URL` | Variable | Your proxy address |
+| `KEY_ALIAS` | Variable | Optional; defaults to `stickerport` |
+
 ### Porty
 
 Porty is drawn in code. `python assets/mascot/build.py` rebuilds his animations into `app/src/main/res/raw`, and `python assets/mascot/icons.py` rebuilds the app icon and logo.
