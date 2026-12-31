@@ -1,0 +1,209 @@
+# StickerPort Web: plan
+
+A public website at **https://stickerport.x.org.pk** that does what the StickerPort Android app does:
+bring over Telegram and Signal packs, make stickers from photos, GIFs, videos and words, edit them,
+and hand back a pack ready for WhatsApp or Telegram. It runs on our own VPS.
+
+This file is the plan. It lives in `web/` next to the code it describes. Update it as decisions change.
+
+## Decisions already made
+
+| | Decision |
+|---|---|
+| Who it is for | Everyone (public). Needs limits, terms, a privacy policy and a way to report abuse |
+| Address | `stickerport.x.org.pk` (DNS on Cloudflare, like `stickerport-proxy.x.org.pk`) |
+| Server language | Python 3.12 with FastAPI |
+| Website | TypeScript, Vite, React (decided in phase 1) |
+| Where the code lives | `web/` in this repository. The Android app stays where it is |
+| Accounts | None in v1. Saved packs, styles and settings live in the browser (IndexedDB) |
+| Files on the server | Deleted after 24 hours at the latest |
+| HTTPS | Nginx Proxy Manager, which already owns ports 80/443 on the VPS (decided in phase 1, see below) |
+
+## The one thing the web cannot do
+
+A website cannot add a pack to WhatsApp. WhatsApp only takes packs from an installed app (Android's
+ContentProvider, or an iPhone app). So every pack ends in one of these:
+
+1. **Download .wastickers**: opens in StickerPort on Android, and in the common iPhone sticker apps.
+2. **Download ZIP** of the WebP files and tray icon.
+3. **Send to Telegram**: works fully from the web (see Telegram below).
+4. **Open in the app**: a link and QR code that opens the pack in StickerPort on Android (a later phase).
+
+Say this plainly on the site, so nobody expects a button that adds to WhatsApp.
+
+## How it fits together
+
+```
+Browser (React)                      VPS (Docker Compose, stack "stickerport")
+- editor on <canvas>         HTTPS   Cloudflare -> NPM (TLS) -> Caddy -> api (FastAPI) -> Redis -> worker(s)
+- packs in IndexedDB   <----------->                                                      - rlottie (TGS)
+- fonts as woff2                                                                   - ffmpeg (WebM, MP4, GIF)
+                                                                                   - libwebp (encode)
+                                                                                   - background removal model
+                                     /data (uploads, outputs; cleaned every hour, gone after 24 h)
+```
+
+- **Cloudflare** in front (proxied DNS, SSL Full strict). Its free plan caps a request body at 100 MB.
+- **Nginx Proxy Manager** (container `npm`, shared with the other sites on the VPS) gives HTTPS with
+  Let's Encrypt and forwards to `stickerport-web:80` over the `npm_default` Docker network. This is
+  how every site on the VPS is run, so the stack publishes no host port (Docker port mappings
+  bypass UFW).
+- **Caddy** (`stickerport-web`) runs inside the stack on plain HTTP: it serves the built website and
+  sends `/api/*` to the api. No TLS of its own.
+- **api**: uploads, jobs, Telegram and Signal lookups, downloads. Short requests only.
+- **worker**: the conversions, from a Redis queue (arq or RQ), a few at once per CPU core.
+- ffmpeg and the decoders run with time and memory limits, no network, in the worker container.
+
+## What the app does, and where its code is
+
+Port the behaviour, not the Android code. These files show exactly what each part does
+(paths under `app/src/main/java/pk/org/x/stickerport/`):
+
+| Feature | Android source to read |
+|---|---|
+| WhatsApp rules: 512x512, still <= 100 KB, animated <= 500 KB, <= 10 s, frames >= 8 ms, 3 to 30 per pack, tray 96x96 PNG | `engine/ConversionConfig.kt`, `engine/WhatsAppStickerValidator.kt` |
+| Quality steps for animated stickers (fps and quality ladder, size prediction), quality setting Best/Balanced/Small | `engine/ConversionConfig.kt`, `engine/StickerConversionEngine.kt` |
+| Decoding TGS, WebM (with see-through background), GIF, animated WebP, video clips | `engine/decoder/` |
+| Frames to 512x512, timing | `engine/frame/` |
+| Splitting packs over 30 into several | `engine/BatchPartitioner.kt` |
+| Telegram packs (Bot API models, file downloads) | `data/network/TelegramBotApi.kt`, `data/network/model/TelegramModels.kt`, `data/network/FileDownloader.kt` |
+| Signal packs (download and decrypt) | `data/signal/` |
+| .wastickers read and write | `data/wastickers/WastickersArchive.kt` |
+| Send to Telegram, add to Telegram packs | `data/telegram/TelegramSender.kt`, `worker/src/telegramExport.ts` |
+| Emoji from words | `data/emoji/EmojiWords.kt`, `data/emoji/EmojiSuggester.kt` |
+| Roman Urdu to Urdu | `data/urdu/RomanUrdu.kt`, `data/urdu/RomanUrduWords.kt` |
+| Editor: crop, rotate, flip, mask brush, cutout | `ui/editor/CropView.kt`, `BrushView.kt`, `MaskEditor.kt`, `StickerEditorViewModel.kt` |
+| Words: layout that fills the square, Urdu sized by ink, captions, outline | `ui/editor/StickerRenderer.kt` |
+| Fonts (15 English, 9 Urdu), colours, motions | `ui/editor/StickerLook.kt`, `res/font/`, licences in `third_party/fonts/` |
+| Moving words (15 motions, 24 frames at 50 ms) | `ui/editor/StickerAnimator.kt` |
+| Frames (card, round, moon, mosque, ...) | `ui/editor/StickerFrame.kt` |
+| Occasion stickers, many names | `ui/editor/Occasions.kt`, `StickerLook.kt` (`withName`, `StickerNames`) |
+| Saved styles | `ui/editor/SavedStyles.kt` |
+| Draw, emojis, bubbles | `ui/editor/DrawPanel.kt`, `DecorateView.kt`, `Decoration.kt`, `BubblePainter.kt`, `BubbleDialog.kt` |
+| Colour picker | `ui/editor/ColorPicker.kt`, `ColorSwatches.kt` |
+| Urdu keys | `ui/editor/UrduKeysView.kt`, `UrduTyping.kt` |
+| Pack tools: rename, icon, emojis, reorder, merge, move, copy | `ui/selection/`, `data/repository/PackOrganizer.kt`, `PackEditor.kt` |
+| Occasion reminders (calendar rules) | `reminder/OccasionReminders.kt` |
+
+### Shared data
+
+Word lists and tables that both the app and the site need (Roman Urdu words, emoji words, occasions,
+frames, colours) should become JSON files in `shared/` at the repo root, read by the website and the
+server. The app keeps its Kotlin copies for now; moving the app to read the JSON is a separate,
+later change in the app session. Until then, any change to these lists must be made in both places.
+
+## How each feature works on the web
+
+| Feature | Web version |
+|---|---|
+| Import a Telegram pack by link | Server calls the Bot API directly with the bot token (env var). Cache packs by set name for a day. Queue file downloads to stay inside Telegram's rate limits |
+| Import a Signal pack by link | Server downloads and decrypts (port of `data/signal/`) |
+| Convert | Worker: decode, scale to 512x512, encode WebP with the same ladder until it fits, validate with the same rules as `WhatsAppStickerValidator`, make the tray icon. Packs over 30 are split like `BatchPartitioner` |
+| Upload photos, GIFs, videos | Browser upload with size and type checks; video trim with a scrubber, up to 10 s |
+| Editor | Runs in the browser on `<canvas>`: crop, rotate, flip, brush, text, fonts, colours, outline, frames, draw, emojis, bubbles. Still stickers are made in the browser; moving ones send the edit (look + frames) to the worker to encode |
+| Background removal | On the server with an open model (rembg-style). **Check the model's licence first**: some good models are non-commercial only |
+| Text stickers | Same layout rules as `StickerRenderer.TextLayout`, same 15 motions, frames, occasions, many names (one sticker each), saved styles |
+| Urdu | Urdu keys on screen, Roman Urdu chip, Nastaliq and the other Urdu fonts as woff2 |
+| Emoji suggestions | From words: yes. From the picture: later |
+| My Packs | In IndexedDB: rename, tray icon, emojis, reorder, merge, move, copy, delete with undo |
+| .wastickers | Open one (drag and drop) and download one |
+| Send to Telegram | Telegram Login Widget gives the user's Telegram id; the server then creates or adds to `<name>_by_<bot>` packs with the bot. Needs BotFather `/setdomain stickerport.x.org.pk` (Hassan does this) |
+| Reminders | Later: optional browser push notifications using the same calendar rules |
+
+## Telegram: one bot, two users of it
+
+The Cloudflare Worker (`worker/`) owns the bot's **webhook** (`/v1/tg/hook`). A bot can have only one
+webhook, so the web server must **not** call `setWebhook` or use `getUpdates`. It may call every other
+Bot API method (getStickerSet, getFile, createNewStickerSet, addStickerToSet, uploadStickerFile).
+The bot token goes in the server's `.env` on the VPS. Never in git, never in logs.
+
+## Limits for a public site
+
+- Upload: at most 30 files per pack job, 20 MB per photo or GIF, 50 MB per video, 10 s used.
+- Per visitor (by IP, through Cloudflare's `CF-Connecting-IP`): a few jobs at a time, a daily cap.
+- Every upload is checked by its contents, not its name. Decoders run with timeouts.
+- Files deleted when downloaded plus 1 hour, and never kept past 24 hours.
+- No logs of file contents or Telegram user data beyond what a job needs.
+- A report link on every shared pack page (when sharing exists) and an abuse email.
+
+## Legal pages
+
+The app's privacy policy says almost everything happens on the phone. The website is different:
+uploads are processed on our server and deleted within 24 hours. Add a web section to
+`docs/privacy-policy.html` and `docs/terms-of-service.html` (these are the GitHub Pages site, so
+coordinate with the app session, or keep web-only pages under `web/` and link them). List the web
+fonts and any model in the open source licences page.
+
+## Phases
+
+Each phase ends deployed and working on the VPS.
+
+### Phase 1: setup
+
+Status: code done (layout, Compose, hello page, CI); not yet deployed. How to deploy:
+`web/deploy/DEPLOY.md`. VPS facts (from the other sessions' notes): Contabo, `deploy@217.77.7.236`
+over SSH with a key, user in the docker group, **no sudo**, stacks live in `~/<name>`.
+- Check the VPS: CPU cores, memory, disk, Linux version, Docker and Compose. Install what is missing
+  (ask Hassan before installing system packages or opening ports).
+- `web/` layout: `web/frontend`, `web/server` (api + worker in one Python package), `web/deploy`
+  (Compose file, Caddyfile, `.env.example`), `shared/` for the JSON data.
+- Docker Compose with Caddy, api, worker, Redis. Hello page at `stickerport.x.org.pk` over HTTPS
+  (DNS record in Cloudflare: Hassan adds it, or gives the session access).
+- CI: a GitHub Actions workflow for `web/**` only (lint, tests, build). Web release tags are
+  `web-v*`, never `v*`: `v*` tags start the Android release workflow.
+
+### Phase 2: converter (first public release)
+- Paste a Telegram or Signal link, see the stickers, pick them, convert with progress, download
+  .wastickers or ZIP. Quality setting. Packs over 30 split.
+- Tests: conversion of still, TGS, WebM and GIF samples, every output checked against the WhatsApp
+  rules; size ladder tests.
+
+### Phase 3: make your own
+- Upload photos, GIFs, videos; trim videos; convert. Text stickers with fonts, colours, outline,
+  motions, frames, occasions, many names, saved styles, colour picker.
+
+### Phase 4: full editor
+- Crop, rotate, flip, background removal and brush, draw, emojis, bubbles, top and bottom text,
+  Urdu keys, Roman Urdu, emoji suggestions from words.
+
+### Phase 5: Telegram and pack tools
+- Telegram login, send a pack to Telegram, add to an existing Telegram pack.
+- My Packs tools. Open a .wastickers file.
+
+### Phase 6: hardening and launch
+- Rate limits, cleanup job, error alerts (can post to Hassan on Telegram like the app's crash reports,
+  via the existing CRASH_CHAT_ID setup), uptime check, backups of config.
+- Legal pages, licences page, link from the app's website (`docs/index.html`) to the web tool.
+
+## Checks before calling a phase done
+
+- Lint and tests pass (ruff and pytest for the server; eslint, type check and tests for the site).
+- Picture tests: renders of text stickers compared with the app's renders for the same look.
+- Tried in a real browser on a phone-sized and a desktop-sized window.
+- Deployed to the VPS and tried at the public address.
+
+## Layout
+
+```
+web/
+  PLAN.md          this file
+  frontend/        React + Vite site; its Dockerfile builds it into a Caddy image
+  server/          Python package stickerport_web: api.py (FastAPI), worker.py (arq), config.py
+  deploy/          docker-compose.yml, Caddyfile, .env.example, DEPLOY.md
+shared/            JSON data shared with the app
+.github/workflows/web-ci.yml   lint, tests, build, image build, Caddyfile check
+```
+
+Settings come from environment variables prefixed `SP_` (see `web/deploy/.env.example`).
+
+## Working beside the app session
+
+The Android app is worked on in another session in this same folder. To keep out of each other's way:
+
+- The web session edits only `web/`, `shared/` and web-only workflow files
+  (`.github/workflows/web-*.yml`). Anything else (app code, `worker/`, `docs/`, `README.md`,
+  `CHANGELOG.md`) is changed only after asking Hassan.
+- Commit only the files you changed (`git add web shared ...`), never `git add -A`. Never commit
+  `handoff/`, `.env` files or secrets.
+- Don't switch branches or rebase in this folder; both sessions share it. Pull before pushing.
+- Push and deploy only when Hassan asks.

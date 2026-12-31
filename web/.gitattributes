@@ -1,0 +1,2 @@
+# Files here run on Linux (Docker, the VPS): keep LF line endings.
+* text=auto eol=lf

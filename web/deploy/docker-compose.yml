@@ -1,0 +1,79 @@
+# StickerPort Web on the VPS. Run from this folder: docker compose up -d --build
+#
+# TLS is done by Nginx Proxy Manager (NPM), which already owns ports 80/443 on the VPS.
+# NPM forwards stickerport.x.org.pk to http://stickerport-web:80 over the shared npm_default
+# network. Nothing here publishes a host port (Docker port mappings bypass UFW).
+
+name: stickerport
+
+services:
+  web:
+    build: ../frontend
+    image: stickerport-web:latest
+    container_name: stickerport-web
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks: [internal, proxy]
+    depends_on: [api]
+
+  api:
+    build: ../server
+    image: stickerport-server:latest
+    container_name: stickerport-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SP_REDIS_URL: redis://stickerport-redis:6379/0
+      SP_DATA_DIR: /data
+    volumes:
+      - data:/data
+    networks: [internal]
+    depends_on:
+      redis:
+        condition: service_healthy
+    mem_limit: 512m
+
+  worker:
+    image: stickerport-server:latest
+    container_name: stickerport-worker
+    restart: unless-stopped
+    command: ["arq", "stickerport_web.worker.WorkerSettings"]
+    env_file: .env
+    environment:
+      SP_REDIS_URL: redis://stickerport-redis:6379/0
+      SP_DATA_DIR: /data
+    volumes:
+      - data:/data
+    networks: [internal]
+    depends_on:
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+    # Conversions are CPU-heavy; keep room for the other services on the VPS.
+    cpus: ${SP_WORKER_CPUS:-2}
+    mem_limit: ${SP_WORKER_MEM:-2g}
+
+  redis:
+    image: redis:7-alpine
+    container_name: stickerport-redis
+    restart: unless-stopped
+    # A queue only: nothing worth keeping across restarts.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb"]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 192m
+
+volumes:
+  data:
+
+networks:
+  internal:
+  proxy:
+    external: true
+    name: ${SP_PROXY_NETWORK:-npm_default}
