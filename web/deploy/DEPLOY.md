@@ -17,11 +17,13 @@ Cloudflare (proxied, SSL Full strict)
 
 1. **DNS (Hassan, Cloudflare):** `A stickerport -> 217.77.7.236`. Leave it **DNS only (grey)** until
    NPM has the certificate, then switch to **Proxied (orange)**. SSL/TLS mode Full (strict).
-2. **Code (Claude, when asked):** copy the repo's `web/` to `~/stickerport/web` on the VPS:
-   `tar -C <repo> -czf - web --exclude=node_modules --exclude=.venv --exclude=dist | ssh deploy@217.77.7.236 'mkdir -p ~/stickerport && tar -C ~/stickerport -xzf -'`
-3. **Secrets (Hassan):** on the VPS, `cp ~/stickerport/web/deploy/.env.example ~/stickerport/web/deploy/.env`,
-   `chmod 600` it and fill in `SP_TELEGRAM_BOT_TOKEN`. Without it the site starts and Signal packs
-   work, but Telegram links say Telegram import isn't set up.
+2. **Code (Claude, when asked):** copy the committed `web/` to `~/stickerport/web` on the VPS, and
+   create `.env` from the example (no secrets in it yet):
+   `git archive HEAD web | ssh deploy@217.77.7.236 'mkdir -p ~/stickerport && tar -x -C ~/stickerport && cd ~/stickerport/web/deploy && cp --update=none .env.example .env && chmod 600 .env'`
+3. **Secrets (Hassan):** on the VPS, edit `~/stickerport/web/deploy/.env` and fill in
+   `SP_TELEGRAM_BOT_TOKEN`, then `docker compose up -d` in that folder so api and worker pick it up.
+   Without it the site starts and Signal packs work, but Telegram links say Telegram import isn't
+   set up.
 4. **Start (Claude):** `cd ~/stickerport/web/deploy && docker compose up -d --build`
 5. **Proxy host (Hassan, NPM UI):** Proxy Hosts -> Add -> `stickerport.x.org.pk`, forward
    `http` / `stickerport-web` / `80`, Block Common Exploits on, Websockets on. SSL tab: request a new
@@ -31,7 +33,7 @@ Cloudflare (proxied, SSL Full strict)
 
 ## Update
 
-Copy `web/` again (step 2), then `docker compose up -d --build` in `~/stickerport/web/deploy`.
+Copy `web/` again (step 2; `.env` is kept), then `docker compose up -d --build` in `~/stickerport/web/deploy`.
 
 ## Check from the VPS without NPM
 

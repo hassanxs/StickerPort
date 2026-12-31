@@ -141,7 +141,9 @@ Each phase ends deployed and working on the VPS.
 ### Phase 1: setup
 
 Status: code done (layout, Compose, hello page, CI); VPS checked 2026-12-31 (Ubuntu 24.04, Docker 29,
-Compose v5, `npm_default` there, `~/stickerport` not created yet); not yet deployed. How to deploy:
+Compose v5, `npm_default` there). Deployed 2026-12-31 to `~/stickerport`: all four containers up,
+Cloudflare record and NPM proxy host added by Hassan, `https://stickerport.x.org.pk` serves the site
+and `/api/health` and `/api/health/worker` say ok. How to deploy:
 `web/deploy/DEPLOY.md`. VPS facts (from the other sessions' notes): Contabo, `deploy@217.77.7.236`
 over SSH with a key, user in the docker group, **no sudo**, stacks live in `~/<name>`.
 
@@ -163,9 +165,10 @@ conversions must clean up their temp files.
 ### Phase 2: converter (first public release)
 
 Status: code done and tested locally (63 server tests, 3 site tests, tried in a browser at phone and
-desktop size against the real api and worker with a demo pack); not yet deployed. Telegram and
-Signal were not tried for real yet: the bot token goes only on the VPS, and Signal's CDN is blocked
-from Pakistan without a proxy. Try both on the VPS before calling the phase done.
+desktop size against the real api and worker with a demo pack); deployed to the VPS 2026-12-31.
+The api container reaches Signal's CDN and the Telegram Bot API. Still to do before calling the
+phase done: Hassan adds `SP_TELEGRAM_BOT_TOKEN` to the VPS `.env`, then convert a real Telegram and
+a real Signal pack on the public site.
 
 How it was built (port of the app's `engine/`, `data/network/`, `data/signal/`, `data/wastickers/`):
 - `convert/rules.py` WhatsApp rules, quality settings, the animated ladder and its size prediction,
