@@ -143,6 +143,13 @@ Each phase ends deployed and working on the VPS.
 Status: code done (layout, Compose, hello page, CI); not yet deployed. How to deploy:
 `web/deploy/DEPLOY.md`. VPS facts (from the other sessions' notes): Contabo, `deploy@217.77.7.236`
 over SSH with a key, user in the docker group, **no sudo**, stacks live in `~/<name>`.
+
+VPS headroom (checked 2026-12-31 by the session that looks after the VPS): 6 vCPU, load about 13%;
+11 GiB RAM with about 4.9 GiB free and **no swap** (a memory spike means an OOM kill); 42 GB disk
+free. Neighbours that must not be slowed: the UniFi OS Server (a native, root-owned install on host
+ports 8080/8443/8880/6789/11443; the live home-network controller, don't touch it), mailcow and the
+TTS stack. So the worker is capped at 1.5 CPUs and 1.5 GB (`SP_WORKER_CPUS`, `SP_WORKER_MEM`), and
+conversions must clean up their temp files.
 - Check the VPS: CPU cores, memory, disk, Linux version, Docker and Compose. Install what is missing
   (ask Hassan before installing system packages or opening ports).
 - `web/` layout: `web/frontend`, `web/server` (api + worker in one Python package), `web/deploy`

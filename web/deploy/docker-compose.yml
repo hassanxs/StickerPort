@@ -52,8 +52,8 @@ services:
       api:
         condition: service_started
     # Conversions are CPU-heavy; keep room for the other services on the VPS.
-    cpus: ${SP_WORKER_CPUS:-2}
-    mem_limit: ${SP_WORKER_MEM:-2g}
+    cpus: ${SP_WORKER_CPUS:-1.5}
+    mem_limit: ${SP_WORKER_MEM:-1536m}
 
   redis:
     image: redis:7-alpine
