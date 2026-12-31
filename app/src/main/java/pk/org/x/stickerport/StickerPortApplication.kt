@@ -5,6 +5,7 @@ import android.os.StrictMode
 import android.util.Log
 import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.di.AppContainer
+import pk.org.x.stickerport.crash.CrashReports
 import pk.org.x.stickerport.ui.editor.BundledFonts
 import pk.org.x.stickerport.update.UpdateScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +20,7 @@ class StickerPortApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashReports.install(this)
         AppPreferences(this).applyTheme()
         container = AppContainer(this)
         BundledFonts.init(this)

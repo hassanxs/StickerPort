@@ -26,6 +26,7 @@ import pk.org.x.stickerport.ui.importpack.SignalImportFragment
 import pk.org.x.stickerport.ui.importpack.TelegramImportFragment
 import pk.org.x.stickerport.ui.importpack.TelegramLink
 import pk.org.x.stickerport.ui.manual.ManualUploadFragment
+import pk.org.x.stickerport.crash.CrashAsk
 import pk.org.x.stickerport.update.UpdateBottomSheetDialogFragment
 import pk.org.x.stickerport.update.UpdateCheckResult
 import pk.org.x.stickerport.update.UpdateNotifier
@@ -73,8 +74,12 @@ class MainActivity : AppCompatActivity() {
             if (destination.id == R.id.homeFragment && !startupUpdateChecked) {
                 startupUpdateChecked = true
                 // After an update: what's new first; the next update, if any, waits for the next start.
-                val prefs = (application as StickerPortApplication).container.preferences
-                if (!WhatsNewSheet.showIfUpdated(prefs, supportFragmentManager)) checkForUpdatesAtStartup()
+                val container = (application as StickerPortApplication).container
+                val prefs = container.preferences
+                // A crash report waiting comes first; what's new and the update check wait for the next start.
+                if (!CrashAsk.showIfPending(this, container) && !WhatsNewSheet.showIfUpdated(prefs, supportFragmentManager)) {
+                    checkForUpdatesAtStartup()
+                }
             }
         }
         navController.setGraph(graph, null) // restores the saved back stack after recreation

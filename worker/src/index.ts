@@ -9,6 +9,7 @@ import {
   verifyEcdsaSignature
 } from "./auth";
 import type { NonceGuard } from "./nonceGuard";
+import { handleCrash } from "./crashReport";
 import { handleBot, handleCheck, handleCreate, handleAdd, handleHook, handleUpload } from "./telegramExport";
 
 export { NonceGuard } from "./nonceGuard";
@@ -21,6 +22,7 @@ export interface Env {
   RL_CLIENT: RateLimit;
   RL_IP: RateLimit;
   NONCE_GUARD: DurableObjectNamespace<NonceGuard>;
+  CRASH_CHAT_ID?: string;
 }
 
 const PACK_NAME_RE = /^[A-Za-z0-9_]{1,64}$/;
@@ -255,6 +257,13 @@ export default {
     // Telegram delivers the bot's messages here; the secret header proves it is Telegram.
     if (request.method === "POST" && url.pathname === "/v1/tg/hook") {
       return handleHook(request, env);
+    }
+
+    // A crash report the user chose to send: signed like every app request.
+    if (request.method === "POST" && url.pathname === "/v1/crash") {
+      const auth = await authenticateRequest(request, url, env);
+      if (auth instanceof Response) return auth;
+      return handleCrash(request, env);
     }
 
     // Sending packs to Telegram: signed like every app request, GET and POST.

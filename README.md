@@ -35,7 +35,7 @@ You found the perfect sticker pack on Telegram, and your friends are on WhatsApp
 | **Big packs** | Split into WhatsApp packs of 3 to 30 stickers, each with its own name, author and icon |
 | **In your control** | Stop, resume and retry at any point. Converted stickers are kept |
 | **Quality** | Best quality, Balanced or Smallest files for the stickers you make |
-| **Private** | No ads, no account, no tracking. Conversion happens on your phone and your pictures are never uploaded |
+| **Private** | No ads, no account, no tracking. Conversion happens on your phone and your pictures are never uploaded. After a crash the app asks before sending a report |
 | **Backup** | Save every pack in one `.stickerport` file and restore it on a new phone, emojis and order included |
 | **Updates** | Checks GitHub Releases when the app opens and about twice a day while it is closed, with a notification and an in-app notice, and verifies the APK signature before installing |
 
