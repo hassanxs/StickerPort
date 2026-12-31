@@ -18,9 +18,14 @@ import java.io.IOException
 import java.security.SecureRandom
 
 /** Why sending to Telegram stopped. */
-enum class TelegramSendError { OFFLINE, BAD_CODE, REFUSED }
+enum class TelegramSendError { OFFLINE, BAD_CODE, REFUSED, GONE }
 
 class TelegramSendException(val error: TelegramSendError, message: String) : IOException(message)
+
+/** The Telegram pack a saved pack became: its name, its title and the stickers sent to it. */
+data class TelegramPack(val name: String, val title: String, val sent: Set<Long>) {
+    val link: String get() = "https://t.me/addstickers/$name"
+}
 
 /**
  * Sends a pack's still stickers to Telegram as a new sticker pack of the user's own, through the proxy's
@@ -34,9 +39,29 @@ class TelegramSender(
     /** The code from the bot, once linked. */
     val linkCode: String? get() = preferences.telegramLinkCode
 
+    /** Unlinks the account; the packs made for it belong to that account, so they are forgotten too. */
     fun forgetLink() {
         preferences.telegramLinkCode = null
+        preferences.telegramPacksJson = null
     }
+
+    /** The Telegram pack made from saved pack [packId] earlier, if any. */
+    fun packFor(packId: String): TelegramPack? {
+        val entry = packs().optJSONObject(packId) ?: return null
+        val sent = entry.optJSONArray("sent")?.let { a -> (0 until a.length()).map { a.getLong(it) }.toSet() }.orEmpty()
+        return TelegramPack(entry.optString("name"), entry.optString("title"), sent).takeIf { it.name.isNotEmpty() }
+    }
+
+    fun forgetPack(packId: String) {
+        preferences.telegramPacksJson = packs().apply { remove(packId) }.toString()
+    }
+
+    private fun remember(packId: String, pack: TelegramPack) {
+        val entry = JSONObject().put("name", pack.name).put("title", pack.title).put("sent", JSONArray(pack.sent.toList()))
+        preferences.telegramPacksJson = packs().put(packId, entry).toString()
+    }
+
+    private fun packs(): JSONObject = runCatching { JSONObject(preferences.telegramPacksJson.orEmpty()) }.getOrDefault(JSONObject())
 
     /** The bot's @username, for the link that opens it in Telegram. */
     suspend fun botUsername(): String = getJson("/v1/tg/bot").getString("username")
@@ -50,11 +75,38 @@ class TelegramSender(
     }
 
     /**
-     * Uploads [stickers] (still ones only) and makes a pack called [title]; returns its
-     * t.me/addstickers link. [progress] gets (done, total) after each upload.
+     * Uploads [stickers] (still ones only) and makes a pack called [title] for saved pack [packId];
+     * returns it. [progress] gets (done, total) after each upload.
      */
-    suspend fun send(title: String, stickers: List<StickerEntity>, progress: (Int, Int) -> Unit): String {
-        val code = linkCode ?: throw TelegramSendException(TelegramSendError.BAD_CODE, "Not linked")
+    suspend fun send(packId: String, title: String, stickers: List<StickerEntity>, progress: (Int, Int) -> Unit): TelegramPack {
+        val code = requireCode()
+        val items = uploadAll(code, stickers, progress)
+        val body = JSONObject().put("name", newSetName(title)).put("title", title.take(MAX_TITLE)).put("stickers", items)
+        val name = postJson("/v1/tg/create/$code", body.toString().toRequestBody(JSON)).getString("name")
+        return TelegramPack(name, title, stickers.map { it.id }.toSet()).also { remember(packId, it) }
+    }
+
+    /**
+     * Adds [stickers] to the Telegram pack made from saved pack [packId] earlier. A pack deleted in
+     * Telegram ends in [TelegramSendError.GONE], and is forgotten.
+     */
+    suspend fun add(packId: String, stickers: List<StickerEntity>, progress: (Int, Int) -> Unit): TelegramPack {
+        val code = requireCode()
+        val pack = packFor(packId) ?: throw TelegramSendException(TelegramSendError.GONE, "No pack")
+        val items = uploadAll(code, stickers, progress)
+        val body = JSONObject().put("name", pack.name).put("stickers", items)
+        try {
+            postJson("/v1/tg/add/$code", body.toString().toRequestBody(JSON))
+        } catch (e: TelegramSendException) {
+            if (e.error == TelegramSendError.GONE) forgetPack(packId)
+            throw e
+        }
+        return pack.copy(sent = pack.sent + stickers.map { it.id }).also { remember(packId, it) }
+    }
+
+    private fun requireCode(): String = linkCode ?: throw TelegramSendException(TelegramSendError.BAD_CODE, "Not linked")
+
+    private suspend fun uploadAll(code: String, stickers: List<StickerEntity>, progress: (Int, Int) -> Unit): JSONArray {
         val items = JSONArray()
         stickers.forEachIndexed { i, sticker ->
             val bytes = withContext(Dispatchers.IO) { File(sticker.imageFile).readBytes() }
@@ -62,9 +114,7 @@ class TelegramSender(
             items.put(JSONObject().put("file_id", fileId).put("emojis", JSONArray(EmojiText.parse(EmojiText.fromStored(sticker.emojis)))))
             progress(i + 1, stickers.size)
         }
-        val body = JSONObject().put("name", newSetName(title)).put("title", title.take(MAX_TITLE)).put("stickers", items)
-        val name = postJson("/v1/tg/create/$code", body.toString().toRequestBody(JSON)).getString("name")
-        return "https://t.me/addstickers/$name"
+        return items
     }
 
     private suspend fun getJson(path: String): JSONObject = call(auth.signedGet(path))
@@ -86,6 +136,7 @@ class TelegramSender(
         val error = when {
             json == null -> TelegramSendError.OFFLINE
             json.optString("error") == "invalid_code" -> TelegramSendError.BAD_CODE
+            json.optString("error") == "set_gone" -> TelegramSendError.GONE
             else -> TelegramSendError.REFUSED
         }
         throw TelegramSendException(error, json?.optString("detail")?.ifBlank { json.optString("error") } ?: "Bad answer")

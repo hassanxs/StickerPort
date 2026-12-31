@@ -3,6 +3,7 @@ package pk.org.x.stickerport.di
 import android.content.Context
 import pk.org.x.stickerport.BuildConfig
 import pk.org.x.stickerport.R
+import pk.org.x.stickerport.data.emoji.EmojiSuggester
 import pk.org.x.stickerport.data.local.AppDatabase
 import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.data.network.FileDownloader
@@ -92,6 +93,8 @@ class AppContainer(context: Context) {
     val signalImporter: SignalImporter by lazy {
         SignalImporter(appContext, fileDownloader, repository, conversionEngine, preferences, packBin)
     }
+
+    val emojiSuggester: EmojiSuggester by lazy { EmojiSuggester(appContext) }
 
     val telegramSender: TelegramSender by lazy {
         TelegramSender(okHttpClient, proxyAuthManager, preferences)

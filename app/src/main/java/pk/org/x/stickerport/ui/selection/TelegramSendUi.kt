@@ -19,6 +19,7 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import pk.org.x.stickerport.R
 import pk.org.x.stickerport.data.local.entity.StickerEntity
+import pk.org.x.stickerport.data.telegram.TelegramPack
 import pk.org.x.stickerport.data.telegram.TelegramSendError
 import pk.org.x.stickerport.data.telegram.TelegramSendException
 import pk.org.x.stickerport.data.telegram.TelegramSender
@@ -34,13 +35,38 @@ class TelegramSendUi(private val fragment: Fragment, private val sender: Telegra
     private val context get() = fragment.requireContext()
     private var dialog: AlertDialog? = null
 
-    fun start(packName: String, stickers: List<StickerEntity>) {
+    /** The saved pack being sent; its Telegram pack, if one was made, gets new stickers added. */
+    private var packId = ""
+
+    fun start(packId: String, packName: String, stickers: List<StickerEntity>) {
+        this.packId = packId
         val still = stickers.filter { !it.isAnimated && it.status == STATUS_READY }
+        val earlier = sender.packFor(packId)
         when {
             still.isEmpty() -> snack(context.getString(R.string.tg_send_no_still))
             sender.linkCode == null -> askForLink(packName, stickers)
+            earlier != null -> askAddOrNew(earlier, packName, still, skipped = stickers.size - still.size)
             else -> askForTitle(packName, still, skipped = stickers.size - still.size)
         }
+    }
+
+    /** Sent before: add the stickers not in that Telegram pack yet, or make a new pack. */
+    private fun askAddOrNew(pack: TelegramPack, packName: String, still: List<StickerEntity>, skipped: Int) {
+        val fresh = still.filter { it.id !in pack.sent }
+        val builder = MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.tg_pack_title)
+            .setNeutralButton(R.string.tg_pack_new) { _, _ -> askForTitle(packName, still, skipped) }
+            .setNegativeButton(R.string.action_cancel, null)
+        if (fresh.isEmpty()) {
+            builder.setMessage(context.getString(R.string.tg_pack_all_there, pack.title))
+                .setPositiveButton(R.string.tg_open_pack) { _, _ -> open(pack.link) }
+        } else {
+            builder.setMessage(context.resources.getQuantityString(R.plurals.tg_pack_fresh, fresh.size, fresh.size, pack.title))
+                .setPositiveButton(context.resources.getQuantityString(R.plurals.tg_pack_add, fresh.size, fresh.size)) { _, _ ->
+                    upload(fresh.take(MAX_STICKERS), added = true) { progress -> sender.add(packId, fresh.take(MAX_STICKERS), progress) }
+                }
+        }
+        show(builder.create())
     }
 
     /** Step 1, once: open the bot, tap Start, paste the code it sends. */
@@ -91,7 +117,7 @@ class TelegramSendUi(private val fragment: Fragment, private val sender: Telegra
         fragment.viewLifecycleOwner.lifecycleScope.launch {
             try {
                 sender.link(code)
-                start(packName, stickers)
+                start(packId, packName, stickers)
             } catch (e: TelegramSendException) {
                 if (e.error == TelegramSendError.BAD_CODE) askForLink(packName, stickers, R.string.tg_bad_code) else fail(e)
             }
@@ -114,7 +140,9 @@ class TelegramSendUi(private val fragment: Fragment, private val sender: Telegra
                 .setTitle(R.string.tg_send_title)
                 .setView(form(note, field))
                 .setPositiveButton(R.string.tg_send) { _, _ ->
-                    send(input.text?.toString().orEmpty().trim().ifEmpty { packName }, still.take(MAX_STICKERS))
+                    val title = input.text?.toString().orEmpty().trim().ifEmpty { packName }
+                    val sending = still.take(MAX_STICKERS)
+                    upload(sending, added = false) { progress -> sender.send(packId, title, sending, progress) }
                 }
                 .setNegativeButton(R.string.action_cancel, null)
                 .setNeutralButton(R.string.tg_unlink) { _, _ -> sender.forgetLink() }
@@ -122,8 +150,8 @@ class TelegramSendUi(private val fragment: Fragment, private val sender: Telegra
         )
     }
 
-    /** Step 3: uploads with a progress bar, then offers to open the pack in Telegram. */
-    private fun send(title: String, still: List<StickerEntity>) {
+    /** Step 3: uploads with a progress bar ([work] does the sending), then offers to open the pack. */
+    private fun upload(still: List<StickerEntity>, added: Boolean, work: suspend ((Int, Int) -> Unit) -> TelegramPack) {
         val bar = LinearProgressIndicator(context).apply { max = still.size }
         val status = TextView(context).apply { text = context.getString(R.string.tg_sending, 0, still.size) }
         show(
@@ -135,14 +163,14 @@ class TelegramSendUi(private val fragment: Fragment, private val sender: Telegra
         )
         fragment.viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val link = sender.send(title, still) { done, total ->
+                val pack = work { done, total ->
                     fragment.activity?.runOnUiThread {
                         bar.setProgressCompat(done, true)
                         status.text = context.getString(R.string.tg_sending, done, total)
                     }
                 }
                 dismiss()
-                showSent(link)
+                showSent(pack.link, if (added) context.resources.getQuantityString(R.plurals.tg_added_message, still.size, still.size) else null)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TelegramSendException) {
@@ -153,19 +181,21 @@ class TelegramSendUi(private val fragment: Fragment, private val sender: Telegra
         }
     }
 
-    private fun showSent(link: String) {
+    private fun showSent(link: String, message: String?) {
         show(
             MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.tg_sent_title)
-                .setMessage(R.string.tg_sent_message)
-                .setPositiveButton(R.string.tg_open_pack) { _, _ ->
-                    val opened = runCatching { fragment.startActivity(Intent(Intent.ACTION_VIEW, link.toUri())) }.isSuccess
-                    if (!opened) copyLink(link, R.string.tg_link_copied_no_app)
-                }
+                .setMessage(message ?: context.getString(R.string.tg_sent_message))
+                .setPositiveButton(R.string.tg_open_pack) { _, _ -> open(link) }
                 .setNeutralButton(R.string.tg_copy_link) { _, _ -> copyLink(link, R.string.tg_link_copied) }
                 .setNegativeButton(R.string.action_close, null)
                 .create()
         )
+    }
+
+    private fun open(link: String) {
+        val opened = runCatching { fragment.startActivity(Intent(Intent.ACTION_VIEW, link.toUri())) }.isSuccess
+        if (!opened) copyLink(link, R.string.tg_link_copied_no_app)
     }
 
     /** No Telegram or browser on the phone: the link still reaches the user through the clipboard. */
@@ -180,6 +210,7 @@ class TelegramSendUi(private val fragment: Fragment, private val sender: Telegra
                 TelegramSendError.OFFLINE -> context.getString(R.string.tg_send_offline)
                 TelegramSendError.BAD_CODE -> context.getString(R.string.tg_bad_code)
                 TelegramSendError.REFUSED -> context.getString(R.string.tg_send_refused, e.message.orEmpty())
+                TelegramSendError.GONE -> context.getString(R.string.tg_pack_gone)
             }
         )
     }

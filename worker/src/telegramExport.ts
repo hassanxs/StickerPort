@@ -159,3 +159,49 @@ export async function handleCreate(code: string, request: Request, env: TgEnv): 
   }
   return json({ ok: true, name });
 }
+
+interface AddBody {
+  name: string;
+  stickers: { file_id: string; emojis: string[] }[];
+}
+
+/**
+ * Adds uploaded stickers to a pack the bot made for this user earlier. Telegram itself refuses a pack
+ * of anyone else (user_id must own it). A pack deleted in @Stickers answers "set_gone", so the app
+ * can make a new one instead.
+ */
+export async function handleAdd(code: string, request: Request, env: TgEnv): Promise<Response> {
+  const userId = await userOf(code, env);
+  if (!userId) return json({ ok: false, error: "invalid_code" }, 400);
+  const body = (await request.json().catch(() => null)) as AddBody | null;
+  if (!botUsername) {
+    const me = await tg(env, "getMe", {});
+    if (!me.ok) return json({ ok: false, error: "bot_unavailable" }, 502);
+    botUsername = me.result.username as string;
+  }
+  const suffix = `_by_${botUsername}`;
+  const base = body?.name?.endsWith(suffix) ? body.name.slice(0, -suffix.length) : "";
+  if (!body || !SET_BASE_RE.test(base) || !Array.isArray(body.stickers) ||
+      body.stickers.length === 0 || body.stickers.length > MAX_STICKERS) {
+    return json({ ok: false, error: "bad_request" }, 400);
+  }
+  const set = await tg(env, "getStickerSet", { name: body.name });
+  if (!set.ok) return json({ ok: false, error: "set_gone" }, 404);
+  const room = MAX_STICKERS - (Array.isArray(set.result?.stickers) ? set.result.stickers.length : 0);
+  if (body.stickers.length > room) return json({ ok: false, error: "set_full", detail: `room for ${Math.max(room, 0)}` }, 400);
+  let added = 0;
+  for (const s of body.stickers) {
+    const res = await tg(env, "addStickerToSet", {
+      user_id: userId,
+      name: body.name,
+      sticker: {
+        sticker: String(s.file_id),
+        format: "static",
+        emoji_list: (Array.isArray(s.emojis) && s.emojis.length ? s.emojis : ["🙂"]).slice(0, 20).map(String)
+      }
+    });
+    if (res.ok) added++;
+    else if (added === 0) return json({ ok: false, error: "add_failed", detail: res.description }, res.error_code === 429 ? 429 : 502);
+  }
+  return json({ ok: true, name: body.name, added });
+}

@@ -9,7 +9,7 @@ import {
   verifyEcdsaSignature
 } from "./auth";
 import type { NonceGuard } from "./nonceGuard";
-import { handleBot, handleCheck, handleCreate, handleHook, handleUpload } from "./telegramExport";
+import { handleBot, handleCheck, handleCreate, handleAdd, handleHook, handleUpload } from "./telegramExport";
 
 export { NonceGuard } from "./nonceGuard";
 
@@ -267,6 +267,7 @@ export default {
       if (request.method === "GET" && action === "check") return handleCheck(code, env);
       if (request.method === "POST" && action === "upload") return handleUpload(code, request, env);
       if (request.method === "POST" && action === "create") return handleCreate(code, request, env);
+      if (request.method === "POST" && action === "add") return handleAdd(code, request, env);
       return jsonError(404, "not_found");
     }
 

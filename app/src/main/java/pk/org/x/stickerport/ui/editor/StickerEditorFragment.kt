@@ -15,6 +15,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
 import pk.org.x.stickerport.R
+import pk.org.x.stickerport.data.emoji.StickerWords
 import pk.org.x.stickerport.databinding.FragmentStickerEditorBinding
 import pk.org.x.stickerport.engine.decoder.VideoClip
 import pk.org.x.stickerport.ui.common.collectWithLifecycle
@@ -196,6 +197,8 @@ class StickerEditorFragment : Fragment() {
     }
 
     private fun sendResult(tag: String, original: Uri?, event: EditorEvent.Saved) {
+        val look = viewModel.state.value.look
+        StickerWords.remember(Uri.fromFile(event.file).toString(), "${look.topCaption} ${look.caption}".trim())
         findNavController().previousBackStackEntry?.savedStateHandle?.set(
             RESULT_KEY, arrayOf(tag, original?.toString().orEmpty(), Uri.fromFile(event.file).toString())
         )

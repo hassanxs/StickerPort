@@ -19,13 +19,14 @@ You found the perfect sticker pack on Telegram, and your friends are on WhatsApp
 | | |
 |---|---|
 | **Telegram packs** | Paste or share a `t.me/addstickers` link, then convert the whole pack or just the first 30 |
-| **Send to Telegram** | Turn a pack into your own Telegram sticker pack through the StickerPort bot (still stickers) |
+| **Send to Telegram** | Turn a pack into your own Telegram sticker pack through the StickerPort bot (still stickers); send it again later to add its new stickers |
 | **Signal packs** | Paste or share a `signal.art/addstickers` link; the pack comes through the proxy and opens with the key in the link |
 | **Every format** | Still, animated (TGS) and video (WebM) stickers, plus photos, PNG, WebP, GIF and your own videos (trimmed to the part you choose) |
 | **Fast** | 12 downloads and up to 4 conversions run at once, and conversion carries on in the background |
 | **.wastickers files** | Save a pack as a `.wastickers` file or send it to a friend, and open ones made by other sticker apps |
-| **Sticker editor** | Crop, rotate and flip, remove the background on the phone and touch it up with a brush, add words in six fonts and eight colours, and an outline in any of those colours |
-| **Text stickers** | Type a few words and get a sticker that fills the space, still or moving (bounce, wiggle, pop in, colours) |
+| **Sticker editor** | Crop, rotate and flip, remove the background on the phone and touch it up with a brush, add words in six fonts plus three Urdu ones (Nastaliq, Gulzar, Naskh) and eight colours, and an outline in any of those colours |
+| **Text stickers** | Type a few words and get a sticker that fills the space, still or moving (bounce, wiggle, pop in, colours). Urdu words switch to a Nastaliq font by themselves |
+| **Emoji suggestions** | New stickers get emojis from their words or from what is in the picture, worked out on the phone; Suggest emojis fills in a whole pack |
 | **Draw and decorate** | Draw with a pen, add emojis and speech, thought or shout bubbles you can move, resize and turn, and top and bottom meme text |
 | **GIFs and videos** | The editor works on GIFs, moving stickers and video clips too |
 | **Bin** | Deleted packs wait a week before they go, with Undo |
@@ -36,7 +37,7 @@ You found the perfect sticker pack on Telegram, and your friends are on WhatsApp
 | **Quality** | Best quality, Balanced or Smallest files for the stickers you make |
 | **Private** | No ads, no account, no tracking. Conversion happens on your phone and your pictures are never uploaded |
 | **Backup** | Save every pack in one `.stickerport` file and restore it on a new phone, emojis and order included |
-| **Updates** | Checks GitHub Releases about twice a day, even while closed, with a notification and an in-app notice, and verifies the APK signature before installing |
+| **Updates** | Checks GitHub Releases when the app opens and about twice a day while it is closed, with a notification and an in-app notice, and verifies the APK signature before installing |
 
 ## Get started
 

@@ -28,6 +28,7 @@ class AppPreferences(context: Context) {
         private const val KEY_UPDATE_NOTIFIED = "update_notified_version"
         private const val KEY_UPDATE_SHEET_SHOWN = "update_sheet_shown_version"
         private const val KEY_LAST_SEEN_VERSION = "last_seen_version_code"
+        private const val KEY_TELEGRAM_PACKS = "telegram_packs"
         private const val KEY_TELEGRAM_CODE = "telegram_link_code"
         private const val PREFIX_SKIPPED_STICKERS = "skipped_stickers_"
 
@@ -101,6 +102,11 @@ class AppPreferences(context: Context) {
     var telegramLinkCode: String?
         get() = prefs.getString(KEY_TELEGRAM_CODE, null)
         set(value) = prefs.edit { putString(KEY_TELEGRAM_CODE, value) }
+
+    /** The Telegram packs made from saved packs, as JSON: which pack each became and which stickers went. */
+    var telegramPacksJson: String?
+        get() = prefs.getString(KEY_TELEGRAM_PACKS, null)
+        set(value) = prefs.edit { putString(KEY_TELEGRAM_PACKS, value) }
 
     /** How new stickers are encoded: smaller files or sharper pictures. */
     var stickerQuality: StickerQuality

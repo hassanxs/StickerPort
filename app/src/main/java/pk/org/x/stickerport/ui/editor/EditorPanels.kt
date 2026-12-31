@@ -1,6 +1,8 @@
 package pk.org.x.stickerport.ui.editor
 
 import androidx.core.view.isVisible
+import android.util.TypedValue
+import android.widget.HorizontalScrollView
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipDrawable
@@ -18,6 +20,9 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
         viewModel.updateLook { it.copy(outlineColor = color, outline = true) }
     }
     private val fontChips = mutableMapOf<StickerFont, Chip>()
+
+    /** Once a font chip is tapped, typing Urdu no longer changes the font. */
+    private var fontPicked = false
     private val motionChips = mutableMapOf<TextMotion, Chip>()
     private val draw = DrawPanel(binding, viewModel)
     private var showingText: String? = null
@@ -59,18 +64,25 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
             val value = text?.toString().orEmpty()
             if (value != showingText) {
                 showingText = value
-                viewModel.updateLook { it.copy(caption = value) }
+                viewModel.updateLook { urduAware(it.copy(caption = value), value) }
             }
         }
         panel.etTopText.doAfterTextChanged { text ->
             val value = text?.toString().orEmpty()
             if (value != showingTopText) {
                 showingTopText = value
-                viewModel.updateLook { it.copy(topCaption = value) }
+                viewModel.updateLook { urduAware(it.copy(topCaption = value), value) }
             }
         }
         StickerFont.entries.forEach { font ->
-            val chip = choiceChip(font.label) { viewModel.updateLook { it.copy(font = font) } }.apply { typeface = font.typeface }
+            val chip = choiceChip(font.label) {
+                fontPicked = true
+                viewModel.updateLook { it.copy(font = font) }
+            }.apply {
+                typeface = font.typeface
+                // Urdu letters sit small in a Latin-sized chip
+                if (font.isUrdu) setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize * URDU_LABEL_SCALE)
+            }
             fontChips[font] = chip
             panel.chipsFont.addView(chip)
         }
@@ -83,6 +95,10 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
             if (checked) viewModel.updateLook { it.copy(captionOnTop = id == panel.btnPlaceTop.id) }
         }
     }
+
+    /** Urdu words in a Latin font move to Nastaliq, until a font is picked by hand. */
+    private fun urduAware(look: StickerLook, typed: String): StickerLook =
+        if (!fontPicked && !look.font.isUrdu && StickerFont.hasUrduLetters(typed)) look.copy(font = StickerFont.NASTALIQ) else look
 
     private fun choiceChip(label: Int, onPick: () -> Unit) = Chip(binding.root.context).apply {
         setChipDrawable(ChipDrawable.createFromAttributes(context, null, 0, com.google.android.material.R.style.Widget_Material3_Chip_Filter))
@@ -120,7 +136,14 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
             showingText = look.caption
             panel.etText.setText(look.caption)
         }
-        fontChips.forEach { (font, chip) -> chip.isChecked = font == look.font }
+        fontChips.forEach { (font, chip) ->
+            // a font picked for you (Urdu words) scrolls into view
+            if (font == look.font && !chip.isChecked) {
+                val row = binding.panelText.chipsFont.parent as? HorizontalScrollView
+                chip.post { row?.smoothScrollTo(chip.left - chip.width / 2, 0) }
+            }
+            chip.isChecked = font == look.font
+        }
         motionChips.forEach { (motion, chip) -> chip.isChecked = motion == look.motion }
         panel.scrollMotion.isVisible = state.textOnly
         textSwatches.select(look.textColor)
@@ -136,5 +159,6 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
 
     private companion object {
         const val NONE = 0
+        const val URDU_LABEL_SCALE = 1.3f
     }
 }

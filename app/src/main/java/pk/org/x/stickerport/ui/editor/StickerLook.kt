@@ -1,20 +1,62 @@
 package pk.org.x.stickerport.ui.editor
 
+import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import androidx.annotation.FontRes
 import androidx.annotation.StringRes
+import androidx.core.content.res.ResourcesCompat
 import pk.org.x.stickerport.R
 
-/** Fonts for words on stickers: Android's own families, so nothing has to be downloaded. */
-enum class StickerFont(@StringRes val label: Int, private val family: String, private val style: Int) {
+/**
+ * Fonts for words on stickers. The Latin ones are Android's own families; the Urdu ones come with the
+ * app (res/font, SIL Open Font License), because Android has no Nastaliq of its own.
+ */
+enum class StickerFont(
+    @StringRes val label: Int,
+    private val family: String,
+    private val style: Int,
+    @FontRes private val fontRes: Int = 0,
+    private val weight: Int = 0
+) {
     BOLD(R.string.font_bold, "sans-serif-black", Typeface.NORMAL),
     CLASSIC(R.string.font_classic, "serif", Typeface.BOLD),
     NARROW(R.string.font_narrow, "sans-serif-condensed", Typeface.BOLD),
     TYPEWRITER(R.string.font_typewriter, "monospace", Typeface.BOLD),
     PLAYFUL(R.string.font_playful, "casual", Typeface.BOLD),
-    SCRIPT(R.string.font_script, "cursive", Typeface.BOLD);
+    SCRIPT(R.string.font_script, "cursive", Typeface.BOLD),
+    NASTALIQ(R.string.font_nastaliq, "", Typeface.NORMAL, R.font.urdu_nastaliq, BOLD_WEIGHT),
+    GULZAR(R.string.font_gulzar, "", Typeface.NORMAL, R.font.urdu_gulzar),
+    NASKH(R.string.font_naskh, "", Typeface.NORMAL, R.font.urdu_lateef);
 
-    val typeface: Typeface get() = Typeface.create(family, style)
+    /** Made for Urdu (and Arabic-script) words. */
+    val isUrdu: Boolean get() = fontRes != 0
+
+    val typeface: Typeface
+        get() = if (fontRes == 0) Typeface.create(family, style) else BundledFonts.get(fontRes, weight)
+
+    companion object {
+        /** Urdu, Arabic or Persian letters in [text]: the editor then moves to an Urdu font. */
+        fun hasUrduLetters(text: String): Boolean = text.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.ARABIC }
+    }
+}
+
+private const val BOLD_WEIGHT = 700
+
+/** The fonts that ship with the app, loaded once; [init] runs when the app starts. */
+object BundledFonts {
+    private var context: Context? = null
+    private val loaded = mutableMapOf<Int, Typeface>()
+
+    fun init(context: Context) {
+        this.context = context.applicationContext
+    }
+
+    @Synchronized
+    fun get(@FontRes res: Int, weight: Int): Typeface = loaded.getOrPut(res * 1000 + weight) {
+        val base = context?.let { ResourcesCompat.getFont(it, res) } ?: Typeface.DEFAULT
+        if (weight > 0) Typeface.create(base, weight, false) else base
+    }
 }
 
 /** How the words of a text sticker move; anything but [NONE] makes an animated sticker. */

@@ -66,14 +66,15 @@ class WhatsNewSheet : BottomSheetDialogFragment() {
          * The versionCode whose features whats_new_items lists. Raise it with the list; a fix-only
          * release keeps it, so people who already saw the list don't get it again.
          */
-        private const val FEATURES_VERSION_CODE = 6
+        private const val FEATURES_VERSION_CODE = 8
 
         /**
          * Shows the sheet once after an update; true when shown. A version older than this feature
          * left no mark (0), so that counts as an update too.
          */
         fun showIfUpdated(preferences: AppPreferences, fragments: FragmentManager): Boolean {
-            if (preferences.lastSeenVersionCode >= FEATURES_VERSION_CODE) return false
+            // never above this build's own code, or a build older than the list would show it every start
+            if (preferences.lastSeenVersionCode >= minOf(FEATURES_VERSION_CODE, BuildConfig.VERSION_CODE)) return false
             if (fragments.isStateSaved || fragments.findFragmentByTag(TAG) != null) return false
             preferences.lastSeenVersionCode = BuildConfig.VERSION_CODE
             WhatsNewSheet().show(fragments, TAG)

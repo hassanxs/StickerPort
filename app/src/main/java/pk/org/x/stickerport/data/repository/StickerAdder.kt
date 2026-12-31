@@ -3,6 +3,8 @@ package pk.org.x.stickerport.data.repository
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import pk.org.x.stickerport.data.emoji.EmojiSuggester
+import pk.org.x.stickerport.data.emoji.StickerWords
 import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.engine.StickerConversionEngine
 import pk.org.x.stickerport.engine.StickerConversionResult
@@ -27,6 +29,7 @@ class StickerAdder(
     private val stickerLabel: (Int) -> String
 ) {
     private val appContext = context.applicationContext
+    private val emojiSuggester = EmojiSuggester(appContext)
 
     /** Returns how many were added; the others could not be read or converted. */
     suspend fun add(packId: String, inputs: List<StickerInput>): Int {
@@ -37,11 +40,14 @@ class StickerAdder(
         // New stickers join the selection when they are the kind already picked (WhatsApp packs cannot mix kinds).
         val pickedKind = repository.getStickersForPackSync(packId).firstOrNull { it.isSelected }?.isAnimated
         val first = editor.nextPosition(packId)
+        // words typed in the editor, by the file each input becomes (see convertAll)
+        val words = inputs.withIndex().associate { (i, input) -> outName(stamp, i) to StickerWords.of(input.uri.toString()) }
+        val emojis = made.map { (file, _) -> emojiSuggester.suggest(file, words[file.name]).joinToString(",").ifEmpty { DEFAULT_EMOJI } }
         repository.insertStickers(made.mapIndexed { i, (file, animated) ->
             StickerEntity(
                 packId = packId,
                 imageFile = file.absolutePath,
-                emojis = DEFAULT_EMOJI,
+                emojis = emojis[i],
                 accessibilityText = stickerLabel(first + i + 1),
                 status = STATUS_READY,
                 isSelected = pickedKind == null || pickedKind == animated,
@@ -56,11 +62,13 @@ class StickerAdder(
         val packDir = File(appContext.filesDir, "packs/$packId").apply { mkdirs() }
         val workDir = File(appContext.cacheDir, "add_$stamp").apply { mkdirs() }
         return try {
-            inputs.mapIndexedNotNull { i, input -> convertOne(input, File(workDir, "input_$i"), File(packDir, "added_${stamp}_$i.webp")) }
+            inputs.mapIndexedNotNull { i, input -> convertOne(input, File(workDir, "input_$i"), File(packDir, outName(stamp, i))) }
         } finally {
             workDir.deleteRecursively()
         }
     }
+
+    private fun outName(stamp: Long, index: Int) = "added_${stamp}_$index.webp"
 
     private suspend fun convertOne(input: StickerInput, copy: File, out: File): Pair<File, Boolean>? = try {
         appContext.contentResolver.openInputStream(input.uri)?.use { src -> copy.outputStream().use { src.copyTo(it) } }

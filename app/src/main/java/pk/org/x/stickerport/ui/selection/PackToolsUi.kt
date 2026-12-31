@@ -38,6 +38,7 @@ class PackToolsUi(
 ) {
     /** What "Send to Telegram" in the pack menu does. */
     var onSendToTelegram: (() -> Unit)? = null
+    var onSuggestEmojis: (() -> Unit)? = null
 
     private val context get() = fragment.requireContext()
     private var dialog: AlertDialog? = null
@@ -48,10 +49,12 @@ class PackToolsUi(
         if (tools.state.value.isTelegramPack) menu.menu.add(0, MENU_TELEGRAM, 1, R.string.pack_menu_check_telegram)
         menu.menu.add(0, MENU_MERGE, 2, R.string.pack_menu_merge)
         menu.menu.add(0, MENU_SEND_TELEGRAM, 3, R.string.pack_menu_send_telegram)
+        menu.menu.add(0, MENU_EMOJIS, 4, R.string.pack_menu_suggest_emojis)
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 MENU_RENAME -> showRename()
                 MENU_SEND_TELEGRAM -> onSendToTelegram?.invoke()
+                MENU_EMOJIS -> onSuggestEmojis?.invoke()
                 MENU_TELEGRAM -> tools.checkTelegram()
                 MENU_MERGE -> chooseTarget(R.string.pack_merge_choose) { confirmMerge(it) }
             }
@@ -256,6 +259,7 @@ class PackToolsUi(
         private const val MENU_TELEGRAM = 1
         private const val MENU_RENAME = 3
         private const val MENU_SEND_TELEGRAM = 4
+        private const val MENU_EMOJIS = 5
         private const val MAX_NAME = 128
         private const val MENU_MERGE = 2
     }

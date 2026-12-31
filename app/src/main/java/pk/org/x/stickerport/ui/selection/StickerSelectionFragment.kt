@@ -27,7 +27,6 @@ import pk.org.x.stickerport.ui.common.requireAppContainer
 import pk.org.x.stickerport.ui.common.showMascot
 import pk.org.x.stickerport.ui.common.simpleViewModelFactory
 import pk.org.x.stickerport.ui.editor.StickerEditorFragment
-import pk.org.x.stickerport.utils.EmojiText
 
 class StickerSelectionFragment : Fragment() {
 
@@ -38,6 +37,7 @@ class StickerSelectionFragment : Fragment() {
     private lateinit var tools: PackToolsViewModel
     private var packTools: PackToolsUi? = null
     private var telegramSend: TelegramSendUi? = null
+    private var emojiDialog: EmojiDialog? = null
     private var adapter: SelectableStickerAdapter? = null
     private var dialog: AlertDialog? = null
 
@@ -82,7 +82,7 @@ class StickerSelectionFragment : Fragment() {
             fragment = this,
             tools = tools,
             root = { binding.root },
-            onEmojis = { showEmojiDialog(it.id, EmojiText.fromStored(it.emojis)) },
+            onEmojis = { sticker -> emojiDialog?.show(sticker) { viewModel.setEmojis(sticker.id, it) } },
             onRemove = { confirmRemove(it) },
             onReload = { viewModel.load(packName) }
         )
@@ -90,8 +90,10 @@ class StickerSelectionFragment : Fragment() {
             // The picked stickers, or all of them when none are picked.
             val all = viewModel.state.value.stickers
             val picked = all.filter { it.isSelected }.ifEmpty { all }.map { it.entity }
-            telegramSend?.start(tools.state.value.name.ifBlank { packName }, picked)
+            telegramSend?.start(packName, tools.state.value.name.ifBlank { packName }, picked)
         }
+        packTools?.onSuggestEmojis = { viewModel.suggestEmojis(requireAppContainer().emojiSuggester) }
+        emojiDialog = EmojiDialog(this, requireAppContainer().emojiSuggester)
         telegramSend = TelegramSendUi(this, requireAppContainer().telegramSender) { binding.root }
 
         binding.rulesBanner.txtRulesText.setText(R.string.rule_pack_limits)
@@ -227,33 +229,6 @@ class StickerSelectionFragment : Fragment() {
         binding.btnContinue.visibility = if (state.isEditing) View.GONE else View.VISIBLE
     }
 
-    private fun showEmojiDialog(stickerId: Long, current: String) {
-        val context = requireContext()
-        val input = TextInputEditText(context).apply {
-            setText(current)
-            setSelection(current.length)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-        }
-        val field = TextInputLayout(context).apply {
-            hint = getString(R.string.emojis_hint)
-            addView(input)
-        }
-        val pad = resources.getDimensionPixelSize(R.dimen.dialog_field_padding)
-        val frame = FrameLayout(context).apply {
-            setPadding(pad, pad / 2, pad, 0)
-            addView(field)
-        }
-        dialog?.dismiss()
-        dialog = MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.emojis_title)
-            .setMessage(R.string.emojis_message)
-            .setView(frame)
-            .setPositiveButton(R.string.action_save) { _, _ -> viewModel.setEmojis(stickerId, input.text?.toString().orEmpty()) }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
-        input.requestFocus()
-    }
-
     private fun confirmRemove(stickerId: Long) {
         dialog?.dismiss()
         dialog = MaterialAlertDialogBuilder(requireContext())
@@ -268,6 +243,14 @@ class StickerSelectionFragment : Fragment() {
         when (event) {
             SelectionEvent.EmojisNeeded ->
                 Snackbar.make(binding.root, R.string.emojis_needed, Snackbar.LENGTH_LONG).show()
+            is SelectionEvent.EmojisSuggested -> {
+                val text = if (event.count == 0) {
+                    getString(R.string.emojis_suggest_none)
+                } else {
+                    resources.getQuantityString(R.plurals.emojis_suggested_count, event.count, event.count)
+                }
+                Snackbar.make(binding.root, text, Snackbar.LENGTH_LONG).show()
+            }
             is SelectionEvent.StickersAdded -> {
                 val text = if (event.failed > 0) {
                     resources.getQuantityString(R.plurals.stickers_added_some_failed, event.added, event.added, event.failed)
@@ -303,6 +286,8 @@ class StickerSelectionFragment : Fragment() {
         packTools?.dismiss()
         packTools = null
         telegramSend?.dismiss()
+        emojiDialog?.dismiss()
+        emojiDialog = null
         telegramSend = null
         dialog?.dismiss()
         dialog = null

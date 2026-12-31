@@ -8,6 +8,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import pk.org.x.stickerport.R
+import pk.org.x.stickerport.data.emoji.EmojiSuggester
+import pk.org.x.stickerport.data.emoji.StickerWords
 import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.data.local.entity.StickerPackEntity
@@ -80,6 +82,7 @@ class ManualUploadViewModel(
 
     private val appContext = context.applicationContext
     private val config = ConversionConfig()
+    private val emojiSuggester = EmojiSuggester(appContext)
 
     private val _items = MutableStateFlow<List<ManualUploadItem>>(emptyList())
     val items: StateFlow<List<ManualUploadItem>> = _items.asStateFlow()
@@ -356,11 +359,15 @@ class ManualUploadViewModel(
                 dateAdded = System.currentTimeMillis()
             )
         )
+        // emojis from each sticker's words (text made in the editor) or picture; 😀 when nothing fits
+        val emojis = done.map { item ->
+            emojiSuggester.suggest(File(item.finalPath), StickerWords.of(item.uri.toString())).joinToString(",").ifEmpty { DEFAULT_EMOJI }
+        }
         repository.insertStickers(done.mapIndexed { i, item ->
             StickerEntity(
                 packId = packId,
                 imageFile = item.finalPath,
-                emojis = DEFAULT_EMOJI,
+                emojis = emojis[i],
                 accessibilityText = appContext.getString(R.string.cd_sticker_number, i + 1),
                 status = STATUS_READY,
                 isSelected = true,

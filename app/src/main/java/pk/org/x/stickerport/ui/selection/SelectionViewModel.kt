@@ -3,6 +3,7 @@ package pk.org.x.stickerport.ui.selection
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import pk.org.x.stickerport.data.emoji.EmojiSuggester
 import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.data.local.entity.StickerEntity
 import pk.org.x.stickerport.data.repository.PackEditor
@@ -30,6 +31,7 @@ sealed class SelectionEvent {
     data class BatchesPrepared(val packId: String) : SelectionEvent()
     object PrepareFailed : SelectionEvent()
     object EmojisNeeded : SelectionEvent()
+    data class EmojisSuggested(val count: Int) : SelectionEvent()
     data class StickersAdded(val added: Int, val failed: Int) : SelectionEvent()
 }
 
@@ -67,6 +69,7 @@ class SelectionViewModel(
     companion object {
         const val MIN_STICKERS = BatchPartitioner.MIN_STICKERS
         private const val STATUS_READY = "READY"
+        private const val DEFAULT_EMOJI = "😀"
     }
 
     private val _state = MutableStateFlow(SelectionUiState())
@@ -186,6 +189,27 @@ class SelectionViewModel(
             if (it.entity.id == stickerId) it.copy(entity = it.entity.copy(emojis = stored)) else it
         })
         viewModelScope.launch { writeLock.withLock { editor.updateEmojis(stickerId, stored) } }
+    }
+
+    /**
+     * Fills in emojis for the stickers that still have only the default 😀, from what is in their
+     * pictures; stickers with emojis of their own keep them.
+     */
+    fun suggestEmojis(suggester: EmojiSuggester) {
+        viewModelScope.launch {
+            val plain = _state.value.stickers.map { it.entity }.filter { it.emojis == DEFAULT_EMOJI }
+            var count = 0
+            plain.forEach { sticker ->
+                val stored = suggester.forPicture(File(sticker.imageFile)).joinToString(",")
+                if (stored.isEmpty()) return@forEach
+                count++
+                _state.value = _state.value.copy(stickers = _state.value.stickers.map {
+                    if (it.entity.id == sticker.id) it.copy(entity = it.entity.copy(emojis = stored)) else it
+                })
+                writeLock.withLock { editor.updateEmojis(sticker.id, stored) }
+            }
+            _events.trySend(SelectionEvent.EmojisSuggested(count))
+        }
     }
 
     /** Takes a sticker out of the pack and deletes its file. */

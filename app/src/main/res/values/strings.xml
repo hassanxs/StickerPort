@@ -30,11 +30,9 @@
     <string name="whats_new_got_it">Got it</string>
     <!-- One line per feature: title|what it does and where to find it. Update for each release. -->
     <string-array name="whats_new_items">
-        <item>Edit GIFs and videos|Crop, draw, add words and an outline on moving stickers too. Tap one in Make stickers.</item>
-        <item>Speech bubbles and meme text|In the editor, Draw has bubbles you type into, and Text has top and bottom meme lines.</item>
-        <item>Send packs to Telegram|Open a pack, tap ⋮, then Send to Telegram.</item>
-        <item>Shortcuts|Long-press the StickerPort icon for a text sticker, a photo or a copied link.</item>
-        <item>A bin for packs|Deleted packs wait in the bin in My Packs for a week, so a wrong tap can be undone.</item>
+        <item>Urdu stickers|Type Urdu words on a text sticker and they come out in Nastaliq. Gulzar and Naskh are there too.</item>
+        <item>Emojis picked for you|New stickers get emojis from their words or picture. In a pack, tap ⋮, then Suggest emojis.</item>
+        <item>Grow your Telegram pack|Send a pack to Telegram again and its new stickers join the pack you made before.</item>
     </string-array>
     <string name="action_close">Close</string>
     <string name="bin_button">Bin (%1$d)</string>
@@ -100,6 +98,13 @@
     <string name="emojis_title">Emojis for this sticker</string>
     <string name="emojis_message">WhatsApp suggests the sticker when someone types these emojis.</string>
     <string name="emojis_hint">Up to 3 emojis</string>
+    <string name="emojis_suggested">Suggested from the picture</string>
+    <string name="pack_menu_suggest_emojis">Suggest emojis</string>
+    <string name="emojis_suggest_none">No new emojis found. Stickers with their own emojis keep them.</string>
+    <plurals name="emojis_suggested_count">
+        <item quantity="one">Emojis added to %d sticker</item>
+        <item quantity="other">Emojis added to %d stickers</item>
+    </plurals>
     <string name="emojis_needed">Type at least one emoji. WhatsApp needs one for every sticker.</string>
     <string name="remove_sticker_title">Remove this sticker?</string>
     <string name="remove_sticker_message">It is deleted from this pack. If the pack is in WhatsApp, tap Update in WhatsApp afterwards.</string>
@@ -322,6 +327,22 @@
     <string name="tg_sending">Sending %1$d of %2$d…</string>
     <string name="tg_sent_title">On Telegram now</string>
     <string name="tg_sent_message">Your pack is on Telegram, under your account. Open it to add it to your stickers.</string>
+    <string name="tg_pack_title">Already on Telegram</string>
+    <string name="tg_pack_new">New pack</string>
+    <string name="tg_pack_all_there">All of these stickers are already in your Telegram pack “%1$s”.</string>
+    <plurals name="tg_pack_fresh">
+        <item quantity="one">This pack is on Telegram as “%2$s”. %1$d sticker isn\'t in it yet.</item>
+        <item quantity="other">This pack is on Telegram as “%2$s”. %1$d stickers aren\'t in it yet.</item>
+    </plurals>
+    <plurals name="tg_pack_add">
+        <item quantity="one">Add %d</item>
+        <item quantity="other">Add %d</item>
+    </plurals>
+    <plurals name="tg_added_message">
+        <item quantity="one">%d sticker added to your Telegram pack.</item>
+        <item quantity="other">%d stickers added to your Telegram pack.</item>
+    </plurals>
+    <string name="tg_pack_gone">That Telegram pack was deleted. Send again to make a new one.</string>
     <string name="tg_copy_link">Copy link</string>
     <string name="tg_link_copied">Link copied</string>
     <string name="tg_link_copied_no_app">No app here can open Telegram links, so the link is copied</string>
@@ -430,6 +451,9 @@
     <string name="font_typewriter">Typewriter</string>
     <string name="font_playful">Playful</string>
     <string name="font_script">Script</string>
+    <string name="font_nastaliq" translatable="false">نستعلیق</string>
+    <string name="font_gulzar" translatable="false">گلزار</string>
+    <string name="font_naskh" translatable="false">نسخ</string>
     <string name="color_white">White</string>
     <string name="color_black">Black</string>
     <string name="color_yellow">Yellow</string>

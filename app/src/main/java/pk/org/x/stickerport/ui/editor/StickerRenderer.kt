@@ -163,11 +163,13 @@ object StickerRenderer {
             val room = size - 2 * (MARGIN_PX + OUTLINE_PX)
             var lines = emptyList<String>()
             fill.textSize = MAX_PX
+            val byInk = look.font.isUrdu
             while (fill.textSize >= MIN_PX) {
                 lines = wrap(text, fill, room)
-                if (fits(lines, fill, room)) break
+                if (fits(lines, fill, room, byInk)) break
                 fill.textSize -= STEP_PX
             }
+            if (byInk) return drawByInk(out, lines.take(MAX_LINES), fill, look)
             val edge = edgePaint(fill, look)
             val metrics = fill.fontMetrics
             val lineHeight = (metrics.descent - metrics.ascent) * (1 + LINE_GAP)
@@ -181,8 +183,46 @@ object StickerRenderer {
             return out
         }
 
-        private fun fits(lines: List<String>, fill: Paint, room: Float) =
-            lines.size <= MAX_LINES && blockHeight(fill, lines.size) <= room && lines.all { fill.measureText(it) <= room }
+        private fun fits(lines: List<String>, fill: Paint, room: Float, byInk: Boolean): Boolean {
+            val height = if (byInk) inkHeight(lines, fill) else blockHeight(fill, lines.size)
+            val edge = if (byInk) fill.textSize * EDGE_RATIO else 0f
+            return lines.size <= MAX_LINES && height <= room &&
+                lines.all { (if (byInk) inkOf(it, fill).width() + edge else fill.measureText(it)) <= room }
+        }
+
+        /**
+         * Urdu fonts keep a lot of empty room above and below their letters for Nastaliq's stacked
+         * shapes, so their lines are sized and spaced by the letters actually drawn.
+         */
+        private fun drawByInk(out: Bitmap, lines: List<String>, fill: Paint, look: StickerLook): Bitmap {
+            val edge = edgePaint(fill, look)
+            val canvas = Canvas(out)
+            var top = (out.height - inkHeight(lines, fill)) / 2 + edge.strokeWidth / 2
+            // centred on the letters, not their advance: Nastaliq strokes reach past it
+            fill.textAlign = Paint.Align.LEFT
+            edge.textAlign = Paint.Align.LEFT
+            lines.forEach { line ->
+                val ink = inkOf(line, fill)
+                val baseline = top - ink.top
+                val x = out.width / 2f - ink.exactCenterX()
+                canvas.drawText(line, x, baseline, edge)
+                canvas.drawText(line, x, baseline, fill)
+                top += ink.height() + edge.strokeWidth + fill.textSize * LINE_GAP
+            }
+            return out
+        }
+
+        private fun inkHeight(lines: List<String>, fill: Paint): Float {
+            if (lines.isEmpty()) return 0f
+            val edge = fill.textSize * EDGE_RATIO
+            return lines.sumOf { inkOf(it, fill).height().toDouble() }.toFloat() +
+                lines.size * edge + (lines.size - 1) * fill.textSize * LINE_GAP
+        }
+
+        /** The letters' bounds as drawn from x = 0, whatever the paint's alignment. */
+        private fun inkOf(line: String, fill: Paint) = Rect().also {
+            Paint(fill).apply { textAlign = Paint.Align.LEFT }.getTextBounds(line, 0, line.length, it)
+        }
 
         private fun blockHeight(fill: Paint, lineCount: Int): Float {
             val m = fill.fontMetrics

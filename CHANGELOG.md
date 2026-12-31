@@ -5,6 +5,16 @@ All notable changes to StickerPort are recorded here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Urdu fonts for words on stickers: Nastaliq, Gulzar and Naskh. Typing Urdu words switches to Nastaliq.
+- Emoji suggestions: new stickers get emojis from their words or what is in the picture, worked out on the phone. Suggest emojis in the pack menu fills in stickers that still have only 😀, and the emoji box suggests some too.
+- Send to Telegram adds new stickers to the Telegram pack you made from that pack before, instead of making another one.
+
+### Changed
+- Telegram pack links use the pack's title, such as porty_test_k3x9.
+
 ## [1.5.1] - 2026-12-31
 
 ### Changed
