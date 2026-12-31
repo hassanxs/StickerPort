@@ -132,7 +132,7 @@ export default function TelegramSend(props: { pack: SavedPack; onSent: (link: st
   return (
     <div className="card tg rise">
       <h3>Send to Telegram</h3>
-      {props.pack.telegram && (
+      {props.pack.telegram && status?.status !== "done" && (
         <p className="note">
           Sent before: <a href={props.pack.telegram.link} target="_blank" rel="noreferrer">{props.pack.telegram.link}</a>
         </p>
@@ -178,8 +178,13 @@ export default function TelegramSend(props: { pack: SavedPack; onSent: (link: st
               Log out
             </button>
           </p>
-          <button type="button" className="button" disabled={busy || total > 120} onClick={send}>
-            {busy ? "Sending…" : `Send ${total} sticker${total === 1 ? "" : "s"} to Telegram`}
+          <button type="button" className={props.pack.telegram ? "button outlined" : "button"}
+            disabled={busy || total > 120} onClick={send}>
+            {busy
+              ? "Sending…"
+              : props.pack.telegram
+                ? "Send again as a new pack"
+                : `Send ${total} sticker${total === 1 ? "" : "s"} to Telegram`}
           </button>
           {total > 120 && <p className="note">Telegram packs hold 120 stickers.</p>}
         </>
