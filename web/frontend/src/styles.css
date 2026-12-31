@@ -26,6 +26,12 @@
   --on-error-container: #7f1d1d;
   --track: #cfc3ff;
   --sky: #e2daff;
+  --glow-a: #8f75f5;
+  --glow-b: #ff9db5;
+  --glow-c: #7fb8ff;
+  --glow-opacity: 0.28;
+  --cloud: #e9e3ff;
+  --prop-opacity: 0.9;
   --stage-import: #e2daff;
   --stage-private: #8f75f5;
   --stage-ready: #5b3cc4;
@@ -59,6 +65,12 @@
     --on-error-container: #fca5a5;
     --track: #3a2f7a;
     --sky: #241c52;
+    --glow-a: #5b3cc4;
+    --glow-b: #8f3d6a;
+    --glow-c: #2e4f8f;
+    --glow-opacity: 0.32;
+    --cloud: #1f1a38;
+    --prop-opacity: 0.55;
     --stage-import: #2e2366;
     --stage-private: #3f2e8c;
     --stage-ready: #4b34a8;
@@ -96,7 +108,9 @@ body {
 
 /* Top bar: logo + app name, like the app's toolbar title (20sp, 700, -0.02 tracking). */
 .topbar {
-  background: var(--background);
+  background: color-mix(in srgb, var(--background) 72%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   position: sticky;
   top: 0;
   z-index: 2;
@@ -124,6 +138,8 @@ body {
 }
 
 main {
+  position: relative;
+  z-index: 1;
   max-width: 48rem;
   margin: 0 auto;
   padding: 1.25rem 1rem 3rem;
@@ -946,6 +962,148 @@ footer p {
 
   .stages .note {
     margin: 0;
+  }
+}
+
+/* ---- Living background (Backdrop.tsx) ---- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.glow {
+  position: absolute;
+  width: 55vmax;
+  height: 55vmax;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: var(--glow-opacity);
+  will-change: transform;
+}
+
+.glow-a {
+  background: var(--glow-a);
+  top: -20vmax;
+  left: -15vmax;
+  animation: glow-a 26s ease-in-out infinite alternate;
+}
+
+.glow-b {
+  background: var(--glow-b);
+  top: 30vh;
+  right: -25vmax;
+  width: 45vmax;
+  height: 45vmax;
+  animation: glow-b 32s ease-in-out infinite alternate;
+}
+
+.glow-c {
+  background: var(--glow-c);
+  bottom: -25vmax;
+  left: 20vw;
+  width: 40vmax;
+  height: 40vmax;
+  opacity: calc(var(--glow-opacity) * 0.7);
+  animation: glow-c 38s ease-in-out infinite alternate;
+}
+
+@keyframes glow-a {
+  to {
+    transform: translate(18vw, 14vh) scale(1.15);
+  }
+}
+
+@keyframes glow-b {
+  to {
+    transform: translate(-22vw, -10vh) scale(0.9);
+  }
+}
+
+@keyframes glow-c {
+  to {
+    transform: translate(-14vw, -18vh) scale(1.2);
+  }
+}
+
+.prop {
+  position: absolute;
+  opacity: var(--prop-opacity);
+  line-height: 0;
+  will-change: transform;
+}
+
+.prop svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+/* Bob: float up and down with a little sway, like Porty's idle loops. */
+.prop-bob {
+  animation-name: bob;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  transform: rotate(var(--rot));
+}
+
+@keyframes bob {
+  from {
+    transform: translateY(0) rotate(var(--rot));
+  }
+  to {
+    transform: translateY(-22px) rotate(calc(var(--rot) * -1));
+  }
+}
+
+.prop-twinkle {
+  animation-name: twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(0.4) rotate(0deg);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1) rotate(45deg);
+    opacity: var(--prop-opacity);
+  }
+}
+
+/* Clouds drift across, as on the app's progress sky. */
+.prop-drift {
+  color: var(--cloud);
+  opacity: 1;
+  animation-name: drift;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(130vw);
+  }
+}
+
+@media (max-width: 40rem) {
+  .phone-hidden {
+    display: none;
+  }
+
+  .prop {
+    opacity: calc(var(--prop-opacity) * 0.6);
   }
 }
 

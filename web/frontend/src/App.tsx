@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ApiError, openPack, type Source } from "./api";
+import Backdrop from "./Backdrop";
 import Mascot, { type MascotArt } from "./Mascot";
 import PackView from "./PackView";
 
@@ -52,6 +53,7 @@ export default function App() {
 
   return (
     <>
+      <Backdrop />
       <header className="topbar">
         <div className="topbar-inner">
           <img src="/logo.svg" alt="" width={36} height={36} />
