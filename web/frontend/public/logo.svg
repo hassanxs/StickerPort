@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Porty, from the app's res/drawable/ic_logo.xml -->
+  <path d="M28,0h52a28,28 0,0 1,28 28v52a28,28 0,0 1,-28 28h-52a28,28 0,0 1,-28 -28v-52a28,28 0,0 1,28 -28z" fill="#5B3CC4"/>
+  <g transform="translate(54 53) scale(0.98 0.98)">
+    <path d="M-38,-12C-38,-24.15 -28.15,-34 -16,-34L15,-34C17.76,-34 21.58,-32.42 23.54,-30.46L42.46,-11.54C44.42,-9.58 46,-5.76 46,-3L46,22C46,34.15 36.15,44 24,44L-16,44C-28.15,44 -38,34.15 -38,22Z" fill="#CBC0EE"/>
+    <path d="M-42,-17C-42,-29.15 -32.15,-39 -20,-39L11,-39C13.76,-39 17.58,-37.42 19.54,-35.46L38.46,-16.54C40.42,-14.58 42,-10.76 42,-8L42,17C42,29.15 32.15,39 20,39L-20,39C-32.15,39 -42,29.15 -42,17Z" fill="#FFFFFF" stroke="#231A4A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M16,-39L42,-13L20,-17Z" fill="#8F75F5" stroke="#231A4A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-30,-27L-22,-33" fill="none" stroke="#CBC0EE" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-20,-6a6,8 0,1 0,12,0a6,8 0,1 0,-12,0Z" fill="#231A4A"/>
+    <path d="M-13.9,-9.6a2.3,2.3 0,1 0,4.6,0a2.3,2.3 0,1 0,-4.6,0Z" fill="#FFFFFF"/>
+    <path d="M-17.7,-2.6a1.1,1.1 0,1 0,2.2,0a1.1,1.1 0,1 0,-2.2,0Z" fill="#FFFFFF"/>
+    <path d="M8,-6a6,8 0,1 0,12,0a6,8 0,1 0,-12,0Z" fill="#231A4A"/>
+    <path d="M14.1,-9.6a2.3,2.3 0,1 0,4.6,0a2.3,2.3 0,1 0,-4.6,0Z" fill="#FFFFFF"/>
+    <path d="M10.3,-2.6a1.1,1.1 0,1 0,2.2,0a1.1,1.1 0,1 0,-2.2,0Z" fill="#FFFFFF"/>
+    <path d="M-32,9a5,3 0,1 0,10,0a5,3 0,1 0,-10,0Z" fill="#FF9DB5" fill-opacity="0.702"/>
+    <path d="M22,9a5,3 0,1 0,10,0a5,3 0,1 0,-10,0Z" fill="#FF9DB5" fill-opacity="0.702"/>
+    <path d="M-8,9L8,9C8,18.9 -8,18.9 -8,9Z" fill="#231A4A"/>
+    <path d="M-3.8,14.6a3.8,1.9 0,1 0,7.6,0a3.8,1.9 0,1 0,-7.6,0Z" fill="#FF6F91"/>
+  </g>
+</svg>

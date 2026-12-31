@@ -90,6 +90,7 @@ export default function PackView({ source }: { source: Source }) {
 
   return (
     <section className="pack">
+      <div className="card">
       <h2>{source.title || "Sticker pack"}</h2>
       <p className="meta">
         {source.kind === "telegram" ? "Telegram" : "Signal"} · {count} stickers
@@ -97,11 +98,11 @@ export default function PackView({ source }: { source: Source }) {
       </p>
 
       <div className="tools">
-        <button type="button" className="link" disabled={!!busy}
+        <button type="button" className="chip" disabled={!!busy}
           onClick={() => setPicked(new Set([...Array(Math.min(count, MAX_PICK)).keys()]))}>
           Select all
         </button>
-        <button type="button" className="link" disabled={!!busy} onClick={() => setPicked(new Set())}>
+        <button type="button" className="chip" disabled={!!busy} onClick={() => setPicked(new Set())}>
           Select none
         </button>
         <span className="picked" aria-live="polite">
@@ -125,12 +126,19 @@ export default function PackView({ source }: { source: Source }) {
               ) : (
                 <span className="emoji">{s.emoji || "🙂"}</span>
               )}
+              <span className="tick" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24">
+                  <circle cx="12" cy="12" r="11" />
+                  <path d="M7 12.5l3.2 3.2L17 9" />
+                </svg>
+              </span>
             </button>
           </li>
         ))}
       </ul>
+      </div>
 
-      <div className="options">
+      <div className="card options">
         <label>
           Pack name
           <input value={title} maxLength={128} onChange={(e) => setTitle(e.target.value)} />
@@ -140,15 +148,19 @@ export default function PackView({ source }: { source: Source }) {
           <input value={author} maxLength={128} placeholder="StickerPort"
             onChange={(e) => setAuthor(e.target.value)} />
         </label>
-        <fieldset>
+        <fieldset className="quality">
           <legend>Quality</legend>
-          {QUALITIES.map((q) => (
-            <label key={q.value} className="choice" title={q.hint}>
-              <input type="radio" name="quality" value={q.value} checked={quality === q.value}
-                onChange={() => setQuality(q.value)} />
-              {q.label}
-            </label>
-          ))}
+          <div className="segments">
+            {QUALITIES.map((q) => (
+              <label key={q.value} className="segment">
+                <input type="radio" name="quality" value={q.value} checked={quality === q.value}
+                  aria-label={q.label} aria-describedby={`q-${q.value}`}
+                  onChange={() => setQuality(q.value)} />
+                <span className="segment-label" aria-hidden="true">{q.label}</span>
+                <span className="segment-hint" id={`q-${q.value}`}>{q.hint}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
       </div>
 
@@ -161,7 +173,7 @@ export default function PackView({ source }: { source: Source }) {
       )}
 
       {error && (
-        <p className="error" role="alert">
+        <p className="banner error" role="alert">
           {error}
         </p>
       )}
@@ -178,13 +190,13 @@ export default function PackView({ source }: { source: Source }) {
       )}
 
       {status?.status === "failed" && (
-        <p className="error" role="alert">
+        <p className="banner error" role="alert">
           {status.error ?? "The conversion failed."}
         </p>
       )}
 
       {status?.status === "done" && jobId && status.files && (
-        <div className="result">
+        <div className="card result">
           <h3>Ready</h3>
           {status.failed > 0 && (
             <p className="note">
@@ -195,7 +207,7 @@ export default function PackView({ source }: { source: Source }) {
           <ul className="files">
             {status.files.map((f) => (
               <li key={f.name}>
-                <a className="download" href={fileUrl(jobId, f.name)} download={f.name}>
+                <a className={f.kind === "zip" ? "button outlined" : "button"} href={fileUrl(jobId, f.name)} download={f.name}>
                   {f.kind === "zip" ? "Download ZIP" : `Download ${f.name}`}
                 </a>
                 <span className="meta"> {f.count} stickers</span>

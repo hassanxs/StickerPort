@@ -24,63 +24,85 @@ export default function App() {
   }
 
   return (
-    <main>
-      <header>
-        <h1>StickerPort</h1>
-        <p className="lead">Bring Telegram and Signal sticker packs to WhatsApp.</p>
+    <>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <img src="/logo.svg" alt="" width={36} height={36} />
+          <span className="brand">StickerPort</span>
+        </div>
       </header>
 
-      <form className="open" onSubmit={open}>
-        <label htmlFor="link">Pack link</label>
-        <div className="row">
-          <input
-            id="link"
-            type="text"
-            inputMode="url"
-            autoComplete="off"
-            placeholder="https://t.me/addstickers/… or https://signal.art/addstickers/…"
-            value={link}
-            onChange={(e) => setLink(e.target.value)}
-          />
-          <button type="submit" disabled={loading || !link.trim()}>
-            {loading ? "Opening…" : "Open"}
-          </button>
-        </div>
+      <main>
+        <section className="hero">
+          <p className="eyebrow">From Telegram or Signal</p>
+          <h1>Bring over a sticker pack</h1>
+          <p className="hero-sub">
+            Paste a t.me/addstickers link, or a Signal sticker link. Still, animated and video
+            stickers all make the trip to WhatsApp.
+          </p>
+          <form className="open" onSubmit={open}>
+            <label htmlFor="link" className="sr-only">
+              Pack link
+            </label>
+            <div className="row">
+              <input
+                id="link"
+                type="text"
+                inputMode="url"
+                autoComplete="off"
+                placeholder="https://t.me/addstickers/…"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+              />
+              <button type="submit" disabled={loading || !link.trim()}>
+                {loading ? "Opening…" : "Open"}
+              </button>
+            </div>
+          </form>
+        </section>
+
         {error && (
-          <p className="error" role="alert">
+          <p className="banner error" role="alert">
             {error}
           </p>
         )}
-      </form>
 
-      {source ? (
-        <PackView key={source.id} source={source} />
-      ) : (
-        <section className="how">
-          <h2>How it works</h2>
-          <ol>
-            <li>Paste a Telegram or Signal sticker pack link.</li>
-            <li>Pick the stickers you want and convert them.</li>
-            <li>
-              Download a <strong>.wastickers</strong> file and open it in StickerPort on Android
-              (or a sticker app on iPhone) to add the pack to WhatsApp.
-            </li>
-          </ol>
-          <p className="note">
-            A website can't add stickers to WhatsApp by itself: WhatsApp only takes packs from an
-            app on your phone. That's why you get a file to open.
-          </p>
-        </section>
-      )}
+        {source ? (
+          <PackView key={source.id} source={source} />
+        ) : (
+          <section className="card how">
+            <h2>How it works</h2>
+            <ol className="steps">
+              <li>
+                <span className="step-num">1</span>
+                <span>Paste a Telegram or Signal sticker pack link.</span>
+              </li>
+              <li>
+                <span className="step-num">2</span>
+                <span>Pick the stickers you want and convert them.</span>
+              </li>
+              <li>
+                <span className="step-num">3</span>
+                <span>
+                  Download a <strong>.wastickers</strong> file and open it in StickerPort on
+                  Android (or a sticker app on iPhone) to add the pack to WhatsApp.
+                </span>
+              </li>
+            </ol>
+            <p className="tonal note">
+              A website can't add stickers to WhatsApp by itself: WhatsApp only takes packs from an
+              app on your phone. That's why you get a file to open.
+            </p>
+          </section>
+        )}
 
-      <footer>
-        <p>
-          Files you convert are deleted from our server within 24 hours.{" "}
-          <a href="https://hassanxs.github.io/StickerPort/">
+        <footer>
+          <p>Files you convert are deleted from our server within 24 hours.</p>
+          <a className="button outlined" href="https://hassanxs.github.io/StickerPort/">
             Get StickerPort for Android
           </a>
-        </p>
-      </footer>
-    </main>
+        </footer>
+      </main>
+    </>
   );
 }
