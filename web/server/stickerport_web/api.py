@@ -1,28 +1,42 @@
 """The api. Run with: uvicorn stickerport_web.api:app"""
 
 import asyncio
+import re
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
 
 from arq import create_pool
 from arq.connections import ArqRedis
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
 
-from stickerport_web import __version__
+from stickerport_web import __version__, logs, store
 from stickerport_web.config import get_settings
+from stickerport_web.convert.rules import Quality
+from stickerport_web.jobs import job_dir
+from stickerport_web.sources import Clients, SourceError, fetch, lookup, telegram
+
+logs.setup()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
+    token = settings.telegram_bot_token.get_secret_value() if settings.telegram_bot_token else None
+    app.state.clients = Clients.make(token)
     try:
         app.state.redis = await create_pool(settings.redis_settings())
     except (OSError, RedisError):
         # Start anyway; /api/health reports the queue as down.
         app.state.redis = None
     yield
+    await app.state.clients.aclose()
     if app.state.redis is not None:
         await app.state.redis.aclose()
 
@@ -68,3 +82,163 @@ async def worker_health(request: Request) -> dict[str, str]:
     except (OSError, RedisError, TimeoutError):
         return {"worker": "down", "reason": "no answer"}
     return dict(result)
+
+
+# --- packs ---------------------------------------------------------------------------------
+
+ID = re.compile(r"^[A-Za-z0-9_-]{8,32}$")
+FILE_NAME = re.compile(r"^[^/\\\x00]{1,80}\.(wastickers|zip)$")
+IMAGE_TYPES = {b"RIFF": "image/webp", b"\x89PNG": "image/png", b"\xff\xd8\xff": "image/jpeg",
+               b"GIF8": "image/gif"}  # fmt: skip
+
+
+def redis_or_503(request: Request) -> ArqRedis:
+    redis = queue(request)
+    if redis is None:
+        raise HTTPException(503, "The server is starting up. Try again in a moment.")
+    return redis
+
+
+def client_ip(request: Request) -> str:
+    """The visitor's address as Cloudflare saw it (NPM and Caddy pass the header on)."""
+    return (
+        request.headers.get("cf-connecting-ip")
+        or request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+
+
+def check_id(value: str) -> str:
+    if not ID.match(value):
+        raise HTTPException(404, "Not found.")
+    return value
+
+
+class LookupIn(BaseModel):
+    link: str = Field(max_length=500)
+
+
+@app.post("/api/sources")
+async def open_pack(body: LookupIn, request: Request) -> dict[str, Any]:
+    """Opens the pack in a pasted Telegram or Signal link."""
+    redis = redis_or_503(request)
+    clients: Clients = request.app.state.clients
+    cache_key = None
+    if name := telegram.parse_link(body.link):
+        cache_key = f"tgset:{name.lower()}"  # Telegram packs are cached by name for a day
+    record = await store.get_json(redis, cache_key) if cache_key else None
+    if record is None:
+        try:
+            record = await lookup(clients, body.link)
+        except SourceError as e:
+            raise HTTPException(400, str(e)) from e
+        if cache_key and record["kind"] == "telegram":
+            await store.put_json(redis, cache_key, record)
+    source_id = store.new_id()
+    await store.put_json(redis, f"source:{source_id}", record)
+    return {
+        "id": source_id,
+        "kind": record["kind"],
+        "title": record["title"],
+        "author": record["author"],
+        "stickers": [
+            {"emoji": s["emoji"], "animated": s["animated"], "preview": s["thumb"] is not None}
+            for s in record["stickers"]
+        ],
+    }
+
+
+@app.get("/api/sources/{source_id}/preview/{index}")
+async def preview(source_id: str, index: int, request: Request) -> Response:
+    """A still (or moving) picture of one sticker, fetched once and kept for a day."""
+    redis = redis_or_503(request)
+    check_id(source_id)
+    record = await store.get_json(redis, f"source:{source_id}")
+    if record is None or not 0 <= index < len(record["stickers"]):
+        raise HTTPException(404, "Not found.")
+    thumb = record["stickers"][index]["thumb"]
+    if thumb is None:
+        raise HTTPException(404, "No preview.")
+    cache = get_settings().data_dir / "previews" / source_id / str(index)
+    if cache.exists():
+        data = await asyncio.to_thread(cache.read_bytes)
+    else:
+        try:
+            data = await fetch(request.app.state.clients, record, thumb)
+        except SourceError as e:
+            raise HTTPException(502, str(e)) from e
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        await asyncio.to_thread(cache.write_bytes, data)
+    media = next((t for magic, t in IMAGE_TYPES.items() if data.startswith(magic)), None)
+    if media is None:
+        raise HTTPException(415, "No preview.")
+    return Response(data, media_type=media, headers={"Cache-Control": "private, max-age=86400"})
+
+
+class JobIn(BaseModel):
+    source: str = Field(max_length=32)
+    indices: list[int] = Field(min_length=1, max_length=120)
+    quality: Quality = Quality.BEST
+    title: str = Field("", max_length=128)
+    author: str = Field("", max_length=128)
+
+
+@app.post("/api/jobs")
+async def start_job(body: JobIn, request: Request) -> dict[str, str]:
+    redis = redis_or_503(request)
+    settings = get_settings()
+    check_id(body.source)
+    record = await store.get_json(redis, f"source:{body.source}")
+    if record is None:
+        raise HTTPException(404, "This pack has expired. Paste the link again.")
+    indices = sorted(set(body.indices))
+    if indices[0] < 0 or indices[-1] >= len(record["stickers"]):
+        raise HTTPException(400, "Pick stickers from the pack.")
+    if len(indices) < 3:
+        raise HTTPException(400, "Pick at least 3 stickers: WhatsApp needs 3 in a pack.")
+    job_id = store.new_id()
+    ip = client_ip(request)
+    refused = await store.start_visitor_job(
+        redis, ip, job_id, settings.max_active_jobs, settings.max_daily_jobs
+    )
+    if refused:
+        raise HTTPException(429, refused)
+    await store.create_job(
+        redis,
+        job_id,
+        {
+            "status": "queued", "source": body.source, "indices": indices,
+            "quality": body.quality.value, "title": body.title, "author": body.author,
+            "total": len(indices), "done": 0, "failed": 0, "who": store.ip_key(ip),
+            "created": time.time(),
+        },
+    )  # fmt: skip
+    await redis.enqueue_job("convert_pack", job_id, _job_id=job_id)
+    return {"id": job_id}
+
+
+@app.get("/api/jobs/{job_id}")
+async def job_status(job_id: str, request: Request) -> dict[str, Any]:
+    redis = redis_or_503(request)
+    job = await store.get_job(redis, check_id(job_id))
+    if job is None:
+        raise HTTPException(404, "This conversion has expired.")
+    keys = ("status", "total", "done", "failed", "error", "files", "animated")
+    return {k: job.get(k) for k in keys}
+
+
+@app.get("/api/jobs/{job_id}/files/{name}")
+async def download(job_id: str, name: str, request: Request) -> FileResponse:
+    redis = redis_or_503(request)
+    job = await store.get_job(redis, check_id(job_id))
+    if job is None or job.get("status") != "done" or not FILE_NAME.match(name):
+        raise HTTPException(404, "Not found.")
+    if name not in {f["name"] for f in job.get("files") or []}:
+        raise HTTPException(404, "Not found.")
+    path: Path = job_dir(get_settings().data_dir, job_id) / name
+    if not await asyncio.to_thread(path.is_file):
+        raise HTTPException(404, "This file has been deleted. Convert the pack again.")
+    if not job.get("downloaded"):
+        await store.update_job(redis, job_id, downloaded=time.time())
+    media = "application/zip"
+    return FileResponse(path, media_type=media, filename=name)

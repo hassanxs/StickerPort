@@ -1,42 +1,86 @@
-import { useEffect, useState } from "react";
-
-type Status = "checking" | "ok" | "down";
-
-async function check(url: string, key: string): Promise<Status> {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return "down";
-    const body = (await res.json()) as Record<string, string>;
-    return body[key] === "ok" ? "ok" : "down";
-  } catch {
-    return "down";
-  }
-}
+import { useState } from "react";
+import { ApiError, openPack, type Source } from "./api";
+import PackView from "./PackView";
 
 export default function App() {
-  const [api, setApi] = useState<Status>("checking");
-  const [worker, setWorker] = useState<Status>("checking");
+  const [link, setLink] = useState("");
+  const [source, setSource] = useState<Source | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    check("/api/health", "redis").then(setApi);
-    check("/api/health/worker", "worker").then(setWorker);
-  }, []);
+  async function open(e: React.FormEvent) {
+    e.preventDefault();
+    if (!link.trim()) return;
+    setLoading(true);
+    setError(null);
+    try {
+      setSource(await openPack(link.trim()));
+    } catch (err) {
+      setSource(null);
+      setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <main>
-      <h1>StickerPort Web</h1>
-      <p className="lead">
-        Bring Telegram and Signal sticker packs to WhatsApp, and make your own stickers. Coming
-        soon.
-      </p>
-      <p className="note">
-        A website can't add a pack to WhatsApp directly. You'll download a .wastickers file or a
-        ZIP, or send the pack to Telegram.
-      </p>
-      <ul className="status" aria-label="Server status">
-        <li data-state={api}>Server: {api}</li>
-        <li data-state={worker}>Converter: {worker}</li>
-      </ul>
+      <header>
+        <h1>StickerPort</h1>
+        <p className="lead">Bring Telegram and Signal sticker packs to WhatsApp.</p>
+      </header>
+
+      <form className="open" onSubmit={open}>
+        <label htmlFor="link">Pack link</label>
+        <div className="row">
+          <input
+            id="link"
+            type="text"
+            inputMode="url"
+            autoComplete="off"
+            placeholder="https://t.me/addstickers/… or https://signal.art/addstickers/…"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+          />
+          <button type="submit" disabled={loading || !link.trim()}>
+            {loading ? "Opening…" : "Open"}
+          </button>
+        </div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+      </form>
+
+      {source ? (
+        <PackView key={source.id} source={source} />
+      ) : (
+        <section className="how">
+          <h2>How it works</h2>
+          <ol>
+            <li>Paste a Telegram or Signal sticker pack link.</li>
+            <li>Pick the stickers you want and convert them.</li>
+            <li>
+              Download a <strong>.wastickers</strong> file and open it in StickerPort on Android
+              (or a sticker app on iPhone) to add the pack to WhatsApp.
+            </li>
+          </ol>
+          <p className="note">
+            A website can't add stickers to WhatsApp by itself: WhatsApp only takes packs from an
+            app on your phone. That's why you get a file to open.
+          </p>
+        </section>
+      )}
+
+      <footer>
+        <p>
+          Files you convert are deleted from our server within 24 hours.{" "}
+          <a href="https://hassanxs.github.io/StickerPort/">
+            Get StickerPort for Android
+          </a>
+        </p>
+      </footer>
     </main>
   );
 }

@@ -20,13 +20,14 @@ Cloudflare (proxied, SSL Full strict)
 2. **Code (Claude, when asked):** copy the repo's `web/` to `~/stickerport/web` on the VPS:
    `tar -C <repo> -czf - web --exclude=node_modules --exclude=.venv --exclude=dist | ssh deploy@217.77.7.236 'mkdir -p ~/stickerport && tar -C ~/stickerport -xzf -'`
 3. **Secrets (Hassan):** on the VPS, `cp ~/stickerport/web/deploy/.env.example ~/stickerport/web/deploy/.env`,
-   `chmod 600` it and fill in `SP_TELEGRAM_BOT_TOKEN`. (Not needed for the hello page; the stack
-   starts with it empty.)
+   `chmod 600` it and fill in `SP_TELEGRAM_BOT_TOKEN`. Without it the site starts and Signal packs
+   work, but Telegram links say Telegram import isn't set up.
 4. **Start (Claude):** `cd ~/stickerport/web/deploy && docker compose up -d --build`
 5. **Proxy host (Hassan, NPM UI):** Proxy Hosts -> Add -> `stickerport.x.org.pk`, forward
    `http` / `stickerport-web` / `80`, Block Common Exploits on, Websockets on. SSL tab: request a new
    Let's Encrypt certificate, Force SSL, HTTP/2.
-6. **Check:** `https://stickerport.x.org.pk` shows the hello page with Server: ok, Converter: ok.
+6. **Check:** `https://stickerport.x.org.pk/api/health` and `/api/health/worker` both say ok, then open
+   a Signal and a Telegram pack link on the site and convert them.
 
 ## Update
 

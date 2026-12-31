@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     # Telegram bot token. Only ever read from the environment; never logged.
     telegram_bot_token: SecretStr | None = None
     public_url: str = "https://stickerport.x.org.pk"
+    # Per visitor (by address): conversions at once, and conversions a day.
+    max_active_jobs: int = 2
+    max_daily_jobs: int = 40
 
     def redis_settings(self) -> RedisSettings:
         return RedisSettings.from_dsn(self.redis_url)

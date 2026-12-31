@@ -140,7 +140,8 @@ Each phase ends deployed and working on the VPS.
 
 ### Phase 1: setup
 
-Status: code done (layout, Compose, hello page, CI); not yet deployed. How to deploy:
+Status: code done (layout, Compose, hello page, CI); VPS checked 2026-12-31 (Ubuntu 24.04, Docker 29,
+Compose v5, `npm_default` there, `~/stickerport` not created yet); not yet deployed. How to deploy:
 `web/deploy/DEPLOY.md`. VPS facts (from the other sessions' notes): Contabo, `deploy@217.77.7.236`
 over SSH with a key, user in the docker group, **no sudo**, stacks live in `~/<name>`.
 
@@ -160,6 +161,42 @@ conversions must clean up their temp files.
   `web-v*`, never `v*`: `v*` tags start the Android release workflow.
 
 ### Phase 2: converter (first public release)
+
+Status: code done and tested locally (63 server tests, 3 site tests, tried in a browser at phone and
+desktop size against the real api and worker with a demo pack); not yet deployed. Telegram and
+Signal were not tried for real yet: the bot token goes only on the VPS, and Signal's CDN is blocked
+from Pakistan without a proxy. Try both on the VPS before calling the phase done.
+
+How it was built (port of the app's `engine/`, `data/network/`, `data/signal/`, `data/wastickers/`):
+- `convert/rules.py` WhatsApp rules, quality settings, the animated ladder and its size prediction,
+  the validator (reads ANMF frame delays), the 3..30 pack split.
+- `convert/decode.py` detection by first bytes; TGS with rlottie-python; WebM and video with ffmpeg
+  (libvpx decoders keep the see-through background; timeout, local file only); GIF and animated
+  WebP with Pillow, re-timed onto the fps clock.
+- `convert/encode.py` still: lossless, else the best lossy quality under the limit; animated:
+  Pillow's WebP writer (libwebp's WebPAnimEncoder, as in the app) with the same ladder search and
+  the app's "nudge the last frame" trick, since libwebp merges identical frames into a still.
+  Tray icon: 96x96 PNG under 50 KB.
+- `sources/` Telegram Bot API (getStickerSet, getFile; never setWebhook or getUpdates; httpx
+  request logging is off because its URLs hold the token) and Signal (download, HKDF + AES-CBC +
+  HMAC, manifest protobuf).
+- `jobs.py` the worker job: download (4 at a time), convert one by one, split, write a
+  `.wastickers` per pack and one ZIP. A pack is animated if any chosen sticker moves; still pictures
+  in it are held over two frames (as in the app). Hourly cleanup: files go an hour after download,
+  everything after 24 h.
+- api: `POST /api/sources` (open a link; Telegram packs cached by name for a day), `GET
+  /api/sources/{id}/preview/{n}`, `POST /api/jobs`, `GET /api/jobs/{id}`, `GET
+  /api/jobs/{id}/files/{name}`. Limits per visitor (hashed address): 2 jobs at once, 40 a day, up to
+  120 stickers a job. No access log.
+- `web/server/scripts/dev_demo.py` runs the api and worker locally on an in-memory Redis with a
+  demo pack, for trying the site without Redis, Telegram or Signal.
+
+To check or do later:
+- rlottie-python is LGPL-2.1 (used unmodified, on our server): list it on the licences page with
+  Pillow, ffmpeg and libwebp (phase 6).
+- `CF-Connecting-IP` can be faked by anyone who reaches the VPS without Cloudflare; phase 6 should
+  only trust it from Cloudflare (or NPM's real-IP settings).
+- Pure noise photos can't always fit Small (40 KB); the app behaves the same.
 - Paste a Telegram or Signal link, see the stickers, pick them, convert with progress, download
   .wastickers or ZIP. Quality setting. Packs over 30 split.
 - Tests: conversion of still, TGS, WebM and GIF samples, every output checked against the WhatsApp
