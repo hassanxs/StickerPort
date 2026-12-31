@@ -23,9 +23,10 @@ object BubblePainter {
     private const val LINE_GAP = 1.1f
     private const val TAIL_POSITION = 0.28f
     private const val TAIL_WIDTH = 0.55f
+    private const val URDU_SCALE = 1.5f
 
     fun draw(canvas: Canvas, bubble: Decoration.Bubble) {
-        val text = textPaint(bubble.size)
+        val text = textPaint(bubble.size, bubble.text)
         val maxTextWidth = bubble.size * (1 - 2 * PAD_RATIO)
         val lines = StickerRenderer.TextLayout.wrap(bubble.text.ifBlank { " " }, text, maxTextWidth)
         val lineHeight = text.fontMetrics.let { it.descent - it.ascent } * LINE_GAP
@@ -95,11 +96,13 @@ object BubblePainter {
         close()
     }
 
-    private fun textPaint(size: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    /** Urdu words get the Naskh font, a little larger: Nastaliq's tall shapes would spill out of the bubble. */
+    private fun textPaint(size: Float, words: String) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val urdu = StickerFont.hasUrduLetters(words)
         color = Color.BLACK
-        typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+        typeface = if (urdu) StickerFont.NASKH.typeface else Typeface.create("sans-serif-black", Typeface.NORMAL)
         textAlign = Paint.Align.CENTER
-        textSize = (size * TEXT_RATIO).coerceAtLeast(MIN_TEXT_PX)
+        textSize = (size * TEXT_RATIO * (if (urdu) URDU_SCALE else 1f)).coerceAtLeast(MIN_TEXT_PX)
     }
 
     private fun fill() = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }

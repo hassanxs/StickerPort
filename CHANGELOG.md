@@ -8,8 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Urdu keys in the sticker editor: tap اردو under the words to type Urdu letters, numbers and زیر زبر پیش without an Urdu keyboard on the phone.
-- Roman Urdu to Urdu: type "yaar kamal ho gaya" and tap the chip that offers یار کمال ہو گیا.
+- Urdu keys in the sticker editor and the speech bubble box: tap اردو to type Urdu letters, numbers and زیر زبر پیش without an Urdu keyboard on the phone. Urdu words in bubbles use the Naskh font.
+- Roman Urdu to Urdu, for sticker words and bubbles: type "yaar kamal ho gaya" and tap the chip that offers یار کمال ہو گیا.
 - Crash reports, only if you agree: after a crash, the next start asks whether to send a short report (app and Android versions, phone model and the error). See report shows exactly what goes.
 
 ## [1.6.0] - 2026-12-31
