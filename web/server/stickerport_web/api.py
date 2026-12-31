@@ -16,10 +16,10 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
 
-from stickerport_web import __version__, logs, store, uploads
+from stickerport_web import __version__, cutout, logs, store, uploads
 from stickerport_web.config import get_settings
 from stickerport_web.convert.rules import Quality
-from stickerport_web.jobs import job_dir
+from stickerport_web.jobs import cutout_dir, job_dir
 from stickerport_web.sources import Clients, SourceError, fetch, lookup, telegram
 
 logs.setup()
@@ -318,3 +318,44 @@ async def download(job_id: str, name: str, request: Request) -> FileResponse:
         await store.update_job(redis, job_id, downloaded=time.time())
     media = "application/zip"
     return FileResponse(path, media_type=media, filename=name)
+
+
+# --- background removal --------------------------------------------------------------------
+
+CUTOUT_WAIT_S = 90
+
+
+@app.post("/api/cutout")
+async def remove_background(request: Request, file: UploadFile = File(...)) -> Response:  # noqa: B008
+    """The picture's subject cut out by the worker: a PNG the same size, the subject opaque."""
+    redis = redis_or_503(request)
+    settings = get_settings()
+    if not await asyncio.to_thread(cutout.available, settings.cutout_model):
+        raise HTTPException(503, "Background removal isn't set up yet. Use the brush instead.")
+    refused = await store.count_visitor_upload(
+        redis, client_ip(request), settings.max_daily_cutouts, "cutouts"
+    )
+    if refused:
+        raise HTTPException(429, refused)
+    data = await file.read(uploads.MAX_PICTURE_BYTES + 1)
+    if not data or len(data) > uploads.MAX_PICTURE_BYTES:
+        raise HTTPException(400, "This picture is too big.")
+    folder = cutout_dir(settings.data_dir)
+    token = store.new_id()
+    await asyncio.to_thread(folder.mkdir, parents=True, exist_ok=True)
+    await asyncio.to_thread((folder / f"{token}.in").write_bytes, data)
+    out = folder / f"{token}.out"
+    try:
+        job = await redis.enqueue_job("cutout_job", token)
+        if job is None:
+            raise HTTPException(503, "Background removal is busy. Try again.")
+        result = await job.result(timeout=CUTOUT_WAIT_S)
+    except TimeoutError as e:
+        raise HTTPException(504, "Background removal took too long. Use the brush instead.") from e
+    if result.get("error"):
+        raise HTTPException(422, result["error"])
+    try:
+        png = await asyncio.to_thread(out.read_bytes)
+    finally:
+        await asyncio.to_thread(out.unlink, True)
+    return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})

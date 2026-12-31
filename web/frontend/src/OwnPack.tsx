@@ -3,6 +3,7 @@ import { ApiError, startOwnJob, uploadFile, type Quality, type Uploaded } from "
 import { JobProgress, MAX_PACK, MIN_PACK, PackOptions, useJob } from "./Convert";
 import Mascot from "./Mascot";
 import type { Made } from "./sticker/make";
+import Editor from "./Editor";
 import TextStudio from "./TextStudio";
 import TrimDialog, { DEFAULT_CLIP_MS, formatTime, type Clip } from "./TrimDialog";
 
@@ -37,6 +38,7 @@ export default function OwnPack() {
   const [dragOver, setDragOver] = useState(false);
   const [full, setFull] = useState(false);
   const [writing, setWriting] = useState(false);
+  const [editing, setEditing] = useState<Item | null>(null);
   const dragFrom = useRef<number | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const job = useJob();
@@ -119,13 +121,29 @@ export default function OwnPack() {
     pump();
   }
 
+  /** The edited sticker takes the picture's place in the pack. */
+  function replaceWith(key: number, made: Made) {
+    const it: Item = {
+      key: nextKey++,
+      file: made.file,
+      url: URL.createObjectURL(made.preview),
+      video: false,
+      state: "waiting",
+      progress: 0,
+      words: false,
+    };
+    setItems((list) => list.map((x) => (x.key === key ? it : x)));
+    queue.current.push(it);
+    pump();
+  }
+
   // Pictures pasted anywhere on the page are added too.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const files = [...(e.clipboardData?.files ?? [])];
       if (files.length) add(files);
     };
-    if (writing) return; // typing in the text studio
+    if (writing || editing) return; // typing in the text studio or editor
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
   });
@@ -264,6 +282,11 @@ export default function OwnPack() {
                       aria-label={`Remove ${it.file.name}`} onClick={() => remove(it.key)}>
                       ×
                     </button>
+                    {it.state === "ready" && it.upload?.kind === "still" && !it.words && (
+                      <button type="button" className="tile-trim" disabled={busy} onClick={() => setEditing(it)}>
+                        Edit
+                      </button>
+                    )}
                     {it.clip && it.state === "ready" && (
                       <button type="button" className="tile-trim" disabled={busy}
                         onClick={() => setTrimming(it)}>
@@ -320,6 +343,11 @@ export default function OwnPack() {
       )}
 
       <JobProgress job={job} title={title || "My stickers"} />
+
+      {editing && (
+        <Editor file={editing.file} onClose={() => setEditing(null)}
+          onDone={(made) => replaceWith(editing.key, made)} />
+      )}
 
       {writing && (
         <TextStudio room={MAX_PACK - items.length} onAdd={addMade} onClose={() => setWriting(false)} />

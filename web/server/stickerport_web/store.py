@@ -87,9 +87,11 @@ async def finish_visitor_job(redis: Redis, who: str, job_id: str) -> None:
     await redis.zrem(f"{PREFIX}active:{who}", job_id)
 
 
-async def count_visitor_upload(redis: Redis, ip: str, max_daily: int) -> str | None:
-    """Counts one upload against the visitor; returns why it is refused, or None."""
-    key = f"{PREFIX}uploads:{ip_key(ip)}:{time.strftime('%Y%m%d', time.gmtime())}"
+async def count_visitor_upload(
+    redis: Redis, ip: str, max_daily: int, what: str = "uploads"
+) -> str | None:
+    """Counts one upload (or cut-out) against the visitor; returns why it is refused, or None."""
+    key = f"{PREFIX}{what}:{ip_key(ip)}:{time.strftime('%Y%m%d', time.gmtime())}"
     count = await redis.incr(key)
     await redis.expire(key, DAY)
     if count > max_daily:

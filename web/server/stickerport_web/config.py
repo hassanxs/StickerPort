@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     max_daily_jobs: int = 40
     # Files a visitor may upload a day for "Make your own".
     max_daily_uploads: int = 300
+    # Background removal: the U²-Net model file (not in the image; see DEPLOY.md), and a daily cap.
+    cutout_model: Path = Path("/models/u2net.onnx")
+    max_daily_cutouts: int = 60
 
     def redis_settings(self) -> RedisSettings:
         return RedisSettings.from_dsn(self.redis_url)

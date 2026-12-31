@@ -1586,6 +1586,125 @@ dialog.studio[open] {
   }
 }
 
+/* ---- Editor (Editor.tsx) ---- */
+
+.editor .studio-body {
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+}
+
+.editor-wait {
+  height: 18rem;
+  border-radius: 16px;
+}
+
+.stage-canvas {
+  touch-action: none;
+  cursor: grab;
+}
+
+.stage-canvas.brush,
+.stage-canvas.draw {
+  cursor: crosshair;
+}
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+  gap: 4px;
+}
+
+.emoji-cell {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-container);
+  font-size: 1.5rem;
+  line-height: 1;
+  transition: transform 160ms var(--ease-back);
+}
+
+.emoji-cell:hover {
+  transform: scale(1.12);
+}
+
+.studio-panel input[type="range"] {
+  width: 100%;
+  accent-color: var(--primary);
+}
+
+@media (max-width: 40rem) {
+  .editor .studio-body {
+    grid-template-columns: 1fr;
+  }
+
+  .editor .studio-preview {
+    max-width: 20rem;
+  }
+}
+
+/* ---- Urdu keys (UrduTools.tsx) ---- */
+
+.urdu-chip {
+  font-family: "sp-nastaliq", serif;
+  font-size: 1rem;
+}
+
+.roman-chip {
+  font-family: "sp-lateef", serif;
+  font-size: 1.05rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: var(--primary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.urdu-keys {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  margin-top: 6px;
+  border-radius: 14px;
+  background: var(--surface-container);
+}
+
+.key-row {
+  display: flex;
+  gap: 4px;
+}
+
+.key {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: "sp-lateef", "Noto Naskh Arabic", serif;
+  font-size: 1.75rem;
+  line-height: 1;
+  box-shadow: 0 1px 0 var(--outline-variant);
+  transition: transform 120ms var(--ease);
+}
+
+.key:active {
+  transform: scale(0.92);
+  background: var(--primary-container);
+}
+
+.key.wide {
+  flex: 1.5;
+  font-size: 1rem;
+}
+
+.key.space {
+  flex: 4.5;
+  font-size: 1rem;
+}
+
 /* ---- Living background (Backdrop.tsx) ---- */
 
 .backdrop {

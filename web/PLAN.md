@@ -230,6 +230,18 @@ renders, and emoji in frames come from the visitor's system font (Windows shows 
   motions, frames, occasions, many names, saved styles, colour picker.
 
 ### Phase 4: full editor
+
+Built 2027-01-01 (`Editor.tsx`, `sticker/edit.ts`, `sticker/urdu.ts`, `UrduTools.tsx`): an Edit
+button on photo tiles opens the app's editor: crop box with corner handles, rotate, flip; erase and
+bring back with a brush (erased parts show faintly, 12 undo steps, start over); top and bottom text
+with fonts and colours; outline and frames; pen lines, the app's 36 emojis and speech, thought and
+shout bubbles, moved by dragging and sized and turned by a corner handle or two fingers. Urdu keys
+(the app's layout) and the Roman Urdu chip in the text studio and the editor; emoji-from-words is
+ported for Telegram sending. Word lists come from the app by `scripts/port_data.py`. Background
+removal runs U²-Net (Apache-2.0) in the worker (`cutout.py`, `POST /api/cutout`); it says it isn't
+set up until the model file is put on the VPS (DEPLOY.md step 4), which waits for Hassan's OK to
+download it. Not done: editing GIFs and videos frame by frame (the app can; here the editor takes
+still pictures), emoji suggestions from the picture (the app uses ML Kit on the phone).
 - Crop, rotate, flip, background removal and brush, draw, emojis, bubbles, top and bottom text,
   Urdu keys, Roman Urdu, emoji suggestions from words.
 

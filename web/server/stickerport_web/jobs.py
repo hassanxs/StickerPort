@@ -9,7 +9,8 @@ from typing import Any
 
 from PIL import Image
 
-from stickerport_web import store
+from stickerport_web import cutout, store
+from stickerport_web.config import get_settings
 from stickerport_web.convert.decode import is_animated
 from stickerport_web.convert.encode import encode_tray
 from stickerport_web.convert.engine import convert
@@ -140,6 +141,28 @@ async def _run(redis, clients: Clients, record: dict, job: dict, work: Path, job
     )
 
 
+def cutout_dir(data_dir: Path) -> Path:
+    return data_dir / "cutouts"
+
+
+async def cutout_job(ctx: dict[str, Any], token: str) -> dict[str, str]:
+    """Cuts the subject out of data/cutouts/<token>.in into <token>.out (a PNG with alpha)."""
+    folder = cutout_dir(ctx["data_dir"])
+    source = folder / f"{token}.in"
+    try:
+        data = await asyncio.to_thread(source.read_bytes)
+        png = await asyncio.to_thread(cutout.cut, data, get_settings().cutout_model)
+        await asyncio.to_thread((folder / f"{token}.out").write_bytes, png)
+        return {"ok": "yes"}
+    except cutout.CutoutError as e:
+        return {"error": str(e)}
+    except Exception:
+        log.exception("cut-out failed")
+        return {"error": "Background removal didn't work. Use the brush instead."}
+    finally:
+        source.unlink(missing_ok=True)
+
+
 def _tray(webp: Path) -> bytes:
     with Image.open(webp) as img:
         img.seek(0)
@@ -151,13 +174,16 @@ async def cleanup(ctx: dict[str, Any]) -> None:
     redis = ctx["redis"]
     data_dir: Path = ctx["data_dir"]
     now = time.time()
-    for folder in ("jobs", "previews", "uploads"):
+    for folder in ("jobs", "previews", "uploads", "cutouts"):
         root = data_dir / folder
         if not root.is_dir():
             continue
         for d in root.iterdir():
             age = now - d.stat().st_mtime
-            expired = age > (UPLOAD_KEEP_S if folder == "uploads" else KEEP_MAX_S)
+            keep = {"uploads": UPLOAD_KEEP_S, "cutouts": KEEP_AFTER_DOWNLOAD_S}.get(
+                folder, KEEP_MAX_S
+            )
+            expired = age > keep
             if folder == "jobs" and not expired:
                 job = await store.get_job(redis, d.name)
                 downloaded = (job or {}).get("downloaded")
@@ -165,4 +191,7 @@ async def cleanup(ctx: dict[str, Any]) -> None:
                     downloaded and now - downloaded > KEEP_AFTER_DOWNLOAD_S
                 )
             if expired:
-                shutil.rmtree(d, ignore_errors=True)
+                if d.is_dir():
+                    shutil.rmtree(d, ignore_errors=True)
+                else:
+                    d.unlink(missing_ok=True)

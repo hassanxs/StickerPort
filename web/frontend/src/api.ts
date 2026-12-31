@@ -130,3 +130,20 @@ export const startOwnJob = (job: {
   title: string;
   author: string;
 }) => post<{ id: string }>("/api/own-jobs", job);
+
+/** The subject of a picture cut out on the server: a PNG whose alpha keeps the subject. */
+export async function cutout(picture: Blob): Promise<Blob> {
+  const form = new FormData();
+  form.append("file", picture, "picture.png");
+  let res: Response;
+  try {
+    res = await fetch("/api/cutout", { method: "POST", body: form });
+  } catch {
+    throw new ApiError("Can't reach the server. Check your connection and try again.", true);
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(typeof body?.detail === "string" ? body.detail : "Background removal didn't work.");
+  }
+  return res.blob();
+}

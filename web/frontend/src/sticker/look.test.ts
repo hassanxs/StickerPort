@@ -73,3 +73,18 @@ test("motion curves match the app's", () => {
   expect(beat(0.2)).toBe(0);
   expect(beat(0.6)).toBe(0);
 });
+
+import { emojisForWords, looksRomanUrdu, romanToUrdu, spell } from "./urdu";
+
+test("Roman Urdu becomes Urdu script, like the app", () => {
+  expect(looksRomanUrdu("yaar kamal ho gaya")).toBe(true);
+  expect(looksRomanUrdu("the main thing")).toBe(false); // English words alone don't count
+  expect(romanToUrdu("tum kaise ho?")).toMatch(/^تم .+ ہو؟$/);
+  expect(spell("yeh")).toBe("یہ");
+});
+
+test("emojis come from typed emojis first, then from words", () => {
+  expect(emojisForWords("love you 😎")).toEqual(["😎", "❤️"]);
+  expect(emojisForWords("Eid Mubarak")).toEqual(["🌙", "🎉"]);
+  expect(emojisForWords("xyz")).toEqual([]);
+});

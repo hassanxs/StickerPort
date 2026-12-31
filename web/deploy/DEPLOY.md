@@ -24,11 +24,16 @@ Cloudflare (proxied, SSL Full strict)
    `SP_TELEGRAM_BOT_TOKEN`, then `docker compose up -d` in that folder so api and worker pick it up.
    Without it the site starts and Signal packs work, but Telegram links say Telegram import isn't
    set up.
-4. **Start (Claude):** `cd ~/stickerport/web/deploy && docker compose up -d --build`
-5. **Proxy host (Hassan, NPM UI):** Proxy Hosts -> Add -> `stickerport.x.org.pk`, forward
+4. **Background removal model (Claude, once Hassan approves the download):** create
+   `~/stickerport/models` as `deploy` *before* the first `docker compose up` (Compose would make it
+   as root otherwise), then put U²-Net there as `u2net.onnx` (176 MB, Apache-2.0, from the rembg
+   project's GitHub release `v0.0.0`). Without it the site works and the editor says background
+   removal isn't set up; the brush still works.
+5. **Start (Claude):** `cd ~/stickerport/web/deploy && docker compose up -d --build`
+6. **Proxy host (Hassan, NPM UI):** Proxy Hosts -> Add -> `stickerport.x.org.pk`, forward
    `http` / `stickerport-web` / `80`, Block Common Exploits on, Websockets on. SSL tab: request a new
    Let's Encrypt certificate, Force SSL, HTTP/2.
-6. **Check:** `https://stickerport.x.org.pk/api/health` and `/api/health/worker` both say ok, then open
+7. **Check:** `https://stickerport.x.org.pk/api/health` and `/api/health/worker` both say ok, then open
    a Signal and a Telegram pack link on the site and convert them.
 
 ## Update

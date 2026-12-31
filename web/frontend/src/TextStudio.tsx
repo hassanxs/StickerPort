@@ -16,10 +16,12 @@ import {
   occasionLook,
   parseNames,
   withName,
+  type FontKey,
   type StickerLook,
 } from "./sticker/look";
 import { framesOf, makeStickers, stillOf, type Made } from "./sticker/make";
 import type { Canvas } from "./sticker/render";
+import UrduTools from "./UrduTools";
 import { addStyle, applyStyle, loadStyles, MAX_STYLES, removeStyle, styleOf } from "./sticker/styles";
 
 type Tab = "font" | "colour" | "outline" | "frame" | "motion" | "styles" | "occasions";
@@ -133,6 +135,7 @@ export default function TextStudio(props: { onAdd: (made: Made[]) => void; onClo
               onChange={(e) => setWords(e.target.value)}
             />
           </label>
+          <UrduTools value={look.caption} onChange={setWords} field={words} />
           <label className="field">
             Names under the words <span className="meta">(optional, one sticker each)</span>
             <input
@@ -154,20 +157,7 @@ export default function TextStudio(props: { onAdd: (made: Made[]) => void; onClo
           </div>
 
           <div className="studio-panel" role="tabpanel">
-            {tab === "font" && (
-              <div className="font-chips">
-                {FONTS.map((f) => (
-                  <button key={f.key} type="button" className="font-chip" aria-pressed={look.font === f.key}
-                    style={{ fontFamily: `"${f.family}"`, fontWeight: f.weight }}
-                    onClick={() => {
-                      if (f.isUrdu) void loadFont(f.key);
-                      set({ font: f.key });
-                    }}>
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            )}
+            {tab === "font" && <FontChips value={look.font} onPick={(font) => set({ font })} />}
 
             {tab === "colour" && (
               <ColorRow value={look.textColor} onPick={(c) => set({ textColor: c })} label="Words" />
@@ -280,7 +270,28 @@ export default function TextStudio(props: { onAdd: (made: Made[]) => void; onClo
   );
 }
 
-function ColorRow(props: { value: string; onPick: (c: string) => void; label: string }) {
+/** The 24 fonts, each chip written in its own font. */
+export function FontChips(props: { value: FontKey; onPick: (font: FontKey) => void }) {
+  useEffect(() => {
+    FONTS.forEach((f) => void loadFont(f.key)); // each chip is written in its own font
+  }, []);
+  return (
+    <div className="font-chips">
+      {FONTS.map((f) => (
+        <button key={f.key} type="button" className="font-chip" aria-pressed={props.value === f.key}
+          style={{ fontFamily: `"${f.family}"`, fontWeight: f.weight }}
+          onClick={() => {
+            void loadFont(f.key);
+            props.onPick(f.key);
+          }}>
+          {f.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function ColorRow(props: { value: string; onPick: (c: string) => void; label: string }) {
   // what is being typed in the code box, for as long as the colour hasn't changed elsewhere
   const [draft, setDraft] = useState<{ base: string; text: string } | null>(null);
   const hex = draft && draft.base === props.value ? draft.text : props.value;

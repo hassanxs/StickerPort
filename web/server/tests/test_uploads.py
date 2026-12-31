@@ -184,3 +184,13 @@ async def test_browser_frames_become_a_moving_sticker(setup: dict[str, Any]) -> 
     with zipfile.ZipFile(io.BytesIO(pack.content)) as z:
         delays = frame_delays(z.read("sticker_01.webp"))
         assert len(delays) >= 12 and 1100 <= sum(delays) <= 1300  # the 1.2 s loop kept
+
+
+async def test_cutout_says_when_not_set_up(
+    setup: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SP_CUTOUT_MODEL", str(setup["tmp"] / "missing.onnx"))
+    get_settings.cache_clear()
+    png = samples.still_png(setup["tmp"] / "a.png").read_bytes()  # noqa: ASYNC240
+    res = await setup["client"].post("/api/cutout", files={"file": ("a.png", png, "image/png")})
+    assert res.status_code == 503 and "set up" in res.json()["detail"]
