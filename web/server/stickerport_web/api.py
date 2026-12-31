@@ -11,7 +11,7 @@ from typing import Any
 
 from arq import create_pool
 from arq.connections import ArqRedis
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
@@ -229,8 +229,14 @@ async def queue_job(
 
 
 @app.post("/api/uploads")
-async def upload(request: Request, file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
-    """One of the visitor's own pictures, GIFs or videos, kept for a few hours."""
+async def upload(
+    request: Request,
+    file: UploadFile = File(...),  # noqa: B008
+    frames: int | None = Query(None, ge=2, le=48),
+    frame_ms: int = Query(50, ge=20, le=1000),
+) -> dict[str, Any]:
+    """One of the visitor's own pictures, GIFs or videos, kept for a few hours. With frames, a
+    moving sticker drawn in the browser: a PNG of that many 512 px frames stacked."""
     redis = redis_or_503(request)
     refused = await store.count_visitor_upload(
         redis, client_ip(request), get_settings().max_daily_uploads
@@ -240,13 +246,13 @@ async def upload(request: Request, file: UploadFile = File(...)) -> dict[str, An
     upload_id = store.new_id()
     folder = uploads.upload_dir(get_settings().data_dir, upload_id)
     try:
-        saved = await uploads.save(file, folder)
+        saved = await uploads.save(file, folder, (frames, frame_ms) if frames else None)
     except uploads.UploadError as e:
         await asyncio.to_thread(shutil.rmtree, folder, True)
         raise HTTPException(400, str(e)) from e
-    info = {"kind": saved.kind, "duration_ms": saved.duration_ms}
+    info = {"kind": saved.kind, "duration_ms": saved.duration_ms, "strip": saved.strip}
     await store.put_json(redis, f"upload:{upload_id}", info, ttl=uploads.KEEP_S)
-    return {"id": upload_id, **info}
+    return {"id": upload_id, "kind": saved.kind, "duration_ms": saved.duration_ms}
 
 
 class OwnItem(BaseModel):
@@ -278,6 +284,7 @@ async def start_own_job(body: OwnJobIn, request: Request) -> dict[str, str]:
             "ref": item.upload, "thumb": None, "emoji": "😀",
             "animated": None if info["kind"] == "still" else True,
             "clip": [item.start_ms, item.length_ms or 3000] if video else None,
+            "strip": info.get("strip"),
         })  # fmt: skip
     record = {"kind": "own", "name": "", "title": body.title, "author": body.author,
               "stickers": stickers}  # fmt: skip

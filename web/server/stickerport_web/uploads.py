@@ -14,6 +14,7 @@ from fastapi import UploadFile
 from PIL import Image
 
 from stickerport_web.convert.decode import FFMPEG_TIMEOUT_S, HEAD_BYTES, Source, detect
+from stickerport_web.convert.rules import STICKER_SIZE
 
 KEEP_S = 3 * 3600
 CHUNK = 1024 * 1024
@@ -32,13 +33,14 @@ class Saved:
     path: Path
     kind: str  # "still" | "animated" | "video"
     duration_ms: int | None
+    strip: tuple[int, int] | None = None  # frames drawn in the browser: (count, ms each)
 
 
 def upload_dir(data_dir: Path, upload_id: str) -> Path:
     return data_dir / "uploads" / upload_id
 
 
-async def save(upload: UploadFile, folder: Path) -> Saved:
+async def save(upload: UploadFile, folder: Path, strip: tuple[int, int] | None = None) -> Saved:
     """Streams [upload] to folder/file, refusing it as soon as it is too big or not a sticker."""
     await asyncio.to_thread(folder.mkdir, parents=True, exist_ok=True)
     path = folder / "file"
@@ -58,7 +60,22 @@ async def save(upload: UploadFile, folder: Path) -> Saved:
                     f"This file is over {limit // (1024 * 1024)} MB. Pick a smaller one."
                 )
             f.write(chunk)
+    if strip:
+        return await asyncio.to_thread(_check_strip, path, strip)
     return await asyncio.to_thread(_check, path, source)
+
+
+def _check_strip(path: Path, strip: tuple[int, int]) -> Saved:
+    """A moving sticker drawn in the browser: a PNG of `count` 512 px frames stacked."""
+    count, ms = strip
+    try:
+        with Image.open(path) as img:
+            ok = img.format == "PNG" and img.size == (STICKER_SIZE, STICKER_SIZE * count)
+    except (OSError, Image.DecompressionBombError) as e:
+        raise UploadError("These frames can't be read.") from e
+    if not ok:
+        raise UploadError("These frames can't be read.")
+    return Saved(path, "animated", count * ms, (count, ms))
 
 
 def _check(path: Path, source: Source) -> Saved:

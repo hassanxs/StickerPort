@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, startOwnJob, uploadFile, type Quality, type Uploaded } from "./api";
 import { JobProgress, MAX_PACK, MIN_PACK, PackOptions, useJob } from "./Convert";
 import Mascot from "./Mascot";
+import type { Made } from "./sticker/make";
+import TextStudio from "./TextStudio";
 import TrimDialog, { DEFAULT_CLIP_MS, formatTime, type Clip } from "./TrimDialog";
 
 const UPLOADS_AT_ONCE = 3;
@@ -17,6 +19,10 @@ type Item = {
   upload?: Uploaded;
   error?: string;
   clip?: Clip;
+  /** A moving text sticker drawn here: its frames stacked in one PNG. */
+  strip?: { count: number; ms: number };
+  /** Words drawn here rather than a file picked. */
+  words?: boolean;
 };
 
 let nextKey = 1;
@@ -30,6 +36,7 @@ export default function OwnPack() {
   const [trimming, setTrimming] = useState<Item | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [full, setFull] = useState(false);
+  const [writing, setWriting] = useState(false);
   const dragFrom = useRef<number | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const job = useJob();
@@ -47,7 +54,7 @@ export default function OwnPack() {
       const it = queue.current.shift()!;
       active.current += 1;
       update(it.key, { state: "uploading" });
-      uploadFile(it.file, (p) => update(it.key, { progress: p }))
+      uploadFile(it.file, (p) => update(it.key, { progress: p }), it.strip)
         .then((up) => {
           const clip =
             up.kind === "video"
@@ -95,12 +102,30 @@ export default function OwnPack() {
     pump();
   }
 
+  function addMade(made: Made[]) {
+    const added = made.slice(0, Math.max(MAX_PACK - items.length, 0)).map<Item>((m) => ({
+      key: nextKey++,
+      file: m.file,
+      url: URL.createObjectURL(m.preview),
+      video: false,
+      state: "waiting",
+      progress: 0,
+      strip: m.strip,
+      words: true,
+    }));
+    if (!added.length) return;
+    setItems((list) => [...list, ...added]);
+    queue.current.push(...added);
+    pump();
+  }
+
   // Pictures pasted anywhere on the page are added too.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const files = [...(e.clipboardData?.files ?? [])];
       if (files.length) add(files);
     };
+    if (writing) return; // typing in the text studio
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
   });
@@ -177,9 +202,14 @@ export default function OwnPack() {
               Photos, GIFs and videos. Drop them here, paste them, or choose them. Up to {MAX_PACK}{" "}
               in a pack; videos are cut to 10 seconds or less.
             </p>
-            <button type="button" className="button" onClick={() => picker.current?.click()}>
-              Choose files
-            </button>
+            <div className="drop-actions">
+              <button type="button" className="button" onClick={() => picker.current?.click()}>
+                Choose files
+              </button>
+              <button type="button" className="button outlined" onClick={() => setWriting(true)}>
+                Write a text sticker
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -218,8 +248,13 @@ export default function OwnPack() {
                         <span style={{ width: `${Math.round(it.progress * 100)}%` }} />
                       </span>
                     ) : null}
-                    {it.upload?.kind === "animated" && <span className="badge">GIF</span>}
+                    {it.upload?.kind === "animated" && (
+                      <span className="badge" title={it.strip ? "Moving words" : "Moving picture"}>
+                        {it.strip ? "▶ Aa" : "GIF"}
+                      </span>
+                    )}
                     {it.clip && <span className="badge">{formatTime(it.clip.length)}</span>}
+                    {it.words && !it.strip && <span className="badge">Aa</span>}
                     {it.state === "error" && (
                       <span className="tile-error" title={it.error}>
                         !
@@ -239,12 +274,20 @@ export default function OwnPack() {
                 </li>
               ))}
               {items.length < MAX_PACK && (
-                <li>
-                  <button type="button" className="own-add" disabled={busy}
-                    aria-label="Add more files" onClick={() => picker.current?.click()}>
-                    +
-                  </button>
-                </li>
+                <>
+                  <li>
+                    <button type="button" className="own-add" disabled={busy}
+                      aria-label="Add more files" onClick={() => picker.current?.click()}>
+                      +
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" className="own-add own-words" disabled={busy}
+                      aria-label="Write a text sticker" onClick={() => setWriting(true)}>
+                      Aa
+                    </button>
+                  </li>
+                </>
               )}
             </ul>
             {items.some((it) => it.state === "error") && (
@@ -277,6 +320,10 @@ export default function OwnPack() {
       )}
 
       <JobProgress job={job} title={title || "My stickers"} />
+
+      {writing && (
+        <TextStudio room={MAX_PACK - items.length} onAdd={addMade} onClose={() => setWriting(false)} />
+      )}
 
       {trimming?.clip && (
         <TrimDialog

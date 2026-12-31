@@ -6,7 +6,13 @@ from pathlib import Path
 
 from PIL import Image
 
-from stickerport_web.convert.decode import DecodeError, Source, decode_frames, decode_still
+from stickerport_web.convert.decode import (
+    DecodeError,
+    Source,
+    decode_frames,
+    decode_still,
+    decode_strip,
+)
 from stickerport_web.convert.decode import detect_file as detect_source
 from stickerport_web.convert.encode import encode_best_fit, encode_still
 from stickerport_web.convert.frames import Frame
@@ -28,19 +34,29 @@ class Result:
 
 
 def convert(
-    path: Path, animated_pack: bool, config: Config, clip_ms: tuple[int, int] | None = None
+    path: Path,
+    animated_pack: bool,
+    config: Config,
+    clip_ms: tuple[int, int] | None = None,
+    strip: tuple[int, int] | None = None,
 ) -> Result:
     """The pack decides still or animated, not the file: a GIF can hold a single frame, and a
     still picture in an animated pack is held over two frames."""
     try:
         if not animated_pack:
-            image = decode_still(path)
+            if strip:  # a still pack takes the first frame of browser-drawn ones
+                image = decode_strip(path, strip[0], strip[1])[0].image
+            else:
+                image = decode_still(path)
             webp = encode_still(image, config)
             if webp is None:
                 limit = config.max_static_bytes // 1024
                 return Result(None, False, f"The picture can't be made smaller than {limit} KB.")
             return Result(webp, False, validate(webp, False, config), image)
-        frames = decode_frames(path, config.target_fps, clip_ms)
+        if strip:  # frames drawn in the browser: (count, ms each)
+            frames = decode_strip(path, strip[0], strip[1], config.target_fps)
+        else:
+            frames = decode_frames(path, config.target_fps, clip_ms)
         if not frames:
             return Result(None, True, "No frames could be read.")
         if len(frames) == 1:

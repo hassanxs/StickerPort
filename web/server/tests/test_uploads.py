@@ -144,3 +144,43 @@ async def test_old_uploads_are_deleted(setup: dict[str, Any]) -> None:
     os.utime(folder, (old, old))
     await jobs.cleanup(ctx)
     assert not folder.exists()
+
+
+def strip_png(path: Path, count: int) -> Path:
+    """count 512 px frames stacked, a dot moving across: what the browser sends for moving words."""
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGBA", (512, 512 * count), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i in range(count):
+        x = 40 + i * 18
+        d.ellipse((x, 512 * i + 200, x + 120, 512 * i + 320), fill=(255, 200, 0, 255))
+    img.save(path)
+    return path
+
+
+async def test_browser_frames_become_a_moving_sticker(setup: dict[str, Any]) -> None:
+    client, tmp = setup["client"], setup["tmp"]
+    files = {"file": ("words.png", strip_png(tmp / "s.png", 24).read_bytes(), "image/png")}  # noqa: ASYNC240
+    res = await client.post("/api/uploads?frames=24&frame_ms=50", files=files)
+    assert res.status_code == 200, res.text
+    assert res.json()["kind"] == "animated" and res.json()["duration_ms"] == 1200
+    moving = res.json()["id"]
+    # a strip that isn't 512 x 512*frames is refused
+    bad = {"file": ("x.png", samples.still_png(tmp / "b.png").read_bytes(), "image/png")}  # noqa: ASYNC240
+    assert (await client.post("/api/uploads?frames=24", files=bad)).status_code == 400
+
+    still = (await send(client, samples.still_png(tmp / "a.png"))).json()["id"]
+    items = [{"upload": moving}, {"upload": still}, {"upload": moving}]
+    job_id = (await client.post("/api/own-jobs", json={"items": items, "title": "Words"})).json()[
+        "id"
+    ]
+    await jobs.convert_pack(
+        {"redis": setup["redis"], "clients": None, "data_dir": setup["data"]}, job_id
+    )
+    status = (await client.get(f"/api/jobs/{job_id}")).json()
+    assert status["status"] == "done" and status["done"] == 3 and status["animated"], status
+    pack = await client.get(f"/api/jobs/{job_id}/files/Words.wastickers")
+    with zipfile.ZipFile(io.BytesIO(pack.content)) as z:
+        delays = frame_delays(z.read("sticker_01.webp"))
+        assert len(delays) >= 12 and 1100 <= sum(delays) <= 1300  # the 1.2 s loop kept

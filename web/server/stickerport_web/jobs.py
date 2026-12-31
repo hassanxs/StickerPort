@@ -100,7 +100,9 @@ async def _run(redis, clients: Clients, record: dict, job: dict, work: Path, job
     for i, path in pairs:
         clip = record["stickers"][i].get("clip")
         clip_ms = (int(clip[0]), int(clip[1])) if clip else None
-        result = await asyncio.to_thread(convert, path, animated, config, clip_ms)
+        frames = record["stickers"][i].get("strip")
+        strip = (int(frames[0]), int(frames[1])) if frames else None
+        result = await asyncio.to_thread(convert, path, animated, config, clip_ms, strip)
         if result.ok and result.webp:
             out = outputs / f"{i:03d}.webp"
             out.write_bytes(result.webp)

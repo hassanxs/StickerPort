@@ -213,9 +213,19 @@ Built in three parts. Part 1 (uploads) built 2027-01-01, not deployed yet: a "Ma
 few at a time (`POST /api/uploads`, checked by contents, 20 MB per picture, 50 MB per video, 300
 uploads a visitor a day, kept 3 hours), reordered by dragging, videos trimmed with the app's
 two-handle dialog (`TrimDialog.tsx`, 0.5 to 10 s, default the first 3 s), then made into a pack by
-the same worker (`POST /api/own-jobs`, 3 to 30 stickers, video clip passed to ffmpeg). Part 2: text
-stickers (layout, fonts, colours, outline, frames, motions) drawn in the browser. Part 3:
-occasions, many names, saved styles, colour picker.
+the same worker (`POST /api/own-jobs`, 3 to 30 stickers, video clip passed to ffmpeg).
+
+Parts 2 and 3 (text stickers) built 2027-01-01: `src/sticker/` ports StickerLook, StickerRenderer
+(TextLayout, ink-sized Urdu, die-cut outline, captions), FramePainter, StickerAnimator (15 motions,
+24 frames at 50 ms), Occasions, StickerNames and SavedStyles with the same constants and names. The
+24 fonts are the app's own files (`public/fonts/sticker`) plus Fontsource copies of the Android
+families (Roboto Black, Noto Serif, Roboto Condensed, Noto Sans Mono, Coming Soon, Dancing Script);
+variable fonts keep their real weights. The studio (`TextStudio.tsx`) has words with the Urdu font
+switch, names (one sticker each, up to 30), fonts, colours with any-colour picker and code, outline,
+frames, motions, saved styles (12, in localStorage) and the 15 occasion stickers. Still words upload
+as a 512 px PNG; moving words as one PNG with the 24 frames stacked (`POST /api/uploads?frames=24`),
+which the worker cuts up and encodes like any animation. To check: picture tests against the app's
+renders, and emoji in frames come from the visitor's system font (Windows shows the flag as "PK").
 - Upload photos, GIFs, videos; trim videos; convert. Text stickers with fonts, colours, outline,
   motions, frames, occasions, many names, saved styles, colour picker.
 

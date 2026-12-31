@@ -12,6 +12,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/coming-soon": "^6.0.0",
+    "@fontsource/dancing-script": "^6.0.2",
+    "@fontsource/noto-sans-mono": "^6.0.2",
+    "@fontsource/noto-serif": "^6.0.2",
+    "@fontsource/roboto": "^6.0.1",
+    "@fontsource/roboto-condensed": "^6.0.1",
     "lottie-web": "^5.13.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

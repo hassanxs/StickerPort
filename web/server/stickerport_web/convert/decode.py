@@ -102,6 +102,24 @@ def decode_frames(path: Path, fps: int, clip_ms: tuple[int, int] | None = None) 
             return [Frame(decode_still(path), 500)]
 
 
+def decode_strip(path: Path, count: int, frame_ms: int, fps: int | None = None) -> list[Frame]:
+    """Frames drawn in the browser (moving text stickers), sent as one PNG with the frames stacked
+    top to bottom, each frame_ms long."""
+    try:
+        with Image.open(path) as img:
+            if img.format != "PNG" or img.size != (STICKER_SIZE, STICKER_SIZE * count):
+                raise DecodeError("These frames can't be read.")
+            img.load()
+            strip = img.convert("RGBA")
+    except (OSError, Image.DecompressionBombError) as e:
+        raise DecodeError("These frames can't be read.") from e
+    size = STICKER_SIZE
+    frames = [
+        Frame(strip.crop((0, i * size, size, (i + 1) * size)), frame_ms) for i in range(count)
+    ]
+    return resample(frames, fps) if fps else frames
+
+
 def decode_tgs(path: Path, fps: int) -> list[Frame]:
     """Samples the Lottie animation at fps in real time. Longer than 10 s is cut, not sped up;
     durations add up exactly to the rendered length."""
@@ -221,4 +239,12 @@ def decode_ffmpeg(
     return frames
 
 
-__all__ = ["DecodeError", "Source", "decode_frames", "decode_still", "detect", "is_animated"]
+__all__ = [
+    "DecodeError",
+    "Source",
+    "decode_frames",
+    "decode_still",
+    "decode_strip",
+    "detect",
+    "is_animated",
+]

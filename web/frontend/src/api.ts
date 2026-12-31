@@ -93,10 +93,14 @@ export interface Uploaded {
 }
 
 /** Sends one file, reporting progress from 0 to 1. Uses XHR: fetch can't report upload progress. */
-export function uploadFile(file: File, onProgress: (fraction: number) => void): Promise<Uploaded> {
+export function uploadFile(
+  file: File,
+  onProgress: (fraction: number) => void,
+  strip?: { count: number; ms: number },
+): Promise<Uploaded> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/uploads");
+    xhr.open("POST", strip ? `/api/uploads?frames=${strip.count}&frame_ms=${strip.ms}` : "/api/uploads");
     xhr.responseType = "json";
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onProgress(e.loaded / e.total);
