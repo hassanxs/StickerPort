@@ -238,9 +238,10 @@ with fonts and colours; outline and frames; pen lines, the app's 36 emojis and s
 shout bubbles, moved by dragging and sized and turned by a corner handle or two fingers. Urdu keys
 (the app's layout) and the Roman Urdu chip in the text studio and the editor; emoji-from-words is
 ported for Telegram sending. Word lists come from the app by `scripts/port_data.py`. Background
-removal runs U²-Net (Apache-2.0) in the worker (`cutout.py`, `POST /api/cutout`); it says it isn't
-set up until the model file is put on the VPS (DEPLOY.md step 4), which waits for Hassan's OK to
-download it. Not done: editing GIFs and videos frame by frame (the app can; here the editor takes
+removal runs U²-Net (Apache-2.0) in the worker (`cutout.py`, `POST /api/cutout`); the model
+(`~/stickerport/models/u2net.onnx`, 176 MB, sha256 8d10d2f3…b491, from rembg's release v0.0.0) was
+put on the VPS 2027-01-01 with Hassan's OK. Live: about 4 s a picture, worker about 0.5 GB idle and
+under 1 GB while cutting (memory pool off). Not done: editing GIFs and videos frame by frame (the app can; here the editor takes
 still pictures), emoji suggestions from the picture (the app uses ML Kit on the phone).
 - Crop, rotate, flip, background removal and brush, draw, emojis, bubbles, top and bottom text,
   Urdu keys, Roman Urdu, emoji suggestions from words.
