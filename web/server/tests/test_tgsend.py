@@ -155,3 +155,34 @@ async def test_send_needs_a_valid_session(setup: dict[str, Any]) -> None:
     body = {"session": "1.2.3", "title": "x", "items": [{"upload": "aaaaaaaaaaaa"}]}
     assert (await setup["client"].post("/api/telegram/send", json=body)).status_code == 401
     assert uploads.KEEP_S > 0
+
+
+def link_code(user_id: int, secret: str) -> str:
+    mac = hmac.new(secret.encode(), f"tg-link:{user_id}".encode(), hashlib.sha256).hexdigest()[:20]
+    return f"SP-{user_id}-{mac}"
+
+
+def test_bot_link_codes_match_the_workers() -> None:
+    secret = "worker-secret"  # noqa: S105 - made up for the test
+    assert tgsend.verify_link_code(link_code(42, secret), secret) == 42
+    assert tgsend.verify_link_code(f"  {link_code(42, secret)}\n", secret) == 42
+    with pytest.raises(tgsend.SendError):
+        tgsend.verify_link_code(link_code(42, "other"), secret)
+    with pytest.raises(tgsend.SendError):
+        tgsend.verify_link_code("SP-42-xyz", secret)
+
+
+async def test_login_with_a_bot_code(
+    setup: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = setup["client"]
+    assert (await client.get("/api/telegram/code")).json() == {"available": False}
+    assert (await client.post("/api/telegram/code", json={"code": "SP-1-x"})).status_code == 503
+    monkeypatch.setenv("SP_LINK_SECRET", "worker-secret")
+    get_settings.cache_clear()
+    assert (await client.get("/api/telegram/code")).json() == {"available": True}
+    res = await client.post("/api/telegram/code", json={"code": link_code(42, "worker-secret")})
+    assert res.status_code == 200
+    assert tgsend.check_session(res.json()["session"], TOKEN) == 42
+    bad = await client.post("/api/telegram/code", json={"code": link_code(42, "nope")})
+    assert bad.status_code == 401

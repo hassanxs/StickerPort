@@ -23,7 +23,8 @@ Cloudflare (proxied, SSL Full strict)
 3. **Secrets (Hassan):** on the VPS, edit `~/stickerport/web/deploy/.env` and fill in
    `SP_TELEGRAM_BOT_TOKEN`, then `docker compose up -d` in that folder so api and worker pick it up.
    Without it the site starts and Signal packs work, but Telegram links say Telegram import isn't
-   set up.
+   set up. Also `SP_LINK_SECRET` = the Cloudflare worker's `SERVER_CERT_SECRET`, so visitors where
+   telegram.org is blocked can log in with the code the bot sends.
 4. **Background removal model (Claude, once Hassan approves the download):** create
    `~/stickerport/models` as `deploy` *before* the first `docker compose up` (Compose would make it
    as root otherwise), then put U²-Net there as `u2net.onnx` (176 MB, Apache-2.0, from the rembg

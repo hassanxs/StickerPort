@@ -179,3 +179,8 @@ export interface SendStatus {
 }
 
 export const telegramSendStatus = (id: string) => call<SendStatus>(`/api/telegram/send/${id}`);
+
+export const telegramCodeAvailable = () => call<{ available: boolean }>("/api/telegram/code");
+
+export const telegramCode = (code: string) =>
+  post<{ session: string; name: string }>("/api/telegram/code", { code });

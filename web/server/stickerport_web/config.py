@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
     # Telegram bot token. Only ever read from the environment; never logged.
     telegram_bot_token: SecretStr | None = None
+    # The Cloudflare worker's SERVER_CERT_SECRET, to accept the link codes its bot sends (the
+    # app's way to link a Telegram account; works where telegram.org is blocked). Never logged.
+    link_secret: SecretStr | None = None
     public_url: str = "https://stickerport.x.org.pk"
     # Per visitor (by address): conversions at once, and conversions a day.
     max_active_jobs: int = 2

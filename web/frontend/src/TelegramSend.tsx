@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { ApiError, telegramBot, telegramLogin, telegramSend, telegramSendStatus, uploadFile, type SendStatus } from "./api";
+import {
+  ApiError,
+  telegramBot,
+  telegramCode,
+  telegramCodeAvailable,
+  telegramLogin,
+  telegramSend,
+  telegramSendStatus,
+  uploadFile,
+  type SendStatus,
+} from "./api";
 import type { SavedPack } from "./packs/db";
 
 const KEY = "stickerport.telegram";
@@ -30,13 +40,29 @@ export default function TelegramSend(props: { pack: SavedPack; onSent: (link: st
   const [status, setStatus] = useState<SendStatus | null>(null);
   const [uploading, setUploading] = useState<number | null>(null);
   const widget = useRef<HTMLDivElement>(null);
+  const [codes, setCodes] = useState(false);
+  const [code, setCode] = useState("");
 
   useEffect(() => {
     if (login) return;
     telegramBot()
       .then((b) => setBot(b.username))
       .catch((e) => setError(e instanceof ApiError ? e.message : "Telegram isn't available right now."));
+    telegramCodeAvailable()
+      .then((a) => setCodes(a.available))
+      .catch(() => setCodes(false));
   }, [login]);
+
+  async function useCode() {
+    setError(null);
+    try {
+      const l = await telegramCode(code);
+      localStorage.setItem(KEY, JSON.stringify(l));
+      setLogin(l);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "That code didn't work.");
+    }
+  }
 
   // Telegram's own Login Widget, drawn by its script into the box.
   useEffect(() => {
@@ -115,6 +141,22 @@ export default function TelegramSend(props: { pack: SavedPack; onSent: (link: st
             as video stickers.
           </p>
           <div ref={widget} className="tg-widget" />
+          {codes && bot && (
+            <div className="tg-code">
+              <p className="note">
+                No button above, or Telegram blocked on this network? Open{" "}
+                <a href={`https://t.me/${bot}`} target="_blank" rel="noreferrer">@{bot}</a> in the
+                Telegram app, send it any message, and paste the code it replies with.
+              </p>
+              <div className="row">
+                <input value={code} placeholder="SP-…" maxLength={64} aria-label="Code from the bot"
+                  onChange={(e) => setCode(e.target.value)} />
+                <button type="button" className="button outlined" disabled={!code.trim()} onClick={useCode}>
+                  Use code
+                </button>
+              </div>
+            </div>
+          )}
         </>
       ) : (
         <>

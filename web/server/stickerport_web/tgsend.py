@@ -55,6 +55,21 @@ def verify_login(data: dict[str, str], token: str, now: float | None = None) -> 
     return int(fields["id"])
 
 
+LINK_CODE = re.compile(r"SP-(\d{1,15})-([0-9a-f]{20})")
+
+
+def verify_link_code(code: str, secret: str) -> int:
+    """The Telegram user id in a code the bot sent (the app's way to link an account, made by the
+    Cloudflare worker with its SERVER_CERT_SECRET). Works where telegram.org is blocked."""
+    m = LINK_CODE.fullmatch(code.strip())
+    if not m:
+        raise SendError("That isn't a code from the bot. Copy the whole SP-… code.")
+    expected = hmac.new(secret.encode(), f"tg-link:{m[1]}".encode(), hashlib.sha256)
+    if not hmac.compare_digest(expected.hexdigest()[:20], m[2]):
+        raise SendError("That code isn't right. Copy it again from the bot.")
+    return int(m[1])
+
+
 def make_session(user_id: int, token: str, now: float | None = None) -> str:
     expires = int((now or time.time()) + SESSION_S)
     mac = hmac.new(_key(token, "web-session"), f"{user_id}.{expires}".encode(), hashlib.sha256)

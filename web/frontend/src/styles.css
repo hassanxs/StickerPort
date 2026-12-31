@@ -1868,6 +1868,17 @@ dialog.studio[open] {
   min-height: 44px;
 }
 
+.tg-code {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.tg-code .row {
+  display: flex;
+  gap: 8px;
+}
+
 /* ---- Legal pages (Legal.tsx) ---- */
 
 .legal {

@@ -256,8 +256,11 @@ tray made in the browser), and open a .wastickers file (drop or choose). Send to
 (`TelegramSend.tsx`, `tgsend.py`): Telegram Login Widget checked with the bot token, a signed
 30-day session in the browser, the worker uploads each sticker (still ones as static WebP, moving
 ones as VP9 WebM video stickers up to 3 s and 256 KB, which the app doesn't do) and makes
-`<name>_by_<bot>` with emojis from the source pack or the words. Needs BotFather
-`/setdomain stickerport.x.org.pk` (Hassan) before the Login Widget works.
+`<name>_by_<bot>` with emojis from the source pack or the words. BotFather `/setdomain` done
+(Hassan, 2027-01-01). telegram.org (the widget's script and frame) is blocked on some networks,
+Pakistan's included, so the site also takes the app's link code: any message to the bot gets an
+`SP-<id>-<mac>` code from the Cloudflare worker, and the server checks it with the same secret
+(`SP_LINK_SECRET` in the VPS .env = the worker's SERVER_CERT_SECRET; Hassan puts it there).
 - Telegram login, send a pack to Telegram, add to an existing Telegram pack.
 - My Packs tools. Open a .wastickers file.
 
