@@ -32,14 +32,22 @@ export interface JobStatus {
   animated: boolean | null;
 }
 
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  /** True when the server couldn't be reached at all (no connection), not when it said no. */
+  offline: boolean;
+
+  constructor(message: string, offline = false) {
+    super(message);
+    this.offline = offline;
+  }
+}
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, init);
   } catch {
-    throw new ApiError("Can't reach the server. Check your connection and try again.");
+    throw new ApiError("Can't reach the server. Check your connection and try again.", true);
   }
   const body = await res.json().catch(() => null);
   if (!res.ok) {

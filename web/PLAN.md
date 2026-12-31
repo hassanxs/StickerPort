@@ -14,7 +14,7 @@ This file is the plan. It lives in `web/` next to the code it describes. Update 
 | Address | `stickerport.x.org.pk` (DNS on Cloudflare, like `stickerport-proxy.x.org.pk`) |
 | Server language | Python 3.12 with FastAPI |
 | Website | TypeScript, Vite, React (decided in phase 1) |
-| Look | Same as the app: its colours and light/dark themes (`res/values/colors.xml`), Manrope, the Porty logo (`ic_logo.xml` as `public/logo.svg`), 16px outlined cards, 20px violet hero card, 52px buttons with 14px corners, sticker tiles with a violet ring and tick |
+| Look | Same as the app: its colours and light/dark themes (`res/values/colors.xml`), Manrope, the Porty logo (`ic_logo.xml` as `public/logo.svg`), 16px outlined cards, 20px violet hero card, 52px buttons with 14px corners, sticker tiles with a violet ring and tick. Motion as in the app: Porty's own Lottie files (`res/raw`, played with lottie-web, MIT) waving on the import card, the three onboarding scenes in How it works, running along the progress bar over drifting clouds, the "added" cheer when a pack is ready, unplugged when offline; shimmer skeletons; cards rise in, ticks pop. Still frames when the visitor asks for reduced motion |
 | Where the code lives | `web/` in this repository. The Android app stays where it is |
 | Accounts | None in v1. Saved packs, styles and settings live in the browser (IndexedDB) |
 | Files on the server | Deleted after 24 hours at the latest |

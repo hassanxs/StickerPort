@@ -9,6 +9,7 @@ import {
   type Quality,
   type Source,
 } from "./api";
+import Mascot from "./Mascot";
 
 const MIN_PACK = 3;
 const MAX_PACK = 30;
@@ -32,6 +33,7 @@ export default function PackView({ source }: { source: Source }) {
   const [jobId, setJobId] = useState<string | null>(null);
   const [status, setStatus] = useState<JobStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [cheer, setCheer] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -42,6 +44,7 @@ export default function PackView({ source }: { source: Source }) {
         const s = await jobStatus(jobId);
         if (stopped) return;
         setStatus(s);
+        if (s.status === "done") setCheer(true);
         if (s.status === "queued" || s.status === "running") {
           timer.current = window.setTimeout(poll, POLL_MS);
         }
@@ -90,7 +93,7 @@ export default function PackView({ source }: { source: Source }) {
 
   return (
     <section className="pack">
-      <div className="card">
+      <div className="card rise">
       <h2>{source.title || "Sticker pack"}</h2>
       <p className="meta">
         {source.kind === "telegram" ? "Telegram" : "Signal"} · {count} stickers
@@ -138,7 +141,7 @@ export default function PackView({ source }: { source: Source }) {
       </ul>
       </div>
 
-      <div className="card options">
+      <div className="card options rise" style={{ animationDelay: "60ms" }}>
         <label>
           Pack name
           <input value={title} maxLength={128} onChange={(e) => setTitle(e.target.value)} />
@@ -179,14 +182,16 @@ export default function PackView({ source }: { source: Source }) {
       )}
 
       {status && (status.status === "queued" || status.status === "running") && (
-        <div className="progress" aria-live="polite">
-          <progress max={status.total} value={processed} />
-          <span>
-            {status.status === "queued"
+        <Runner
+          fraction={status.total ? processed / status.total : 0}
+          label={
+            status.status === "queued"
               ? "Waiting for the converter…"
-              : `${processed} of ${status.total} done`}
-          </span>
-        </div>
+              : `${processed} of ${status.total} done`
+          }
+          percent={status.total ? Math.round((processed * 100) / status.total) : 0}
+          title={title || source.title || "Sticker pack"}
+        />
       )}
 
       {status?.status === "failed" && (
@@ -196,7 +201,7 @@ export default function PackView({ source }: { source: Source }) {
       )}
 
       {status?.status === "done" && jobId && status.files && (
-        <div className="card result">
+        <div className="card result rise" ref={(el) => el?.scrollIntoView({ behavior: "smooth", block: "nearest" })}>
           <h3>Ready</h3>
           {status.failed > 0 && (
             <p className="note">
@@ -220,6 +225,53 @@ export default function PackView({ source }: { source: Source }) {
           </p>
         </div>
       )}
+
+      {cheer && (
+        <div className="cheer">
+          <Mascot art="mascot_added" once onDone={() => setCheer(false)} className="cheer-art" />
+        </div>
+      )}
     </section>
+  );
+}
+
+/**
+ * The app's running-conversion card (fragment_home.xml cardActiveConversion): clouds drifting on
+ * Porty's sky, and Porty running along the progress bar to where the conversion is.
+ */
+function Runner(props: { fraction: number; label: string; percent: number; title: string }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const runner = 112;
+  const x = Math.min(Math.max(width * props.fraction - runner / 2, 0), Math.max(width - runner, 0));
+
+  return (
+    <div className="card running rise" aria-live="polite">
+      <div className="sky" ref={track}>
+        <Mascot art="clouds" fit="cover" className="clouds" />
+        <div className="runner" style={{ transform: `translateX(${x}px)` }}>
+          <Mascot art="mascot_run" className="runner-art" />
+        </div>
+        <progress max={100} value={props.percent} />
+      </div>
+      <div className="running-text">
+        <div>
+          <h3>Converting {props.title}</h3>
+          <p className="note">{props.label}</p>
+        </div>
+        <span className="percent">{props.percent}%</span>
+      </div>
+    </div>
   );
 }

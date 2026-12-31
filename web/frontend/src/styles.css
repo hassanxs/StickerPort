@@ -25,6 +25,15 @@
   --error-container: #fdecec;
   --on-error-container: #7f1d1d;
   --track: #cfc3ff;
+  --sky: #e2daff;
+  --stage-import: #e2daff;
+  --stage-private: #8f75f5;
+  --stage-ready: #5b3cc4;
+  --shimmer-base: #eae7f3;
+  --shimmer-highlight: #f5f3fa;
+  /* Material's emphasized easing, the curve the app's motion uses. */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-back: cubic-bezier(0.3, 0, 0.3, 1.45);
   /* The hero card stays violet in both themes, as on the app's home screen. */
   --hero: #5b3cc4;
   --on-hero: #ffffff;
@@ -49,6 +58,12 @@
     --error-container: #3a1919;
     --on-error-container: #fca5a5;
     --track: #3a2f7a;
+    --sky: #241c52;
+    --stage-import: #2e2366;
+    --stage-private: #3f2e8c;
+    --stage-ready: #4b34a8;
+    --shimmer-base: #1b1826;
+    --shimmer-highlight: #262236;
     --hero: #4b34a8;
     --hero-sub: #e2daff;
   }
@@ -154,7 +169,24 @@ h3 {
   padding: 14px 16px;
 }
 
+.hero-wrap {
+  position: relative;
+  margin-top: 44px; /* the app's mascot_headroom */
+}
+
+/* Porty leans over the top-right corner of the import card (114x129dp, 55dp above it). */
+.hero-mascot {
+  position: absolute;
+  top: -55px;
+  right: 8px;
+  width: 114px;
+  height: 129px;
+  z-index: 1;
+  pointer-events: none;
+}
+
 .hero {
+  position: relative;
   background: var(--hero);
   color: var(--on-hero);
   border-radius: 20px;
@@ -162,6 +194,7 @@ h3 {
 }
 
 .eyebrow {
+  padding-right: 96px;
   font-size: 0.75rem;
   font-weight: 600;
   margin: 0;
@@ -169,6 +202,7 @@ h3 {
 }
 
 .hero h1 {
+  padding-right: 96px;
   font-size: 1.4375rem;
   font-weight: 700;
   margin-top: 6px;
@@ -503,39 +537,6 @@ legend {
   outline-offset: 2px;
 }
 
-/* Progress: the app's violet bar on its lavender track. */
-.progress {
-  display: grid;
-  gap: 6px;
-  font-size: 0.8125rem;
-  color: var(--text-sec);
-}
-
-.progress progress {
-  appearance: none;
-  width: 100%;
-  height: 8px;
-  border: 0;
-  border-radius: 99px;
-  background: var(--track);
-  overflow: hidden;
-}
-
-.progress progress::-webkit-progress-bar {
-  background: var(--track);
-  border-radius: 99px;
-}
-
-.progress progress::-webkit-progress-value {
-  background: var(--primary);
-  border-radius: 99px;
-}
-
-.progress progress::-moz-progress-bar {
-  background: var(--primary);
-  border-radius: 99px;
-}
-
 /* Result */
 .result {
   display: grid;
@@ -592,5 +593,368 @@ footer p {
 
   .files li .button {
     width: 100%;
+  }
+}
+
+/* ---- Motion ---- */
+
+/* Cards rise into place, like the app's screen transitions. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 420ms var(--ease) both;
+}
+
+/* Pressed buttons and tiles give a little, like Material's ripple feedback. */
+.open button,
+.primary,
+.button,
+.chip,
+.sticker,
+.options .segment {
+  transition:
+    transform 160ms var(--ease),
+    background-color 200ms var(--ease),
+    border-color 200ms var(--ease),
+    opacity 200ms var(--ease),
+    box-shadow 200ms var(--ease);
+}
+
+.open button:not(:disabled):active,
+.primary:not(:disabled):active,
+.button:active,
+.chip:not(:disabled):active,
+.sticker:active,
+.options .segment:active {
+  transform: scale(0.96);
+}
+
+.open button:not(:disabled):hover,
+.primary:not(:disabled):hover,
+.button:hover {
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--primary) 70%, transparent);
+}
+
+.sticker:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+.sticker[aria-pressed="true"]:hover {
+  border-color: var(--primary);
+}
+
+/* The tick pops in with the app's "back" overshoot. */
+@keyframes pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.sticker[aria-pressed="true"] .tick {
+  animation: pop 260ms var(--ease-back) both;
+}
+
+.sticker img {
+  transition: transform 200ms var(--ease);
+}
+
+.sticker:hover img {
+  transform: scale(1.06);
+}
+
+/* Spinner on the Open button while the pack is looked up. */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 700ms linear infinite;
+}
+
+/* Shimmer skeleton (ShimmerDrawable: a highlight sweeping across the base colour). */
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+.shimmer {
+  background: linear-gradient(
+      100deg,
+      var(--shimmer-base) 30%,
+      var(--shimmer-highlight) 50%,
+      var(--shimmer-base) 70%
+    )
+    0 0 / 200% 100%;
+  animation: shimmer 1.3s linear infinite;
+  border-radius: 8px;
+}
+
+.skeleton {
+  display: grid;
+  gap: 10px;
+}
+
+.skeleton .line {
+  height: 14px;
+  width: 30%;
+}
+
+.skeleton .line.wide {
+  height: 20px;
+  width: 50%;
+}
+
+.skeleton .grid {
+  margin-top: 8px;
+}
+
+.skeleton .tile {
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+
+/* How it works: the app's three onboarding stages. */
+.how {
+  display: grid;
+  gap: 14px;
+}
+
+.how > h2 {
+  margin-top: 6px;
+}
+
+.stages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.stages li {
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: 20px;
+  padding: 10px 10px 16px;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+.stages h3 {
+  margin: 8px 6px 0;
+}
+
+.stages .note {
+  margin: 0 6px;
+}
+
+.stage {
+  position: relative;
+  border-radius: 16px;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+
+.stage-import {
+  background: var(--stage-import);
+}
+
+.stage-private {
+  background: var(--stage-private);
+}
+
+.stage-ready {
+  background: var(--stage-ready);
+}
+
+.stage-art {
+  position: absolute;
+  inset: 0;
+}
+
+/* Lottie's svg must take its box's size, not its own. */
+.stage-art svg,
+.hero-mascot svg,
+.runner-art svg,
+.clouds svg,
+.cheer-art svg,
+.offline-mascot svg {
+  display: block;
+}
+
+/* No connection: Porty with his unplugged cable. */
+.offline {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.offline-mascot {
+  width: 110px;
+  height: 95px;
+  flex: none;
+}
+
+/* The running conversion: Porty's sky, drifting clouds, Porty running along the bar. */
+.running {
+  padding: 0;
+  overflow: hidden;
+}
+
+.sky {
+  position: relative;
+  height: 124px;
+  background: var(--sky);
+  overflow: hidden;
+}
+
+.clouds {
+  position: absolute;
+  inset: 0;
+  opacity: 0.6;
+}
+
+.runner {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 112px;
+  height: 112px;
+  transition: transform 400ms var(--ease);
+}
+
+.runner-art {
+  width: 100%;
+  height: 100%;
+}
+
+.sky progress {
+  appearance: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 12px;
+  border: 0;
+  background: var(--track);
+}
+
+.sky progress::-webkit-progress-bar {
+  background: var(--track);
+}
+
+.sky progress::-webkit-progress-value {
+  background: var(--primary);
+  transition: width 400ms var(--ease);
+}
+
+.sky progress::-moz-progress-bar {
+  background: var(--primary);
+}
+
+.running-text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.running-text > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.running-text h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.running-text .note {
+  margin: 2px 0 0;
+}
+
+.percent {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+/* Done: Porty's "added" celebration plays once over the page; clicks go through. */
+.cheer {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.cheer-art {
+  width: 264px;
+  height: 264px;
+}
+
+@media (max-width: 40rem) {
+  .stages {
+    grid-template-columns: 1fr;
+  }
+
+  .stages li {
+    grid-template-columns: 112px 1fr;
+    grid-template-rows: auto 1fr;
+    column-gap: 12px;
+    align-items: start;
+  }
+
+  .stage {
+    grid-row: 1 / span 2;
+    aspect-ratio: 360 / 460;
+  }
+
+  .stages h3 {
+    margin: 4px 0 0;
+  }
+
+  .stages .note {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
   }
 }
