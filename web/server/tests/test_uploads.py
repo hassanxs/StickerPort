@@ -82,7 +82,7 @@ async def test_daily_upload_limit(setup: dict[str, Any], monkeypatch: pytest.Mon
     monkeypatch.setenv("SP_MAX_DAILY_UPLOADS", "2")
     get_settings.cache_clear()
     png = samples.still_png(setup["tmp"] / "a.png", size=(160, 120))
-    ip = {"CF-Connecting-IP": "203.0.113.20"}
+    ip = {"X-SP-Peer": "203.0.113.20"}
     assert (await send(setup["client"], png, **ip)).status_code == 200
     assert (await send(setup["client"], png, **ip)).status_code == 200
     assert (await send(setup["client"], png, **ip)).status_code == 429

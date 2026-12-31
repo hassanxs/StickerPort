@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ApiError, openPack, type Source } from "./api";
 import Backdrop from "./Backdrop";
 import Mascot, { type MascotArt } from "./Mascot";
+import Legal, { type LegalPage } from "./Legal";
 import MyPacks from "./MyPacks";
 import OwnPack from "./OwnPack";
 import PackView from "./PackView";
@@ -49,9 +50,19 @@ export default function App() {
     window.history.replaceState(null, "", hash || window.location.pathname);
   }
 
+  const legalFromHash = (): LegalPage | null => {
+    const h = window.location.hash.slice(1);
+    return h === "privacy" || h === "terms" || h === "licences" ? h : null;
+  };
+  const [legal, setLegal] = useState<LegalPage | null>(legalFromHash);
+
   // links such as "My packs" in a finished conversion switch the tab
   useEffect(() => {
-    const onHash = () => setModeState(modeFromHash());
+    const onHash = () => {
+      setLegal(legalFromHash());
+      if (!legalFromHash()) setModeState(modeFromHash());
+      window.scrollTo({ top: 0 });
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -84,6 +95,10 @@ export default function App() {
       </header>
 
       <main>
+        {legal ? (
+          <Legal page={legal} />
+        ) : (
+          <>
         <div className="modes rise" role="tablist" aria-label="What to do">
           <button type="button" role="tab" aria-selected={mode === "link"}
             onClick={() => setMode("link")}>
@@ -202,8 +217,16 @@ export default function App() {
           </>
         )}
 
+          </>
+        )}
+
         <footer>
           <p>Files you convert are deleted from our server within 24 hours.</p>
+          <nav className="legal-links" aria-label="About this site">
+            <a href="#privacy">Privacy</a>
+            <a href="#terms">Terms</a>
+            <a href="#licences">Licences</a>
+          </nav>
           <a className="button outlined" href="https://hassanxs.github.io/StickerPort/">
             Get StickerPort for Android
           </a>

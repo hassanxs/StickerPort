@@ -97,3 +97,11 @@ async def count_visitor_upload(
     if count > max_daily:
         return "You've uploaded a lot today. Try again tomorrow."
     return None
+
+
+async def within_hourly(redis: Redis, ip: str, what: str, limit: int) -> bool:
+    """Counts one request of a kind for the visitor this hour; False once over the limit."""
+    key = f"{PREFIX}{what}:{ip_key(ip)}:{time.strftime('%Y%m%d%H', time.gmtime())}"
+    count = await redis.incr(key)
+    await redis.expire(key, 3600)
+    return count <= limit

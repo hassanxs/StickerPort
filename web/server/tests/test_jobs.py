@@ -137,11 +137,11 @@ async def test_visitor_limit(setup: dict[str, Any]) -> None:
     client: httpx.AsyncClient = setup["client"]
     source = (await client.post("/api/sources", json={"link": "Samples"})).json()
     body = {"source": source["id"], "indices": [0, 1, 2]}
-    headers = {"CF-Connecting-IP": "203.0.113.9"}
+    headers = {"X-SP-Peer": "203.0.113.9"}
     assert (await client.post("/api/jobs", json=body, headers=headers)).status_code == 200
     assert (await client.post("/api/jobs", json=body, headers=headers)).status_code == 200
     assert (await client.post("/api/jobs", json=body, headers=headers)).status_code == 429
-    other = {"CF-Connecting-IP": "203.0.113.10"}
+    other = {"X-SP-Peer": "203.0.113.10"}
     assert (await client.post("/api/jobs", json=body, headers=other)).status_code == 200
 
 
@@ -149,3 +149,40 @@ async def test_downloads_only_listed_files(setup: dict[str, Any]) -> None:
     client: httpx.AsyncClient = setup["client"]
     assert (await client.get("/api/jobs/aaaaaaaaaaaa/files/x.zip")).status_code == 404
     assert (await client.get("/api/jobs/..%2F..%2Fetc/files/passwd")).status_code == 404
+
+
+def test_visitor_address_trusts_cloudflare_only_from_cloudflare() -> None:
+    from starlette.requests import Request
+
+    def req(headers: dict[str, str]) -> Request:
+        raw = [(k.lower().encode(), v.encode()) for k, v in headers.items()]
+        return Request({"type": "http", "headers": raw, "client": ("172.18.0.5", 1234)})
+
+    # through Cloudflare: the visitor is in CF-Connecting-IP
+    assert (
+        api.client_ip(req({"X-SP-Peer": "162.158.10.1", "CF-Connecting-IP": "198.51.100.7"}))
+        == "198.51.100.7"
+    )
+    # straight to the VPS: a made-up CF-Connecting-IP is ignored
+    assert (
+        api.client_ip(req({"X-SP-Peer": "198.51.100.9", "CF-Connecting-IP": "1.2.3.4"}))
+        == "198.51.100.9"
+    )
+    # no proxy headers at all (local runs): the connection's own address
+    assert api.client_ip(req({})) == "172.18.0.5"
+
+
+async def test_lookups_are_limited_per_visitor(
+    setup: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SP_MAX_HOURLY_LOOKUPS", "2")
+    get_settings.cache_clear()
+    client: httpx.AsyncClient = setup["client"]
+    me = {"X-SP-Peer": "203.0.113.30"}
+    for _ in range(2):
+        assert (
+            await client.post("/api/sources", json={"link": "Samples"}, headers=me)
+        ).status_code == 200
+    assert (
+        await client.post("/api/sources", json={"link": "Samples"}, headers=me)
+    ).status_code == 429

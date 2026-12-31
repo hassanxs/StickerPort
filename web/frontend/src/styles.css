@@ -1868,6 +1868,53 @@ dialog.studio[open] {
   min-height: 44px;
 }
 
+/* ---- Legal pages (Legal.tsx) ---- */
+
+.legal {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  line-height: 1.6;
+}
+
+.legal h1 {
+  font-size: 1.5rem;
+  margin-top: 6px;
+}
+
+.legal h2 {
+  font-size: 1.0625rem;
+  margin-top: 8px;
+}
+
+.legal p,
+.legal ul {
+  margin: 0;
+  max-width: 42rem;
+}
+
+.legal ul {
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 6px;
+}
+
+.legal a:not(.chip),
+.legal-links a,
+footer .note a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.licence-list {
+  font-size: 0.9375rem;
+}
+
+.legal-links {
+  display: flex;
+  gap: 16px;
+}
+
 /* ---- Living background (Backdrop.tsx) ---- */
 
 .backdrop {

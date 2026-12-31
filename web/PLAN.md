@@ -261,6 +261,16 @@ ones as VP9 WebM video stickers up to 3 s and 256 KB, which the app doesn't do) 
 - My Packs tools. Open a .wastickers file.
 
 ### Phase 6: hardening and launch
+
+Built 2027-01-01. The visitor's address now comes from NPM's X-Real-IP (Caddy passes it as
+X-SP-Peer; visitors can't set it), and CF-Connecting-IP counts only when that peer is a Cloudflare
+address; before this, every visitor shared NPM's address for the limits. Limits: 2 jobs at a time
+and 40 a day, 300 uploads and 60 background removals a day, 60 pack links an hour. Caddy sends a
+Content-Security-Policy (own scripts, plus telegram.org's login) and HSTS. The site has its own
+privacy, terms and licences pages (`Legal.tsx`, licence texts in `public/licences/`). Errors can go
+to a Telegram chat with `SP_ALERT_CHAT_ID` in the VPS .env (Hassan). Left for Hassan: a link to the
+web tool from the app's site (`docs/index.html` is outside the web session), an uptime check, and a
+copy of the VPS .env kept somewhere safe.
 - Rate limits, cleanup job, error alerts (can post to Hassan on Telegram like the app's crash reports,
   via the existing CRASH_CHAT_ID setup), uptime check, backups of config.
 - Legal pages, licences page, link from the app's website (`docs/index.html`) to the web tool.

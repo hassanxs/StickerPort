@@ -12,6 +12,9 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000"
+		# Only our own scripts, plus Telegram's login button (script and its frame).
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://telegram.org; frame-src https://oauth.telegram.org; img-src 'self' data: blob: https://*.telegram.org https://t.me; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		-Server
 	}
 
@@ -19,7 +22,11 @@
 		request_body {
 			max_size 60MB
 		}
-		reverse_proxy stickerport-api:8000
+		reverse_proxy stickerport-api:8000 {
+			# NPM's X-Real-IP is the address that reached it; the api decides from it who the
+			# visitor is (and trusts CF-Connecting-IP only from Cloudflare). Replaces any sent.
+			header_up X-SP-Peer {http.request.header.X-Real-IP}
+		}
 	}
 
 	handle {

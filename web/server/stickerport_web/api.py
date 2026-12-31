@@ -1,6 +1,7 @@
 """The api. Run with: uvicorn stickerport_web.api:app"""
 
 import asyncio
+import ipaddress
 import re
 import shutil
 import time
@@ -100,13 +101,39 @@ def redis_or_503(request: Request) -> ArqRedis:
     return redis
 
 
-def client_ip(request: Request) -> str:
-    """The visitor's address as Cloudflare saw it (NPM and Caddy pass the header on)."""
-    return (
-        request.headers.get("cf-connecting-ip")
-        or request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-        or (request.client.host if request.client else "unknown")
+# Cloudflare's addresses (https://www.cloudflare.com/ips/). Only a request that reached NPM from one
+# of these may say who the visitor is with CF-Connecting-IP; anyone else could make that header up.
+CLOUDFLARE = [
+    ipaddress.ip_network(n)
+    for n in (
+        "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22",
+        "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+        "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+        "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22", "2400:cb00::/32", "2606:4700::/32",
+        "2803:f800::/32", "2405:b500::/32", "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32",
     )
+]  # fmt: skip
+
+
+def _from_cloudflare(addr: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(addr)
+    except ValueError:
+        return False
+    return any(ip in net for net in CLOUDFLARE)
+
+
+def client_ip(request: Request) -> str:
+    """The visitor's address. NPM puts the address that reached it in X-Real-IP (overwriting any
+    sent by the visitor) and Caddy passes it on as X-SP-Peer; when that peer is Cloudflare, the
+    visitor is in CF-Connecting-IP."""
+    peer = request.headers.get("x-sp-peer", "").strip() or (
+        request.client.host if request.client else "unknown"
+    )
+    cf = request.headers.get("cf-connecting-ip", "").strip()
+    if cf and _from_cloudflare(peer):
+        return cf
+    return peer
 
 
 def check_id(value: str) -> str:
@@ -123,6 +150,10 @@ class LookupIn(BaseModel):
 async def open_pack(body: LookupIn, request: Request) -> dict[str, Any]:
     """Opens the pack in a pasted Telegram or Signal link."""
     redis = redis_or_503(request)
+    if not await store.within_hourly(
+        redis, client_ip(request), "lookups", get_settings().max_hourly_lookups
+    ):
+        raise HTTPException(429, "You've opened a lot of packs this hour. Try again later.")
     clients: Clients = request.app.state.clients
     cache_key = None
     if name := telegram.parse_link(body.link):
