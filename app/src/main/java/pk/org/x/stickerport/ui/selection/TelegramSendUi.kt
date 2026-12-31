@@ -2,14 +2,12 @@ package pk.org.x.stickerport.ui.selection
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Intent
 import android.text.InputType
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.getSystemService
-import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -19,6 +17,7 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import pk.org.x.stickerport.R
 import pk.org.x.stickerport.data.local.entity.StickerEntity
+import pk.org.x.stickerport.data.telegram.TelegramLinks
 import pk.org.x.stickerport.data.telegram.TelegramPack
 import pk.org.x.stickerport.data.telegram.TelegramSendError
 import pk.org.x.stickerport.data.telegram.TelegramSendException
@@ -106,10 +105,7 @@ class TelegramSendUi(private val fragment: Fragment, private val sender: Telegra
                 snack(context.getString(R.string.tg_send_offline))
                 return@launch
             }
-            val opened = runCatching {
-                fragment.startActivity(Intent(Intent.ACTION_VIEW, "https://t.me/$bot?start=stickerport".toUri()))
-            }.isSuccess
-            if (!opened) snack(context.getString(R.string.tg_no_telegram))
+            if (!TelegramLinks.openBot(context, bot, start = "stickerport")) snack(context.getString(R.string.tg_no_telegram))
         }
     }
 
@@ -194,8 +190,7 @@ class TelegramSendUi(private val fragment: Fragment, private val sender: Telegra
     }
 
     private fun open(link: String) {
-        val opened = runCatching { fragment.startActivity(Intent(Intent.ACTION_VIEW, link.toUri())) }.isSuccess
-        if (!opened) copyLink(link, R.string.tg_link_copied_no_app)
+        if (!TelegramLinks.open(context, link)) copyLink(link, R.string.tg_link_copied_no_app)
     }
 
     /** No Telegram or browser on the phone: the link still reaches the user through the clipboard. */
