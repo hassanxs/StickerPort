@@ -45,11 +45,11 @@ object StickerComposer {
     private fun composeText(state: EditorState): Composed {
         val look = state.look
         if (look.caption.isBlank()) return Composed()
-        val still = StickerRenderer.renderText(look.copy(motion = TextMotion.NONE))
+        val still = FramePainter.compose(StickerRenderer.renderText(look.copy(motion = TextMotion.NONE)), look)
         val frames = if (look.motion == TextMotion.NONE) {
             null
         } else {
-            StickerAnimator.frames(look) { DecorationPainter.apply(it, state.decorations) }
+            StickerAnimator.frames(look) { DecorationPainter.apply(FramePainter.compose(it, look), state.decorations) }
         }
         return Composed(still, frames?.first() ?: DecorationPainter.apply(still, state.decorations), frames)
     }

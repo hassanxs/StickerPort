@@ -50,7 +50,7 @@ object StickerRenderer {
     /** True when no pixel of [picture] can be seen. */
     fun isInvisible(picture: Bitmap): Boolean = visibleBounds(picture) == null
 
-    private fun visibleBounds(picture: Bitmap): Rect? {
+    internal fun visibleBounds(picture: Bitmap): Rect? {
         val w = picture.width
         val pixels = IntArray(w * picture.height).also { picture.getPixels(it, 0, w, 0, 0, w, picture.height) }
         var box: Rect? = null
@@ -96,8 +96,10 @@ object StickerRenderer {
 
     /** A sticker of words alone, as big as they fit. */
     fun renderText(look: StickerLook): Bitmap {
-        val art = TextLayout.draw(look.caption.trim(), look, SIZE)
-        return render(trimTransparent(art), look.copy(caption = "", topCaption = ""))
+        val box = look.frame.box
+        val art = TextLayout.draw(look.caption.trim(), look, SIZE, box.width() / box.height())
+        val full = render(trimTransparent(art), look.copy(caption = "", topCaption = ""))
+        return if (look.frame.isFull) full else FramePainter.fitInto(full, look.frame.box)
     }
 
     /** A border that follows the picture's shape: its silhouette stamped in a ring around it. */
@@ -156,17 +158,19 @@ object StickerRenderer {
             strokeJoin = Paint.Join.ROUND
         }
 
-        fun draw(text: String, look: StickerLook, size: Int): Bitmap {
+        /** [text] as big as fits a square of [size], laid out for a space [wide] times as wide as it is tall. */
+        fun draw(text: String, look: StickerLook, size: Int, wide: Float = 1f): Bitmap {
             val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             if (text.isEmpty()) return out
             val fill = fillPaint(look)
             val room = size - 2 * (MARGIN_PX + OUTLINE_PX)
+            val roomHigh = room / wide.coerceAtLeast(1f)
             var lines = emptyList<String>()
             fill.textSize = MAX_PX
             val byInk = look.font.isUrdu
             while (fill.textSize >= MIN_PX) {
                 lines = wrap(text, fill, room)
-                if (fits(lines, fill, room, byInk)) break
+                if (fits(lines, fill, room, roomHigh, byInk)) break
                 fill.textSize -= STEP_PX
             }
             if (byInk) return drawByInk(out, lines.take(MAX_LINES), fill, look)
@@ -183,10 +187,10 @@ object StickerRenderer {
             return out
         }
 
-        private fun fits(lines: List<String>, fill: Paint, room: Float, byInk: Boolean): Boolean {
+        private fun fits(lines: List<String>, fill: Paint, room: Float, roomHigh: Float, byInk: Boolean): Boolean {
             val height = if (byInk) inkHeight(lines, fill) else blockHeight(fill, lines.size)
             val edge = if (byInk) fill.textSize * EDGE_RATIO else 0f
-            return lines.size <= MAX_LINES && height <= room &&
+            return lines.size <= MAX_LINES && height <= roomHigh &&
                 lines.all { (if (byInk) inkOf(it, fill).width() + edge else fill.measureText(it)) <= room }
         }
 

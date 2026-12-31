@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "+" on the colour picker's swatch. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="34dp"
+    android:height="34dp"
+    android:viewportWidth="34"
+    android:viewportHeight="34">
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#66000000"
+        android:strokeWidth="1"
+        android:pathData="M15,9h4v6h6v4h-6v6h-4v-6h-6v-4h6z" />
+</vector>

@@ -24,8 +24,8 @@ You found the perfect sticker pack on Telegram, and your friends are on WhatsApp
 | **Every format** | Still, animated (TGS) and video (WebM) stickers, plus photos, PNG, WebP, GIF and your own videos (trimmed to the part you choose) |
 | **Fast** | 12 downloads and up to 4 conversions run at once, and conversion carries on in the background |
 | **.wastickers files** | Save a pack as a `.wastickers` file or send it to a friend, and open ones made by other sticker apps |
-| **Sticker editor** | Crop, rotate and flip, remove the background on the phone and touch it up with a brush, add words in six fonts plus three Urdu ones (Nastaliq, Gulzar, Naskh) and eight colours, and an outline in any of those colours |
-| **Text stickers** | Type a few words and get a sticker that fills the space, still or moving (bounce, wiggle, pop in, colours). Urdu words switch to a Nastaliq font by themselves. Built-in Urdu keys, and Roman Urdu ("yaar kamal ho gaya") turned into Urdu script with a tap |
+| **Sticker editor** | Crop, rotate and flip, remove the background on the phone and touch it up with a brush, add words in fifteen English fonts and nine Urdu ones (Nastaliq, Gulzar, Naskh, Ruqaa, Kufi and more) in any colour, and an outline in any colour |
+| **Text stickers** | Type a few words and get a sticker that fills the space, still or moving (typing, bounce, wiggle, pop in, slide, drop, heartbeat, swing, jelly, wave, shake, flip, neon, colours), with frames such as moon, mosque, hearts and flag. Ready-made occasion stickers for Eid, Jumma, Ramadan, weddings, Pakistan Day and birthdays. Urdu words switch to a Nastaliq font by themselves. Built-in Urdu keys, and Roman Urdu ("yaar kamal ho gaya") turned into Urdu script with a tap |
 | **Emoji suggestions** | New stickers get emojis from their words or from what is in the picture, worked out on the phone; Suggest emojis fills in a whole pack |
 | **Draw and decorate** | Draw with a pen, add emojis and speech, thought or shout bubbles you can move, resize and turn, and top and bottom meme text |
 | **GIFs and videos** | The editor works on GIFs, moving stickers and video clips too |

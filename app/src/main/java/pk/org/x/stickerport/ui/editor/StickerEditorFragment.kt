@@ -92,6 +92,9 @@ class StickerEditorFragment : Fragment() {
         binding.brushView.onStrokeStart = { viewModel.strokeStarted() }
         binding.brushView.onStrokeEnd = { viewModel.strokeEnded() }
         panels = EditorPanels(binding, viewModel)
+        binding.panelText.chipOccasions.setOnClickListener {
+            OccasionSheet.show(this) { occasion, name -> panels?.useOccasion(occasion, name) }
+        }
         player = FramePlayer(listOf(binding.imgStage, binding.imgPreview))
         setUpTabs(textOnly, args.getBoolean(ARG_MOVING))
 

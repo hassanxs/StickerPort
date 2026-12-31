@@ -52,6 +52,18 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <!-- Text stickers only: ready-made stickers for Eid, Jumma and other days. -->
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipOccasions"
+            style="@style/Widget.Material3.Chip.Assist"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:text="@string/occasion_chip"
+            android:visibility="gone"
+            app:chipIcon="@drawable/ic_magic"
+            app:chipIconVisible="true" />
+
         <com.google.android.material.chip.Chip
             android:id="@+id/chipUrduKeys"
             style="@style/Widget.Material3.Chip.Filter"
@@ -86,12 +98,18 @@
             app:singleSelection="true" />
     </HorizontalScrollView>
 
-    <LinearLayout
-        android:id="@+id/swatchesText"
+    <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:orientation="horizontal" />
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/swatchesText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 
     <!-- Text stickers only: how the words move. -->
     <HorizontalScrollView
@@ -110,6 +128,39 @@
             app:selectionRequired="true"
             app:singleLine="true"
             app:singleSelection="true" />
+    </HorizontalScrollView>
+
+    <!-- Text stickers only: a frame around the words, and its colour for card and round frames. -->
+    <HorizontalScrollView
+        android:id="@+id/scrollFrame"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/editor_frame"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipsFrame"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true" />
+    </HorizontalScrollView>
+
+    <HorizontalScrollView
+        android:id="@+id/scrollFrameColor"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/swatchesFrame"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
     </HorizontalScrollView>
 
     <com.google.android.material.button.MaterialButtonToggleGroup

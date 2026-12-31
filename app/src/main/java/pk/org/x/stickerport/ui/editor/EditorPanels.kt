@@ -19,10 +19,14 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
     private val outlineSwatches = ColorSwatches(binding.panelOutline.swatchesOutline) { color ->
         viewModel.updateLook { it.copy(outlineColor = color, outline = true) }
     }
+    private val frameSwatches = ColorSwatches(binding.panelText.swatchesFrame) { color ->
+        viewModel.updateLook { it.copy(frameColor = color) }
+    }
     private val fontChips = mutableMapOf<StickerFont, Chip>()
 
-    /** Once a font chip is tapped, typing Urdu no longer changes the font. */
-    private var fontPicked = false
+    /** The font last tapped for Urdu words (true) and for English ones (false). */
+    private val pickedFor = mutableMapOf<Boolean, StickerFont>()
+    private val frameChips = mutableMapOf<StickerFrame, Chip>()
     private val motionChips = mutableMapOf<TextMotion, Chip>()
     private val draw = DrawPanel(binding, viewModel)
     private val urdu = UrduTyping(binding)
@@ -77,7 +81,7 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
         }
         StickerFont.entries.forEach { font ->
             val chip = choiceChip(font.label) {
-                fontPicked = true
+                pickedFor[font.isUrdu] = font
                 viewModel.updateLook { it.copy(font = font) }
             }.apply {
                 typeface = font.typeface
@@ -92,14 +96,32 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
             motionChips[motion] = chip
             panel.chipsMotion.addView(chip)
         }
+        StickerFrame.entries.forEach { frame ->
+            val chip = choiceChip(frame.label) { viewModel.updateLook { it.copy(frame = frame) } }
+            frameChips[frame] = chip
+            panel.chipsFrame.addView(chip)
+        }
         panel.togglePlace.addOnButtonCheckedListener { _, id, checked ->
             if (checked) viewModel.updateLook { it.copy(captionOnTop = id == panel.btnPlaceTop.id) }
         }
     }
 
-    /** Urdu words in a Latin font move to Nastaliq, until a font is picked by hand. */
-    private fun urduAware(look: StickerLook, typed: String): StickerLook =
-        if (!fontPicked && !look.font.isUrdu && StickerFont.hasUrduLetters(typed)) look.copy(font = StickerFont.NASTALIQ) else look
+    /**
+     * Words in the other script move to a font made for it: the one last tapped for that script, else
+     * Nastaliq for Urdu and Bold for English. [typed] is what was just typed, so empty fields change nothing.
+     */
+    private fun urduAware(look: StickerLook, typed: String): StickerLook {
+        if (typed.isBlank()) return look
+        val urdu = StickerFont.hasUrduLetters(look.caption + look.topCaption)
+        if (look.font.isUrdu == urdu) return look
+        return look.copy(font = pickedFor[urdu] ?: if (urdu) StickerFont.NASTALIQ else StickerFont.BOLD)
+    }
+
+    /** Puts a ready-made occasion sticker, with [name] under its words, in place of the words being made. */
+    fun useOccasion(occasion: Occasion, name: String) {
+        binding.panelText.etText.clearFocus()
+        viewModel.updateLook { occasion.look(name) }
+    }
 
     private fun choiceChip(label: Int, onPick: () -> Unit) = Chip(binding.root.context).apply {
         setChipDrawable(ChipDrawable.createFromAttributes(context, null, 0, com.google.android.material.R.style.Widget_Material3_Chip_Filter))
@@ -139,18 +161,13 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
         val look = state.look
         if (showingText == null || showingText != look.caption && !panel.etText.hasFocus()) {
             showingText = look.caption
-            panel.etText.setText(look.caption)
+            // setting the same words again costs a spell-check pass for nothing
+            if (panel.etText.text?.toString() != look.caption) panel.etText.setText(look.caption)
         }
-        fontChips.forEach { (font, chip) ->
-            // a font picked for you (Urdu words) scrolls into view
-            if (font == look.font && !chip.isChecked) {
-                val row = binding.panelText.chipsFont.parent as? HorizontalScrollView
-                chip.post { row?.smoothScrollTo(chip.left - chip.width / 2, 0) }
-            }
-            chip.isChecked = font == look.font
-        }
+        renderFonts(look)
         motionChips.forEach { (motion, chip) -> chip.isChecked = motion == look.motion }
         panel.scrollMotion.isVisible = state.textOnly
+        renderFrame(state)
         textSwatches.select(look.textColor)
         // Pictures get meme text: a top line and a bottom line. Words-only stickers have one field.
         panel.togglePlace.isVisible = false
@@ -158,8 +175,32 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
         panel.layoutText.hint = binding.root.context.getString(if (state.textOnly) R.string.editor_text_hint else R.string.editor_bottom_text)
         if (showingTopText == null || showingTopText != look.topCaption && !panel.etTopText.hasFocus()) {
             showingTopText = look.topCaption
-            panel.etTopText.setText(look.topCaption)
+            if (panel.etTopText.text?.toString() != look.topCaption) panel.etTopText.setText(look.topCaption)
         }
+    }
+
+    private fun renderFonts(look: StickerLook) {
+        // only the fonts made for the words' script; Urdu fonts for Urdu words, the rest for English
+        val urdu = StickerFont.hasUrduLetters(look.caption + look.topCaption)
+        fontChips.forEach { (font, chip) ->
+            chip.isVisible = font.isUrdu == urdu || font == look.font
+            // a font picked for you (Urdu words) scrolls into view
+            if (font == look.font && !chip.isChecked) {
+                val row = binding.panelText.chipsFont.parent as? HorizontalScrollView
+                chip.post { row?.smoothScrollTo(chip.left - chip.width / 2, 0) }
+            }
+            chip.isChecked = font == look.font
+        }
+    }
+
+    private fun renderFrame(state: EditorState) {
+        val panel = binding.panelText
+        val look = state.look
+        panel.chipOccasions.isVisible = state.textOnly
+        panel.scrollFrame.isVisible = state.textOnly
+        frameChips.forEach { (frame, chip) -> chip.isChecked = frame == look.frame }
+        panel.scrollFrameColor.isVisible = state.textOnly && look.frame.shape != FrameShape.NONE
+        frameSwatches.select(look.frameColor)
     }
 
     private companion object {

@@ -21,10 +21,16 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="13sp" />
 
-    <LinearLayout
-        android:id="@+id/swatchesOutline"
+    <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:orientation="horizontal" />
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/swatchesOutline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 </LinearLayout>

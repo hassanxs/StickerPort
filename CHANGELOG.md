@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Occasion stickers: ready-made Eid, Eid ul Adha, Chaand Raat, Jumma, Ramadan, Shaadi, Pakistan Day, Azadi and birthday stickers in Urdu and English. Tap Occasions in the text sticker, add a name if you like, then change anything.
+- Frames for text stickers: card, round, moon, mosque, stars, hearts, flowers, flag and party. Card and round frames take any colour.
+- Ten new ways for words to move: typing (right to left for Urdu), slide in, drop, heartbeat, swing, jelly, wave, shake, flip and neon.
+- Fifteen new fonts: nine for English (meme, comic, cartoon, rounded, tall, sign, marker, brush, retro) and six for Urdu (Ruqaa, Kufi and four display styles). The font row shows the fonts for the script you type.
+- A colour picker: the last circle in every colour row opens any colour, by shade or colour code. Four more ready colours too, including gold and Pakistan green.
+
+### Fixed
+- The quote marks around "kya baat hai" in What's new were missing.
+
 ## [1.7.0] - 2026-12-31
 
 ### Added

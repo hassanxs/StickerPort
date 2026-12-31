@@ -31,7 +31,7 @@
     <!-- One line per feature: title|what it does and where to find it. Update for each release. -->
     <string-array name="whats_new_items">
         <item>Urdu keys|No Urdu keyboard? Tap اردو on a text sticker or speech bubble to type Urdu letters right in the app.</item>
-        <item>Roman Urdu to Urdu|Type "kya baat hai" and tap the chip to turn it into کیا بات ہے.</item>
+        <item>Roman Urdu to Urdu|Type \"kya baat hai\" and tap the chip to turn it into کیا بات ہے.</item>
         <item>Crash reports, if you agree|After a crash, the app asks before sending a short report. See report shows exactly what goes.</item>
     </string-array>
     <string name="action_close">Close</string>
@@ -443,6 +443,16 @@
     <string name="motion_bounce">Bounce</string>
     <string name="motion_wiggle">Wiggle</string>
     <string name="motion_pop">Pop in</string>
+    <string name="motion_typing">Typing</string>
+    <string name="motion_slide">Slide in</string>
+    <string name="motion_drop">Drop</string>
+    <string name="motion_heartbeat">Heartbeat</string>
+    <string name="motion_swing">Swing</string>
+    <string name="motion_jelly">Jelly</string>
+    <string name="motion_wave">Wave</string>
+    <string name="motion_shake">Shake</string>
+    <string name="motion_flip">Flip</string>
+    <string name="motion_neon">Neon</string>
     <string name="motion_colours">Colours</string>
     <string name="editor_rotate">Rotate</string>
     <string name="editor_flip">Flip</string>
@@ -467,6 +477,21 @@
     <string name="font_nastaliq" translatable="false">نستعلیق</string>
     <string name="font_gulzar" translatable="false">گلزار</string>
     <string name="font_naskh" translatable="false">نسخ</string>
+    <string name="font_meme">Meme</string>
+    <string name="font_comic">Comic</string>
+    <string name="font_cartoon">Cartoon</string>
+    <string name="font_rounded">Rounded</string>
+    <string name="font_tall">Tall</string>
+    <string name="font_sign">Sign</string>
+    <string name="font_marker">Marker</string>
+    <string name="font_brush">Brush</string>
+    <string name="font_retro">Retro</string>
+    <string name="font_ruqaa" translatable="false">رقعہ</string>
+    <string name="font_kufi" translatable="false">کوفی</string>
+    <string name="font_heavy" translatable="false">موٹا</string>
+    <string name="font_lively" translatable="false">شوخ</string>
+    <string name="font_headline" translatable="false">سرخی</string>
+    <string name="font_plain" translatable="false">سادہ</string>
     <string name="color_white">White</string>
     <string name="color_black">Black</string>
     <string name="color_yellow">Yellow</string>
@@ -475,6 +500,41 @@
     <string name="color_violet">Violet</string>
     <string name="color_blue">Blue</string>
     <string name="color_green">Green</string>
+    <string name="color_gold">Gold</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_dark_green">Dark green</string>
+    <string name="color_picker_title">Any colour</string>
+    <string name="color_picker_hex">Colour code</string>
+    <string name="color_picker_use">Use</string>
+    <string name="editor_frame">Frame</string>
+    <string name="frame_none">No frame</string>
+    <string name="frame_card">Card</string>
+    <string name="frame_round">Round</string>
+    <string name="frame_moon">🌙 Moon</string>
+    <string name="frame_mosque">🕌 Mosque</string>
+    <string name="frame_stars">✨ Stars</string>
+    <string name="frame_hearts">❤️ Hearts</string>
+    <string name="frame_flowers">🌹 Flowers</string>
+    <string name="frame_flag">🇵🇰 Flag</string>
+    <string name="frame_party">🎉 Party</string>
+    <string name="occasion_chip">Occasions</string>
+    <string name="occasion_title">Ready-made stickers</string>
+    <string name="occasion_hint">Pick one, add a name if you like, then change anything.</string>
+    <string name="occasion_name_title">Add a name?</string>
+    <string name="occasion_name_message">It goes on a line under the words.</string>
+    <string name="occasion_name_hint">Name</string>
+    <string name="occasion_name_add">Add</string>
+    <string name="occasion_name_skip">No name</string>
+    <string name="occasion_eid">Eid Mubarak</string>
+    <string name="occasion_eid_adha">Eid ul Adha Mubarak</string>
+    <string name="occasion_chaand_raat">Chaand Raat Mubarak</string>
+    <string name="occasion_jumma">Jumma Mubarak</string>
+    <string name="occasion_ramadan">Ramadan Kareem</string>
+    <string name="occasion_shaadi">Shaadi Mubarak</string>
+    <string name="occasion_pakistan">Pakistan Zindabad</string>
+    <string name="occasion_azadi">Jashn-e-Azadi Mubarak</string>
+    <string name="occasion_birthday">Happy Birthday</string>
     <string name="editor_cutout_downloading">Getting background removal ready. This happens only the first time.</string>
     <string name="editor_cutout_unavailable">Background removal isn\'t available on this phone. It needs Google Play services.</string>
     <string name="editor_cutout_none">No clear subject found to cut out.</string>
