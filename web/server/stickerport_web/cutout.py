@@ -38,6 +38,9 @@ def _load(model: Path):  # noqa: ANN202 - onnxruntime is imported lazily
             options = ort.SessionOptions()
             options.intra_op_num_threads = 1  # the worker is capped at 1.5 CPUs
             options.inter_op_num_threads = 1
+            # give memory back after each cut-out: the worker shares 1.5 GB with pack conversions
+            options.enable_cpu_mem_arena = False
+            options.enable_mem_pattern = False
             _session = ort.InferenceSession(str(model), options, providers=["CPUExecutionProvider"])
         return _session
 
