@@ -1,9 +1,9 @@
 /**
  * Roman Urdu to Urdu script, and emojis from words. Ports of the app's data/urdu/RomanUrdu.kt and
- * data/emoji/EmojiWords.kt, with the same word lists (src/data, made by scripts/port_data.py).
+ * data/emoji/EmojiWords.kt, with the same word lists (src/wordlists, made by scripts/port_data.py).
  */
-import { WORDS as EMOJI_WORDS } from "../data/emojiWords";
-import { ENGLISH_TOO, LIST } from "../data/romanUrduWords";
+import { WORDS as EMOJI_WORDS } from "../wordlists/emojiWords";
+import { ENGLISH_TOO, LIST } from "../wordlists/romanUrduWords";
 
 const words = new Map<string, string>();
 for (const line of LIST) {
