@@ -57,7 +57,7 @@ class AppUpdateManager(
 
     private companion object {
         const val UPDATES_DIR = "updates"
-        const val CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000
+        const val RATE_LIMIT_WAIT_MS = 60L * 60 * 1000
         const val PROGRESS_TICK_MS = 150L
         const val MAX_APK_BYTES = 100L * 1024 * 1024
         const val HTTP_NOT_MODIFIED = 304
@@ -81,9 +81,13 @@ class AppUpdateManager(
     /** Updates are offered only when the build names a GitHub repo (GITHUB_REPO in local.properties). */
     val isEnabled: Boolean get() = isUpdateSourceConfigured()
 
+    /**
+     * Asks GitHub for the latest release. Runs on every app start: with the saved ETag an unchanged
+     * release costs GitHub a tiny 304 answer. Only after a rate limit does it wait an hour.
+     */
     suspend fun checkForUpdate(force: Boolean = false): UpdateCheckResult = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        if (!isEnabled || (!force && now - preferences.lastUpdateCheckMs < CHECK_INTERVAL_MS)) {
+        if (!isEnabled || (!force && now - preferences.lastUpdateCheckMs < RATE_LIMIT_WAIT_MS)) {
             return@withContext UpdateCheckResult.UpToDate
         }
         val req = Request.Builder()
@@ -91,7 +95,10 @@ class AppUpdateManager(
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "StickerPort/${BuildConfig.VERSION_NAME}")
             .apply {
-                if (!force) preferences.updateEtag?.let { header("If-None-Match", it) }
+                // a 304 needs the saved answer to fall back on
+                if (!force && !preferences.cachedReleaseJson.isNullOrEmpty()) {
+                    preferences.updateEtag?.let { header("If-None-Match", it) }
+                }
             }
             .build()
 
@@ -113,7 +120,6 @@ class AppUpdateManager(
     }
 
     private fun handleCheckResponse(res: okhttp3.Response, force: Boolean, now: Long): UpdateCheckResult {
-        preferences.lastUpdateCheckMs = now // errors count too, so a rate limit isn't hit again on every launch
         val result = when {
             !ReleaseParser.isAllowedUrl(res.request.url.toString()) -> UpdateCheckResult.NetworkError
             res.code == HTTP_NOT_MODIFIED -> evaluateReleaseJson(preferences.cachedReleaseJson.orEmpty(), force)
@@ -121,6 +127,8 @@ class AppUpdateManager(
             !res.isSuccessful -> UpdateCheckResult.NetworkError
             else -> parseSuccessfulRelease(res, force)
         }
+        // Remembered only when GitHub says "too many": the next starts then leave it alone for an hour.
+        preferences.lastUpdateCheckMs = if (result == UpdateCheckResult.RateLimited) now else 0L
         return result
     }
 

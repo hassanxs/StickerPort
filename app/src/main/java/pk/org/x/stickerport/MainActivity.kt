@@ -115,7 +115,12 @@ class MainActivity : AppCompatActivity() {
         val manager = (application as StickerPortApplication).container.updateManager
         lifecycleScope.launch {
             val result = manager.checkForUpdate(force = false)
-            if (result is UpdateCheckResult.UpdateAvailable && canShowUpdateSheet()) {
+            val prefs = (application as StickerPortApplication).container.preferences
+            // Checked on every start, but the sheet opens once per version; the Home card stays.
+            if (result is UpdateCheckResult.UpdateAvailable && canShowUpdateSheet() &&
+                result.release.versionName != prefs.updateSheetShownVersion
+            ) {
+                prefs.updateSheetShownVersion = result.release.versionName
                 UpdateBottomSheetDialogFragment.newInstance(manualCheck = false)
                     .show(supportFragmentManager, UpdateBottomSheetDialogFragment.TAG)
             }

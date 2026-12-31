@@ -26,6 +26,7 @@ class AppPreferences(context: Context) {
         private const val KEY_QUALITY = "sticker_quality"
         private const val KEY_UPDATE_NOTIFICATIONS = "update_notifications"
         private const val KEY_UPDATE_NOTIFIED = "update_notified_version"
+        private const val KEY_UPDATE_SHEET_SHOWN = "update_sheet_shown_version"
         private const val KEY_LAST_SEEN_VERSION = "last_seen_version_code"
         private const val KEY_TELEGRAM_CODE = "telegram_link_code"
         private const val PREFIX_SKIPPED_STICKERS = "skipped_stickers_"
@@ -85,6 +86,11 @@ class AppPreferences(context: Context) {
     var notifiedUpdateVersion: String?
         get() = prefs.getString(KEY_UPDATE_NOTIFIED, null)
         set(value) = prefs.edit { putString(KEY_UPDATE_NOTIFIED, value) }
+
+    /** The version whose update sheet already opened at app start; after that the Home card and Settings dot remain. */
+    var updateSheetShownVersion: String?
+        get() = prefs.getString(KEY_UPDATE_SHEET_SHOWN, null)
+        set(value) = prefs.edit { putString(KEY_UPDATE_SHEET_SHOWN, value) }
 
     /** The app version whose "what's new" was shown (or that was installed fresh); 0 before that existed. */
     var lastSeenVersionCode: Int
