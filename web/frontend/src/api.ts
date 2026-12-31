@@ -82,3 +82,47 @@ export const jobStatus = (id: string) => call<JobStatus>(`/api/jobs/${id}`);
 
 export const fileUrl = (jobId: string, name: string) =>
   `/api/jobs/${jobId}/files/${encodeURIComponent(name)}`;
+
+// --- make your own ---
+
+export interface Uploaded {
+  id: string;
+  kind: "still" | "animated" | "video";
+  /** Videos only; null when the file doesn't say. */
+  duration_ms: number | null;
+}
+
+/** Sends one file, reporting progress from 0 to 1. Uses XHR: fetch can't report upload progress. */
+export function uploadFile(file: File, onProgress: (fraction: number) => void): Promise<Uploaded> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/uploads");
+    xhr.responseType = "json";
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () => {
+      const body = xhr.response;
+      if (xhr.status >= 200 && xhr.status < 300 && body?.id) resolve(body as Uploaded);
+      else reject(new ApiError(typeof body?.detail === "string" ? body.detail : "This file couldn't be added."));
+    };
+    xhr.onerror = () =>
+      reject(new ApiError("Can't reach the server. Check your connection and try again.", true));
+    const form = new FormData();
+    form.append("file", file);
+    xhr.send(form);
+  });
+}
+
+export interface OwnItem {
+  upload: string;
+  start_ms?: number;
+  length_ms?: number;
+}
+
+export const startOwnJob = (job: {
+  items: OwnItem[];
+  quality: Quality;
+  title: string;
+  author: string;
+}) => post<{ id: string }>("/api/own-jobs", job);

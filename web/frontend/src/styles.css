@@ -965,6 +965,299 @@ footer p {
   }
 }
 
+/* ---- Make your own ---- */
+
+/* From a link / Make your own: the app's segmented tabs. */
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-container) 85%, transparent);
+  border: 1px solid var(--outline-variant);
+  backdrop-filter: blur(10px);
+}
+
+.modes button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-sec);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  transition:
+    background-color 200ms var(--ease),
+    color 200ms var(--ease);
+}
+
+.modes button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 2px 10px -4px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+
+.dropzone {
+  transition:
+    border-color 200ms var(--ease),
+    background-color 200ms var(--ease);
+}
+
+.dropzone.over {
+  border: 2px dashed var(--primary);
+  background: color-mix(in srgb, var(--primary-container) 60%, var(--surface));
+}
+
+.drop-empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 8px 8px 12px;
+}
+
+.drop-empty .note {
+  max-width: 30rem;
+  margin-bottom: 10px;
+}
+
+.drop-mascot {
+  width: 150px;
+  height: 130px;
+}
+
+.own .tools h2 {
+  margin-right: auto;
+}
+
+.own-tile {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-variant);
+  border: 2px solid transparent;
+  cursor: grab;
+}
+
+.own-tile.ready {
+  border-color: var(--primary);
+}
+
+.own-tile.error {
+  border-color: var(--error-container);
+  opacity: 0.7;
+}
+
+.own-tile img,
+.own-tile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.tile-progress {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  height: 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  overflow: hidden;
+}
+
+.tile-progress span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  transition: width 200ms var(--ease);
+}
+
+.badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.tile-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--on-error-container);
+  background: color-mix(in srgb, var(--error-container) 70%, transparent);
+}
+
+.tile-remove,
+.tile-trim {
+  position: absolute;
+  border: 0;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+}
+
+.tile-remove {
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  line-height: 1;
+  font-size: 1rem;
+}
+
+.tile-trim {
+  right: 4px;
+  bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.own-add {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  border: 2px dashed var(--outline-variant);
+  background: transparent;
+  color: var(--primary);
+  font-size: 2rem;
+  font-weight: 300;
+  transition:
+    border-color 200ms var(--ease),
+    background-color 200ms var(--ease);
+}
+
+.own-add:hover {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary-container) 50%, transparent);
+}
+
+/* Trim dialog */
+dialog.trim {
+  width: min(32rem, calc(100vw - 2rem));
+  border: 1px solid var(--outline-variant);
+  border-radius: 24px;
+  padding: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.5);
+}
+
+dialog.trim::backdrop {
+  background: rgb(15 13 23 / 0.55);
+  backdrop-filter: blur(4px);
+}
+
+dialog.trim[open] {
+  animation: rise 300ms var(--ease) both;
+}
+
+.trim-stage {
+  margin: 12px 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--surface-variant) 0 25%, var(--surface) 0 50%) 0 0 / 20px
+    20px;
+  aspect-ratio: 1;
+  max-height: 50vh;
+  display: grid;
+  place-items: center;
+}
+
+.trim-stage video {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* Two handles on one track: two range inputs stacked, only their thumbs take the pointer. */
+.range2 {
+  position: relative;
+  height: 28px;
+}
+
+.range2::before,
+.range2-fill {
+  content: "";
+  position: absolute;
+  top: 11px;
+  height: 6px;
+  border-radius: 99px;
+}
+
+.range2::before {
+  left: 0;
+  right: 0;
+  background: var(--track);
+}
+
+.range2-fill {
+  left: var(--a);
+  right: calc(100% - var(--b));
+  background: var(--primary);
+}
+
+.range2 input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+}
+
+.range2 input::-webkit-slider-thumb {
+  appearance: none;
+  pointer-events: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 3px solid var(--primary);
+  cursor: grab;
+}
+
+.range2 input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 3px solid var(--primary);
+  cursor: grab;
+}
+
+.trim-range {
+  text-align: center;
+  font-weight: 600;
+  color: var(--text-sec);
+  margin: 6px 0 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trim-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 /* ---- Living background (Backdrop.tsx) ---- */
 
 .backdrop {

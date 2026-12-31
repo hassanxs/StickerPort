@@ -207,6 +207,15 @@ To check or do later:
   rules; size ladder tests.
 
 ### Phase 3: make your own
+
+Built in three parts. Part 1 (uploads) built 2027-01-01, not deployed yet: a "Make your own" tab
+(`OwnPack.tsx`): photos, GIFs, animated WebP, TGS and videos dropped, pasted or chosen, uploaded a
+few at a time (`POST /api/uploads`, checked by contents, 20 MB per picture, 50 MB per video, 300
+uploads a visitor a day, kept 3 hours), reordered by dragging, videos trimmed with the app's
+two-handle dialog (`TrimDialog.tsx`, 0.5 to 10 s, default the first 3 s), then made into a pack by
+the same worker (`POST /api/own-jobs`, 3 to 30 stickers, video clip passed to ffmpeg). Part 2: text
+stickers (layout, fonts, colours, outline, frames, motions) drawn in the browser. Part 3:
+occasions, many names, saved styles, colour picker.
 - Upload photos, GIFs, videos; trim videos; convert. Text stickers with fonts, colours, outline,
   motions, frames, occasions, many names, saved styles, colour picker.
 

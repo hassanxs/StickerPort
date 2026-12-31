@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+import shutil
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -10,12 +11,12 @@ from typing import Any
 
 from arq import create_pool
 from arq.connections import ArqRedis
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
 
-from stickerport_web import __version__, logs, store
+from stickerport_web import __version__, logs, store, uploads
 from stickerport_web.config import get_settings
 from stickerport_web.convert.rules import Quality
 from stickerport_web.jobs import job_dir
@@ -186,7 +187,6 @@ class JobIn(BaseModel):
 @app.post("/api/jobs")
 async def start_job(body: JobIn, request: Request) -> dict[str, str]:
     redis = redis_or_503(request)
-    settings = get_settings()
     check_id(body.source)
     record = await store.get_json(redis, f"source:{body.source}")
     if record is None:
@@ -194,6 +194,14 @@ async def start_job(body: JobIn, request: Request) -> dict[str, str]:
     indices = sorted(set(body.indices))
     if indices[0] < 0 or indices[-1] >= len(record["stickers"]):
         raise HTTPException(400, "Pick stickers from the pack.")
+    return await queue_job(request, redis, body.source, indices, body)
+
+
+async def queue_job(
+    request: Request, redis: ArqRedis, source: str, indices: list[int], body: Any
+) -> dict[str, str]:
+    """Counts the job against the visitor and hands it to the worker."""
+    settings = get_settings()
     if len(indices) < 3:
         raise HTTPException(400, "Pick at least 3 stickers: WhatsApp needs 3 in a pack.")
     job_id = store.new_id()
@@ -207,7 +215,7 @@ async def start_job(body: JobIn, request: Request) -> dict[str, str]:
         redis,
         job_id,
         {
-            "status": "queued", "source": body.source, "indices": indices,
+            "status": "queued", "source": source, "indices": indices,
             "quality": body.quality.value, "title": body.title, "author": body.author,
             "total": len(indices), "done": 0, "failed": 0, "who": store.ip_key(ip),
             "created": time.time(),
@@ -215,6 +223,67 @@ async def start_job(body: JobIn, request: Request) -> dict[str, str]:
     )  # fmt: skip
     await redis.enqueue_job("convert_pack", job_id, _job_id=job_id)
     return {"id": job_id}
+
+
+# --- make your own -------------------------------------------------------------------------
+
+
+@app.post("/api/uploads")
+async def upload(request: Request, file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
+    """One of the visitor's own pictures, GIFs or videos, kept for a few hours."""
+    redis = redis_or_503(request)
+    refused = await store.count_visitor_upload(
+        redis, client_ip(request), get_settings().max_daily_uploads
+    )
+    if refused:
+        raise HTTPException(429, refused)
+    upload_id = store.new_id()
+    folder = uploads.upload_dir(get_settings().data_dir, upload_id)
+    try:
+        saved = await uploads.save(file, folder)
+    except uploads.UploadError as e:
+        await asyncio.to_thread(shutil.rmtree, folder, True)
+        raise HTTPException(400, str(e)) from e
+    info = {"kind": saved.kind, "duration_ms": saved.duration_ms}
+    await store.put_json(redis, f"upload:{upload_id}", info, ttl=uploads.KEEP_S)
+    return {"id": upload_id, **info}
+
+
+class OwnItem(BaseModel):
+    upload: str = Field(max_length=32)
+    # The part of a video to use; ignored for pictures and GIFs.
+    start_ms: int = Field(0, ge=0, le=24 * 3600 * 1000)
+    length_ms: int | None = Field(None, ge=100, le=10_000)
+
+
+class OwnJobIn(BaseModel):
+    items: list[OwnItem] = Field(min_length=1, max_length=30)
+    quality: Quality = Quality.BEST
+    title: str = Field("", max_length=128)
+    author: str = Field("", max_length=128)
+
+
+@app.post("/api/own-jobs")
+async def start_own_job(body: OwnJobIn, request: Request) -> dict[str, str]:
+    """Makes a pack of the visitor's own uploads, in their order."""
+    redis = redis_or_503(request)
+    stickers = []
+    for item in body.items:
+        check_id(item.upload)
+        info = await store.get_json(redis, f"upload:{item.upload}")
+        if info is None:
+            raise HTTPException(404, "Some files have expired. Add them again.")
+        video = info["kind"] == "video"
+        stickers.append({
+            "ref": item.upload, "thumb": None, "emoji": "😀",
+            "animated": None if info["kind"] == "still" else True,
+            "clip": [item.start_ms, item.length_ms or 3000] if video else None,
+        })  # fmt: skip
+    record = {"kind": "own", "name": "", "title": body.title, "author": body.author,
+              "stickers": stickers}  # fmt: skip
+    source_id = store.new_id()
+    await store.put_json(redis, f"source:{source_id}", record)
+    return await queue_job(request, redis, source_id, list(range(len(stickers))), body)
 
 
 @app.get("/api/jobs/{job_id}")

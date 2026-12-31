@@ -16,6 +16,8 @@ from stickerport_web.convert.engine import convert
 from stickerport_web.convert.rules import Config, Quality, partition
 from stickerport_web.packs import PackPart, clean_text, safe_file_name, write_wastickers, write_zip
 from stickerport_web.sources import Clients, SourceError, fetch
+from stickerport_web.uploads import KEEP_S as UPLOAD_KEEP_S
+from stickerport_web.uploads import upload_dir
 
 log = logging.getLogger(__name__)
 
@@ -65,11 +67,18 @@ async def _run(redis, clients: Clients, record: dict, job: dict, work: Path, job
 
     async def download(i: int) -> Path | None:
         async with gate:
+            path = inputs / f"{i:03d}"
+            ref = record["stickers"][i]["ref"]
+            if record["kind"] == "own":  # the visitor's upload, already on this server
+                own = upload_dir(work.parent.parent, str(ref)) / "file"
+                if not own.is_file():
+                    return None
+                await asyncio.to_thread(shutil.copyfile, own, path)
+                return path
             try:
-                data = await fetch(clients, record, record["stickers"][i]["ref"])
+                data = await fetch(clients, record, ref)
             except SourceError:
                 return None
-            path = inputs / f"{i:03d}"
             path.write_bytes(data)
             return path
 
@@ -89,7 +98,9 @@ async def _run(redis, clients: Clients, record: dict, job: dict, work: Path, job
     # 3. Convert one at a time: the worker container has little CPU to spare.
     made: list[Path] = []
     for i, path in pairs:
-        result = await asyncio.to_thread(convert, path, animated, config)
+        clip = record["stickers"][i].get("clip")
+        clip_ms = (int(clip[0]), int(clip[1])) if clip else None
+        result = await asyncio.to_thread(convert, path, animated, config, clip_ms)
         if result.ok and result.webp:
             out = outputs / f"{i:03d}.webp"
             out.write_bytes(result.webp)
@@ -138,13 +149,13 @@ async def cleanup(ctx: dict[str, Any]) -> None:
     redis = ctx["redis"]
     data_dir: Path = ctx["data_dir"]
     now = time.time()
-    for folder in ("jobs", "previews"):
+    for folder in ("jobs", "previews", "uploads"):
         root = data_dir / folder
         if not root.is_dir():
             continue
         for d in root.iterdir():
             age = now - d.stat().st_mtime
-            expired = age > KEEP_MAX_S
+            expired = age > (UPLOAD_KEEP_S if folder == "uploads" else KEEP_MAX_S)
             if folder == "jobs" and not expired:
                 job = await store.get_job(redis, d.name)
                 downloaded = (job or {}).get("downloaded")

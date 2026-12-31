@@ -1,0 +1,295 @@
+import { useEffect, useRef, useState } from "react";
+import { ApiError, startOwnJob, uploadFile, type Quality, type Uploaded } from "./api";
+import { JobProgress, MAX_PACK, MIN_PACK, PackOptions, useJob } from "./Convert";
+import Mascot from "./Mascot";
+import TrimDialog, { DEFAULT_CLIP_MS, formatTime, type Clip } from "./TrimDialog";
+
+const UPLOADS_AT_ONCE = 3;
+const ACCEPT = "image/*,video/*,.tgs,.webp,.gif";
+
+type Item = {
+  key: number;
+  file: File;
+  url: string;
+  video: boolean;
+  state: "waiting" | "uploading" | "ready" | "error";
+  progress: number;
+  upload?: Uploaded;
+  error?: string;
+  clip?: Clip;
+};
+
+let nextKey = 1;
+
+/** Make your own (the app's ManualUploadFragment): photos, GIFs and videos into one pack. */
+export default function OwnPack() {
+  const [items, setItems] = useState<Item[]>([]);
+  const [quality, setQuality] = useState<Quality>("best");
+  const [title, setTitle] = useState("");
+  const [author, setAuthor] = useState("");
+  const [trimming, setTrimming] = useState<Item | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const [full, setFull] = useState(false);
+  const dragFrom = useRef<number | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const job = useJob();
+  const busy = job.busy;
+
+  const update = (key: number, change: Partial<Item>) =>
+    setItems((list) => list.map((it) => (it.key === key ? { ...it, ...change } : it)));
+
+  // Uploads run a few at a time, in the order the files were added.
+  const queue = useRef<Item[]>([]);
+  const active = useRef(0);
+
+  function pump() {
+    while (active.current < UPLOADS_AT_ONCE && queue.current.length) {
+      const it = queue.current.shift()!;
+      active.current += 1;
+      update(it.key, { state: "uploading" });
+      uploadFile(it.file, (p) => update(it.key, { progress: p }))
+        .then((up) => {
+          const clip =
+            up.kind === "video"
+              ? { start: 0, length: Math.min(up.duration_ms ?? DEFAULT_CLIP_MS, DEFAULT_CLIP_MS) }
+              : undefined;
+          update(it.key, { state: "ready", upload: up, progress: 1, clip });
+        })
+        .catch((err) =>
+          update(it.key, {
+            state: "error",
+            error: err instanceof ApiError ? err.message : "This file couldn't be added.",
+          }),
+        )
+        .finally(() => {
+          active.current -= 1;
+          pump();
+        });
+    }
+  }
+
+  // Object URLs are let go when their tiles go.
+  const urls = useRef(new Set<string>());
+  useEffect(() => {
+    const live = new Set(items.map((it) => it.url));
+    for (const u of urls.current) if (!live.has(u)) URL.revokeObjectURL(u);
+    urls.current = live;
+  }, [items]);
+  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
+
+  function add(files: Iterable<File>) {
+    const room = MAX_PACK - items.length;
+    const chosen = [...files].filter((f) => f.size > 0);
+    setFull(chosen.length > room);
+    const added = chosen.slice(0, Math.max(room, 0)).map<Item>((file) => ({
+      key: nextKey++,
+      file,
+      url: URL.createObjectURL(file),
+      video: file.type.startsWith("video/"),
+      state: "waiting",
+      progress: 0,
+    }));
+    if (!added.length) return;
+    setItems((list) => [...list, ...added]);
+    queue.current.push(...added);
+    pump();
+  }
+
+  // Pictures pasted anywhere on the page are added too.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const files = [...(e.clipboardData?.files ?? [])];
+      if (files.length) add(files);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  });
+
+  function remove(key: number) {
+    setFull(false);
+    queue.current = queue.current.filter((it) => it.key !== key);
+    setItems((list) => list.filter((it) => it.key !== key));
+  }
+
+  function move(from: number, to: number) {
+    if (from === to) return;
+    setItems((list) => {
+      const next = [...list];
+      const [it] = next.splice(from, 1);
+      next.splice(to, 0, it);
+      return next;
+    });
+  }
+
+  const ready = items.filter((it) => it.state === "ready");
+  const uploading = items.some((it) => it.state === "waiting" || it.state === "uploading");
+
+  const convert = () =>
+    job.start(() =>
+      startOwnJob({
+        items: ready.map((it) => ({
+          upload: it.upload!.id,
+          ...(it.clip ? { start_ms: it.clip.start, length_ms: it.clip.length } : {}),
+        })),
+        quality,
+        title: title || "My stickers",
+        author,
+      }),
+    );
+
+  return (
+    <section className="pack own">
+      <div
+        className={`card dropzone rise${dragOver ? " over" : ""}`}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("Files")) {
+            e.preventDefault();
+            setDragOver(true);
+          }
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => {
+          setDragOver(false);
+          if (e.dataTransfer.files.length) {
+            e.preventDefault();
+            add(e.dataTransfer.files);
+          }
+        }}
+      >
+        <input
+          ref={picker}
+          type="file"
+          accept={ACCEPT}
+          multiple
+          hidden
+          aria-label="Choose photos, GIFs or videos"
+          onChange={(e) => {
+            if (e.target.files) add(e.target.files);
+            e.target.value = "";
+          }}
+        />
+
+        {items.length === 0 ? (
+          <div className="drop-empty">
+            <Mascot art="mascot_empty" className="drop-mascot" />
+            <h2>Your own stickers</h2>
+            <p className="note">
+              Photos, GIFs and videos. Drop them here, paste them, or choose them. Up to {MAX_PACK}{" "}
+              in a pack; videos are cut to 10 seconds or less.
+            </p>
+            <button type="button" className="button" onClick={() => picker.current?.click()}>
+              Choose files
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="tools">
+              <h2>Your stickers</h2>
+              <span className="picked" aria-live="polite">
+                {ready.length} of {items.length} ready · up to {MAX_PACK}
+              </span>
+            </div>
+            <ul className="grid own-grid">
+              {items.map((it, i) => (
+                <li
+                  key={it.key}
+                  draggable={!busy}
+                  onDragStart={() => (dragFrom.current = i)}
+                  onDragOver={(e) => {
+                    if (dragFrom.current !== null) e.preventDefault();
+                  }}
+                  onDrop={(e) => {
+                    if (dragFrom.current === null) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    move(dragFrom.current, i);
+                    dragFrom.current = null;
+                  }}
+                  onDragEnd={() => (dragFrom.current = null)}
+                >
+                  <div className={`own-tile ${it.state}`}>
+                    {it.video ? (
+                      <video src={it.url} muted playsInline preload="metadata" />
+                    ) : (
+                      <img src={it.url} alt="" />
+                    )}
+                    {it.state === "uploading" || it.state === "waiting" ? (
+                      <span className="tile-progress" aria-label="Uploading">
+                        <span style={{ width: `${Math.round(it.progress * 100)}%` }} />
+                      </span>
+                    ) : null}
+                    {it.upload?.kind === "animated" && <span className="badge">GIF</span>}
+                    {it.clip && <span className="badge">{formatTime(it.clip.length)}</span>}
+                    {it.state === "error" && (
+                      <span className="tile-error" title={it.error}>
+                        !
+                      </span>
+                    )}
+                    <button type="button" className="tile-remove" disabled={busy}
+                      aria-label={`Remove ${it.file.name}`} onClick={() => remove(it.key)}>
+                      ×
+                    </button>
+                    {it.clip && it.state === "ready" && (
+                      <button type="button" className="tile-trim" disabled={busy}
+                        onClick={() => setTrimming(it)}>
+                        Trim
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+              {items.length < MAX_PACK && (
+                <li>
+                  <button type="button" className="own-add" disabled={busy}
+                    aria-label="Add more files" onClick={() => picker.current?.click()}>
+                    +
+                  </button>
+                </li>
+              )}
+            </ul>
+            {items.some((it) => it.state === "error") && (
+              <p className="note">
+                {items.filter((it) => it.state === "error").map((it) => `${it.file.name}: ${it.error}`).join(" ")}
+              </p>
+            )}
+          </>
+        )}
+        {full && <p className="note">A pack holds {MAX_PACK} stickers, so some files weren't added.</p>}
+      </div>
+
+      {items.length > 0 && (
+        <>
+          <PackOptions title={title} setTitle={setTitle} author={author} setAuthor={setAuthor}
+            quality={quality} setQuality={setQuality} />
+
+          <button type="button" className="primary" onClick={convert}
+            disabled={busy || uploading || ready.length < MIN_PACK}>
+            {busy
+              ? "Converting…"
+              : uploading
+                ? "Uploading…"
+                : `Make ${ready.length} sticker${ready.length === 1 ? "" : "s"}`}
+          </button>
+          {ready.length < MIN_PACK && !uploading && !busy && (
+            <p className="note">Add at least {MIN_PACK}: WhatsApp needs 3 stickers in a pack.</p>
+          )}
+        </>
+      )}
+
+      <JobProgress job={job} title={title || "My stickers"} />
+
+      {trimming?.clip && (
+        <TrimDialog
+          url={trimming.url}
+          durationMs={trimming.upload?.duration_ms ?? null}
+          clip={trimming.clip}
+          onClose={() => setTrimming(null)}
+          onSave={(clip) => {
+            update(trimming.key, { clip });
+            setTrimming(null);
+          }}
+        />
+      )}
+    </section>
+  );
+}

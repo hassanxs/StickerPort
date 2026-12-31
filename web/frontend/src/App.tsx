@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ApiError, openPack, type Source } from "./api";
 import Backdrop from "./Backdrop";
 import Mascot, { type MascotArt } from "./Mascot";
+import OwnPack from "./OwnPack";
 import PackView from "./PackView";
 
 // The app's onboarding pages (OnboardingPageFragment): Porty's art on its stage colour.
@@ -27,12 +28,23 @@ const STEPS: { art: MascotArt; idleFrom?: number; stage: string; title: string; 
   },
 ];
 
+type Mode = "link" | "own";
+
+const modeFromHash = (): Mode => (window.location.hash === "#make" ? "own" : "link");
+
 export default function App() {
+  const [mode, setModeState] = useState<Mode>(modeFromHash);
   const [link, setLink] = useState("");
   const [source, setSource] = useState<Source | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  function setMode(next: Mode) {
+    setModeState(next);
+    setError(null);
+    window.history.replaceState(null, "", next === "own" ? "#make" : window.location.pathname);
+  }
 
   async function open(e: React.FormEvent) {
     e.preventDefault();
@@ -62,77 +74,107 @@ export default function App() {
       </header>
 
       <main>
-        <div className="hero-wrap rise">
-          {/* Porty leans on the import card, as on the app's home screen. */}
-          <Mascot art={source ? "mascot_lean" : "mascot_hello"} className="hero-mascot" />
-          <section className="hero">
-            <p className="eyebrow">From Telegram or Signal</p>
-            <h1>Bring over a sticker pack</h1>
-            <p className="hero-sub">
-              Paste a t.me/addstickers link, or a Signal sticker link. Still, animated and video
-              stickers all make the trip to WhatsApp.
-            </p>
-            <form className="open" onSubmit={open}>
-              <label htmlFor="link" className="sr-only">
-                Pack link
-              </label>
-              <div className="row">
-                <input
-                  id="link"
-                  type="text"
-                  inputMode="url"
-                  autoComplete="off"
-                  placeholder="https://t.me/addstickers/…"
-                  value={link}
-                  onChange={(e) => setLink(e.target.value)}
-                />
-                <button type="submit" disabled={loading || !link.trim()}>
-                  {loading ? <span className="spinner" aria-hidden="true" /> : null}
-                  {loading ? "Opening…" : "Open"}
-                </button>
-              </div>
-            </form>
-          </section>
+        <div className="modes rise" role="tablist" aria-label="What to do">
+          <button type="button" role="tab" aria-selected={mode === "link"}
+            onClick={() => setMode("link")}>
+            From a link
+          </button>
+          <button type="button" role="tab" aria-selected={mode === "own"}
+            onClick={() => setMode("own")}>
+            Make your own
+          </button>
         </div>
 
-        {error &&
-          (offline ? (
-            <section className="card offline rise" role="alert">
-              <Mascot art="mascot_offline" className="offline-mascot" />
-              <div>
-                <h2>No connection</h2>
-                <p className="note">{error}</p>
-              </div>
+        <div className="hero-wrap rise">
+          {/* Porty leans on the import card, as on the app's home screen. */}
+          <Mascot art={source || mode === "own" ? "mascot_lean" : "mascot_hello"}
+            className="hero-mascot" />
+          {mode === "link" ? (
+            <section className="hero">
+              <p className="eyebrow">From Telegram or Signal</p>
+              <h1>Bring over a sticker pack</h1>
+              <p className="hero-sub">
+                Paste a t.me/addstickers link, or a Signal sticker link. Still, animated and video
+                stickers all make the trip to WhatsApp.
+              </p>
+              <form className="open" onSubmit={open}>
+                <label htmlFor="link" className="sr-only">
+                  Pack link
+                </label>
+                <div className="row">
+                  <input
+                    id="link"
+                    type="text"
+                    inputMode="url"
+                    autoComplete="off"
+                    placeholder="https://t.me/addstickers/…"
+                    value={link}
+                    onChange={(e) => setLink(e.target.value)}
+                  />
+                  <button type="submit" disabled={loading || !link.trim()}>
+                    {loading ? <span className="spinner" aria-hidden="true" /> : null}
+                    {loading ? "Opening…" : "Open"}
+                  </button>
+                </div>
+              </form>
             </section>
           ) : (
-            <p className="banner error rise" role="alert">
-              {error}
-            </p>
-          ))}
+            <section className="hero">
+              <p className="eyebrow">Your photos, GIFs and videos</p>
+              <h1>Make your own stickers</h1>
+              <p className="hero-sub">
+                Turn your own pictures and clips into a WhatsApp pack. Videos and GIFs become
+                moving stickers; trim a video to the part you want.
+              </p>
+            </section>
+          )}
+        </div>
 
-        {loading && !source ? (
-          <SkeletonPack />
-        ) : source ? (
-          <PackView key={source.id} source={source} />
+        {mode === "own" ? (
+          <OwnPack />
         ) : (
-          <section className="how">
-            <h2 className="rise">How it works</h2>
-            <ol className="stages">
-              {STEPS.map((s, i) => (
-                <li key={s.art} className="rise" style={{ animationDelay: `${80 + i * 70}ms` }}>
-                  <div className={`stage ${s.stage}`}>
-                    <Mascot art={s.art} idleFrom={s.idleFrom} className="stage-art" />
+          <>
+            {error &&
+              (offline ? (
+                <section className="card offline rise" role="alert">
+                  <Mascot art="mascot_offline" className="offline-mascot" />
+                  <div>
+                    <h2>No connection</h2>
+                    <p className="note">{error}</p>
                   </div>
-                  <h3>{s.title}</h3>
-                  <p className="note">{s.body}</p>
-                </li>
+                </section>
+              ) : (
+                <p className="banner error rise" role="alert">
+                  {error}
+                </p>
               ))}
-            </ol>
-            <p className="tonal note rise">
-              A website can't add stickers to WhatsApp by itself: WhatsApp only takes packs from an
-              app on your phone. That's why you get a file to open.
-            </p>
-          </section>
+
+            {loading && !source ? (
+              <SkeletonPack />
+            ) : source ? (
+              <PackView key={source.id} source={source} />
+            ) : (
+              <section className="how">
+                <h2 className="rise">How it works</h2>
+                <ol className="stages">
+                  {STEPS.map((s, i) => (
+                    <li key={s.art} className="rise" style={{ animationDelay: `${80 + i * 70}ms` }}>
+                      <div className={`stage ${s.stage}`}>
+                        <Mascot art={s.art} idleFrom={s.idleFrom} className="stage-art" />
+                      </div>
+                      <h3>{s.title}</h3>
+                      <p className="note">{s.body}</p>
+                    </li>
+                  ))}
+                </ol>
+                <p className="tonal note rise">
+                  A website can't add stickers to WhatsApp by itself: WhatsApp only takes packs from an
+                  app on your phone. That's why you get a file to open.
+                </p>
+              </section>
+            )}
+
+          </>
         )}
 
         <footer>

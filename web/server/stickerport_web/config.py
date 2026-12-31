@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     # Per visitor (by address): conversions at once, and conversions a day.
     max_active_jobs: int = 2
     max_daily_jobs: int = 40
+    # Files a visitor may upload a day for "Make your own".
+    max_daily_uploads: int = 300
 
     def redis_settings(self) -> RedisSettings:
         return RedisSettings.from_dsn(self.redis_url)
