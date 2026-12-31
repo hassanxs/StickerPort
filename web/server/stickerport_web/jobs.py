@@ -102,9 +102,8 @@ async def _run(redis, clients: Clients, record: dict, job: dict, work: Path, job
     for i, path in pairs:
         clip = record["stickers"][i].get("clip")
         clip_ms = (int(clip[0]), int(clip[1])) if clip else None
-        frames = record["stickers"][i].get("strip")
-        strip = (int(frames[0]), int(frames[1])) if frames else None
-        result = await asyncio.to_thread(convert, path, animated, config, clip_ms, strip)
+        durations = strip_durations(record["stickers"][i])
+        result = await asyncio.to_thread(convert, path, animated, config, clip_ms, durations)
         if result.ok and result.webp:
             out = outputs / f"{i:03d}.webp"
             out.write_bytes(result.webp)
@@ -147,6 +146,16 @@ async def _run(redis, clients: Clients, record: dict, job: dict, work: Path, job
         finished=time.time(),
         stickers=stickers,
     )
+
+
+def strip_durations(sticker: dict[str, Any]) -> list[int] | None:
+    """How long each frame of a browser-made strip shows; older records say (count, ms each)."""
+    if sticker.get("durations"):
+        return [int(ms) for ms in sticker["durations"]]
+    if sticker.get("strip"):
+        count, ms = sticker["strip"]
+        return [int(ms)] * int(count)
+    return None
 
 
 def cutout_dir(data_dir: Path) -> Path:

@@ -96,11 +96,11 @@ export interface Uploaded {
 export function uploadFile(
   file: File,
   onProgress: (fraction: number) => void,
-  strip?: { count: number; ms: number },
+  strip?: { durations: number[] },
 ): Promise<Uploaded> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", strip ? `/api/uploads?frames=${strip.count}&frame_ms=${strip.ms}` : "/api/uploads");
+    xhr.open("POST", strip ? `/api/uploads?durations=${strip.durations.join(",")}` : "/api/uploads");
     xhr.responseType = "json";
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onProgress(e.loaded / e.total);
@@ -184,3 +184,23 @@ export const telegramCodeAvailable = () => call<{ available: boolean }>("/api/te
 
 export const telegramCode = (code: string) =>
   post<{ session: string; name: string }>("/api/telegram/code", { code });
+
+/** The frames of an uploaded GIF or video clip, for the editor: a strip PNG and each frame's time. */
+export async function editorFrames(
+  uploadId: string,
+  clip?: { start: number; length: number },
+): Promise<{ strip: Blob; durations: number[] }> {
+  const q = clip ? `?start_ms=${Math.round(clip.start)}&length_ms=${Math.round(clip.length)}` : "";
+  let res: Response;
+  try {
+    res = await fetch(`/api/uploads/${uploadId}/frames${q}`);
+  } catch {
+    throw new ApiError("Can't reach the server. Check your connection and try again.", true);
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(typeof body?.detail === "string" ? body.detail : "This clip can't be opened for editing.");
+  }
+  const durations = (res.headers.get("X-Durations") ?? "").split(",").map(Number).filter((n) => n > 0);
+  return { strip: await res.blob(), durations };
+}

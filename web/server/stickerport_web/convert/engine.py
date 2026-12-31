@@ -38,14 +38,14 @@ def convert(
     animated_pack: bool,
     config: Config,
     clip_ms: tuple[int, int] | None = None,
-    strip: tuple[int, int] | None = None,
+    durations: list[int] | None = None,
 ) -> Result:
     """The pack decides still or animated, not the file: a GIF can hold a single frame, and a
     still picture in an animated pack is held over two frames."""
     try:
         if not animated_pack:
-            if strip:  # a still pack takes the first frame of browser-drawn ones
-                image = decode_strip(path, strip[0], strip[1])[0].image
+            if durations:  # a still pack takes the first frame of browser-made ones
+                image = decode_strip(path, durations)[0].image
             else:
                 image = decode_still(path)
             webp = encode_still(image, config)
@@ -53,8 +53,8 @@ def convert(
                 limit = config.max_static_bytes // 1024
                 return Result(None, False, f"The picture can't be made smaller than {limit} KB.")
             return Result(webp, False, validate(webp, False, config), image)
-        if strip:  # frames drawn in the browser: (count, ms each)
-            frames = decode_strip(path, strip[0], strip[1], config.target_fps)
+        if durations:  # frames made in the browser, each with its own time
+            frames = decode_strip(path, durations, config.target_fps)
         else:
             frames = decode_frames(path, config.target_fps, clip_ms)
         if not frames:

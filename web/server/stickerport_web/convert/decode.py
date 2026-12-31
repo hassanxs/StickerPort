@@ -102,9 +102,10 @@ def decode_frames(path: Path, fps: int, clip_ms: tuple[int, int] | None = None) 
             return [Frame(decode_still(path), 500)]
 
 
-def decode_strip(path: Path, count: int, frame_ms: int, fps: int | None = None) -> list[Frame]:
-    """Frames drawn in the browser (moving text stickers), sent as one PNG with the frames stacked
-    top to bottom, each frame_ms long."""
+def decode_strip(path: Path, durations: list[int], fps: int | None = None) -> list[Frame]:
+    """Frames made in the browser (moving words, edited GIFs and videos), sent as one PNG with the
+    frames stacked top to bottom; durations says how long each shows, in ms."""
+    count = len(durations)
     try:
         with Image.open(path) as img:
             if img.format != "PNG" or img.size != (STICKER_SIZE, STICKER_SIZE * count):
@@ -115,7 +116,7 @@ def decode_strip(path: Path, count: int, frame_ms: int, fps: int | None = None) 
         raise DecodeError("These frames can't be read.") from e
     size = STICKER_SIZE
     frames = [
-        Frame(strip.crop((0, i * size, size, (i + 1) * size)), frame_ms) for i in range(count)
+        Frame(strip.crop((0, i * size, size, (i + 1) * size)), ms) for i, ms in enumerate(durations)
     ]
     return resample(frames, fps) if fps else frames
 

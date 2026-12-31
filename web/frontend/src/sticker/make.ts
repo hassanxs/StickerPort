@@ -13,7 +13,7 @@ export type Made = {
   file: File;
   /** The first frame, for the tile. */
   preview: Blob;
-  strip?: { count: number; ms: number };
+  strip?: { durations: number[] };
   name: string;
   /** Emojis from the words, for Telegram and My Packs. */
   emoji?: string;
@@ -61,7 +61,7 @@ export async function makeStickers(look: StickerLook, names: string[]): Promise<
     out.push({
       file: new File([blob], `${label}.png`, { type: "image/png" }),
       preview,
-      strip: { count: FRAME_COUNT, ms: FRAME_MS },
+      strip: { durations: Array<number>(FRAME_COUNT).fill(FRAME_MS) },
       name,
       emoji: emojisForWords(l.caption).join(""),
     });

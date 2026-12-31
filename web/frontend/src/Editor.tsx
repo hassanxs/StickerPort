@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { cutout } from "./api";
+import { cutout, editorFrames } from "./api";
 import Mascot from "./Mascot";
 import {
   applyDecorations,
   bubbleLayout,
   composePicture,
   drawDecorations,
+  renderEdited,
   type BubbleStyle,
   type Crop,
   type Decoration,
@@ -22,7 +23,7 @@ import {
   type StickerLook,
 } from "./sticker/look";
 import type { Made } from "./sticker/make";
-import { canvas, SIZE, type Canvas } from "./sticker/render";
+import { canvas, framed, SIZE, unionBounds, visibleBounds, type Canvas } from "./sticker/render";
 import { ColorRow, FontChips } from "./TextStudio";
 import UrduTools from "./UrduTools";
 
@@ -85,7 +86,44 @@ const png = (c: Canvas) =>
  * The app's sticker editor for a picture: crop, rotate and flip; remove the background and fix it
  * with a brush; words at the top and bottom; outline and frame; pen lines, emojis and bubbles.
  */
-export default function Editor(props: { file: File; onDone: (made: Made) => void; onClose: () => void }) {
+/** The frames of a GIF or video being edited, each with how long it shows. */
+type Moving = { frames: Canvas[]; durations: number[] };
+
+/** Cuts a strip of 512 px frames (as the server sends them) into one canvas per frame. */
+async function framesOf(strip: Blob, count: number): Promise<Canvas[]> {
+  const img = await createImageBitmap(strip);
+  const out = Array.from({ length: count }, (_, i) => {
+    const c = canvas(SIZE, SIZE);
+    ctx2d(c).drawImage(img, 0, i * SIZE, SIZE, SIZE, 0, 0, SIZE, SIZE);
+    return c;
+  });
+  img.close();
+  return out;
+}
+
+type Composed = { base: Canvas; preview: Canvas; frames?: Canvas[] };
+
+/**
+ * Every frame cropped, with words, outline, frame and decorations, keeping its own timing; one
+ * size and place for every frame, so the picture doesn't jump inside the frame (composeMoving).
+ */
+function composeMoving(m: Moving, crop: Crop, look: StickerLook, decorations: Decoration[]): Composed | null {
+  const plain = m.frames.map((f) => renderEdited(f, crop, null, look));
+  if (plain.some((p) => !p)) return null;
+  const bounds = look.frame === "NONE" ? null : unionBounds(plain as Canvas[]);
+  const done = (plain as Canvas[]).map((p) => framed(p, look, bounds));
+  const frames = done.map((f) => applyDecorations(f, decorations));
+  return { base: done[0], preview: frames[0], frames };
+}
+
+export default function Editor(props: {
+  file: File;
+  /** A GIF or video upload to edit frame by frame, with the part of a video to use. */
+  moving?: { uploadId: string; clip?: { start: number; length: number } };
+  onDone: (made: Made) => void;
+  onClose: () => void;
+}) {
+  const [moving, setMoving] = useState<Moving | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [source, setSource] = useState<Canvas | null>(null);
   const [failed, setFailed] = useState(false);
@@ -112,6 +150,21 @@ export default function Editor(props: { file: File; onDone: (made: Made) => void
     const d = dialog.current;
     if (d && typeof d.showModal === "function" && !d.open) d.showModal();
     setDraw({ selected: -1, mode: "pen" });
+    if (props.moving) {
+      // a moving picture: its frames from the server, the crop around what can be seen in any
+      editorFrames(props.moving.uploadId, props.moving.clip)
+        .then(async ({ strip, durations }) => {
+          const frames = await framesOf(strip, durations.length);
+          const seen = unionBounds(frames) ?? visibleBounds(frames[0]);
+          setMoving({ frames, durations });
+          mask.current = opaqueMask(SIZE, SIZE);
+          setMaskCanvas(mask.current);
+          setSource(frames[0]);
+          setCrop(seen ?? { left: 0, top: 0, right: SIZE, bottom: SIZE });
+        })
+        .catch(() => setFailed(true));
+      return;
+    }
     loadPicture(props.file)
       .then((c) => {
         mask.current = opaqueMask(c.width, c.height);
@@ -120,21 +173,26 @@ export default function Editor(props: { file: File; onDone: (made: Made) => void
         setCrop({ left: 0, top: 0, right: c.width, bottom: c.height });
       })
       .catch(() => setFailed(true));
-  }, [props.file]);
+  }, [props.file, props.moving]);
 
   const set = (change: Partial<StickerLook>) => setLook((l) => ({ ...l, ...change }));
 
   // The finished sticker, drawn again a moment after the last change.
-  const [composed, setComposed] = useState<{ base: Canvas; preview: Canvas } | null>(null);
+  const [composed, setComposed] = useState<Composed | null>(null);
   useEffect(() => {
     if (!source || !crop) return;
+    // every frame is drawn again for a moving picture, so it waits a little longer (as the app does)
     const t = window.setTimeout(async () => {
       await loadFont(look.font);
       if (hasUrduLetters(look.caption + look.topCaption)) await loadFont("NASKH");
-      setComposed(composePicture(source, crop, touched ? maskCanvas : null, look, decorations));
-    }, 80);
+      setComposed(
+        moving
+          ? composeMoving(moving, crop, look, decorations)
+          : composePicture(source, crop, touched ? maskCanvas : null, look, decorations),
+      );
+    }, moving ? 300 : 80);
     return () => window.clearTimeout(t);
-  }, [source, crop, look, decorations, touched, maskVersion, maskCanvas]);
+  }, [source, crop, look, decorations, touched, maskVersion, maskCanvas, moving]);
 
   function keepUndo() {
     if (!mask.current) return;
@@ -190,6 +248,13 @@ export default function Editor(props: { file: File; onDone: (made: Made) => void
         : { left: w - crop.right, top: crop.top, right: w - crop.left, bottom: crop.bottom };
     mask.current = transform(mask.current);
     setMaskCanvas(mask.current);
+    if (moving) {
+      const frames = moving.frames.map(transform);
+      setMoving({ ...moving, frames });
+      setSource(frames[0]);
+      setCrop(next);
+      return;
+    }
     undo.current = []; // undo copies no longer fit
     setUndoCount(0);
     setSource(transform(source));
@@ -224,9 +289,23 @@ export default function Editor(props: { file: File; onDone: (made: Made) => void
     if (!composed || saving) return;
     setSaving(true);
     try {
+      const name = (props.file.name.replace(/\.[^.]+$/, "") || "edited").slice(0, 40);
+      if (moving && composed.frames) {
+        // the edited frames stacked in one PNG, each keeping its time
+        const strip = canvas(SIZE, SIZE * composed.frames.length);
+        composed.frames.forEach((f, i) => ctx2d(strip).drawImage(f, 0, i * SIZE));
+        const [blob, first] = await Promise.all([png(strip), png(composed.frames[0])]);
+        props.onDone({
+          file: new File([blob], `${name}.png`, { type: "image/png" }),
+          preview: first,
+          name: "",
+          strip: { durations: moving.durations },
+        });
+        dialog.current?.close();
+        return;
+      }
       const finished = applyDecorations(composed.base, decorations);
       const blob = await png(finished);
-      const name = (props.file.name.replace(/\.[^.]+$/, "") || "edited").slice(0, 40);
       props.onDone({ file: new File([blob], `${name}.png`, { type: "image/png" }), preview: blob, name: "" });
       dialog.current?.close();
     } catch {
@@ -271,7 +350,10 @@ export default function Editor(props: { file: File; onDone: (made: Made) => void
                 }}
               />
             )}
-            {(tool === "text" || tool === "outline") && <StickerStage sticker={composed?.preview ?? null} />}
+            {(tool === "text" || tool === "outline") && (
+              <StickerStage sticker={composed?.preview ?? null} frames={composed?.frames}
+                durations={moving?.durations} />
+            )}
             {tool === "draw" && (
               <DrawStage base={composed?.base ?? null} items={decorations} onChange={setDecorations} />
             )}
@@ -280,7 +362,7 @@ export default function Editor(props: { file: File; onDone: (made: Made) => void
 
           <div className="studio-controls">
             <div className="studio-tabs" role="tablist" aria-label="Edit">
-              {TOOLS.map((t) => (
+              {TOOLS.filter((t) => !moving || t.key !== "background").map((t) => (
                 <button key={t.key} type="button" role="tab" aria-selected={tool === t.key}
                   onClick={() => setTool(t.key)}>
                   {t.label}
@@ -579,14 +661,29 @@ function BrushStage(props: {
   );
 }
 
-function StickerStage({ sticker }: { sticker: Canvas | null }) {
+/** The finished sticker; a moving one plays each frame for its own time. */
+function StickerStage(props: { sticker: Canvas | null; frames?: Canvas[]; durations?: number[] }) {
+  const { sticker, frames, durations } = props;
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current?.getContext("2d");
     if (!c) return;
-    c.clearRect(0, 0, SIZE, SIZE);
-    if (sticker) c.drawImage(sticker, 0, 0);
-  }, [sticker]);
+    if (!frames?.length || !durations?.length) {
+      c.clearRect(0, 0, SIZE, SIZE);
+      if (sticker) c.drawImage(sticker, 0, 0);
+      return;
+    }
+    let i = 0;
+    let timer = 0;
+    const show = () => {
+      c.clearRect(0, 0, SIZE, SIZE);
+      c.drawImage(frames[i], 0, 0);
+      timer = window.setTimeout(show, durations[i] ?? 66);
+      i = (i + 1) % frames.length;
+    };
+    show();
+    return () => window.clearTimeout(timer);
+  }, [sticker, frames, durations]);
   return <canvas ref={ref} width={SIZE} height={SIZE} className="preview-canvas" aria-label="Preview" />;
 }
 

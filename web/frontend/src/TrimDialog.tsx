@@ -31,6 +31,8 @@ export default function TrimDialog(props: {
   durationMs: number | null;
   clip: Clip;
   onSave: (clip: Clip) => void;
+  /** Keeps the part and opens it in the editor. */
+  onEdit?: (clip: Clip) => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -109,6 +111,12 @@ export default function TrimDialog(props: {
         <button type="button" className="button outlined" onClick={() => dialog.current?.close()}>
           Cancel
         </button>
+        {props.onEdit && (
+          <button type="button" className="button outlined"
+            onClick={() => props.onEdit?.({ start: from, length: to - from })}>
+            Edit
+          </button>
+        )}
         <button type="button" className="button"
           onClick={() => props.onSave({ start: from, length: to - from })}>
           Save

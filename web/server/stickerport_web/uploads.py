@@ -33,14 +33,14 @@ class Saved:
     path: Path
     kind: str  # "still" | "animated" | "video"
     duration_ms: int | None
-    strip: tuple[int, int] | None = None  # frames drawn in the browser: (count, ms each)
+    durations: list[int] | None = None  # frames made in the browser: each one's time in ms
 
 
 def upload_dir(data_dir: Path, upload_id: str) -> Path:
     return data_dir / "uploads" / upload_id
 
 
-async def save(upload: UploadFile, folder: Path, strip: tuple[int, int] | None = None) -> Saved:
+async def save(upload: UploadFile, folder: Path, durations: list[int] | None = None) -> Saved:
     """Streams [upload] to folder/file, refusing it as soon as it is too big or not a sticker."""
     await asyncio.to_thread(folder.mkdir, parents=True, exist_ok=True)
     path = folder / "file"
@@ -60,14 +60,14 @@ async def save(upload: UploadFile, folder: Path, strip: tuple[int, int] | None =
                     f"This file is over {limit // (1024 * 1024)} MB. Pick a smaller one."
                 )
             f.write(chunk)
-    if strip:
-        return await asyncio.to_thread(_check_strip, path, strip)
+    if durations:
+        return await asyncio.to_thread(_check_strip, path, durations)
     return await asyncio.to_thread(_check, path, source)
 
 
-def _check_strip(path: Path, strip: tuple[int, int]) -> Saved:
-    """A moving sticker drawn in the browser: a PNG of `count` 512 px frames stacked."""
-    count, ms = strip
+def _check_strip(path: Path, durations: list[int]) -> Saved:
+    """A moving sticker made in the browser: a PNG of 512 px frames stacked, one per duration."""
+    count = len(durations)
     try:
         with Image.open(path) as img:
             ok = img.format == "PNG" and img.size == (STICKER_SIZE, STICKER_SIZE * count)
@@ -75,7 +75,7 @@ def _check_strip(path: Path, strip: tuple[int, int]) -> Saved:
         raise UploadError("These frames can't be read.") from e
     if not ok:
         raise UploadError("These frames can't be read.")
-    return Saved(path, "animated", count * ms, (count, ms))
+    return Saved(path, "animated", sum(durations), durations)
 
 
 def _check(path: Path, source: Source) -> Saved:

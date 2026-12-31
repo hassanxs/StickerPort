@@ -241,8 +241,13 @@ ported for Telegram sending. Word lists come from the app by `scripts/port_data.
 removal runs U²-Net (Apache-2.0) in the worker (`cutout.py`, `POST /api/cutout`); the model
 (`~/stickerport/models/u2net.onnx`, 176 MB, sha256 8d10d2f3…b491, from rembg's release v0.0.0) was
 put on the VPS 2027-01-01 with Hassan's OK. Live: about 4 s a picture, worker about 0.5 GB idle and
-under 1 GB while cutting (memory pool off). Not done: editing GIFs and videos frame by frame (the app can; here the editor takes
-still pictures), emoji suggestions from the picture (the app uses ML Kit on the phone).
+under 1 GB while cutting (memory pool off). GIFs, animated WebP, TGS and video clips are edited frame by frame too (2027-01-01), like the
+app's AnimatedSource and composeMoving: `GET /api/uploads/<id>/frames` (`editframes.py`) gives up
+to 60 frames (videos at 15 fps within the chosen clip, opened from the trim dialog's Edit), every
+edit is applied to each frame with one frame box for all, the preview plays each frame for its own
+time, and the result goes back as a strip with one time per frame (`?durations=`). Background
+removal is left out for moving pictures, as in the app. Not done: emoji suggestions from the
+picture (the app uses ML Kit on the phone).
 - Crop, rotate, flip, background removal and brush, draw, emojis, bubbles, top and bottom text,
   Urdu keys, Roman Urdu, emoji suggestions from words.
 

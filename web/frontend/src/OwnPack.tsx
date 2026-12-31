@@ -21,11 +21,13 @@ type Item = {
   error?: string;
   clip?: Clip;
   /** A moving text sticker drawn here: its frames stacked in one PNG. */
-  strip?: { count: number; ms: number };
+  strip?: { durations: number[] };
   /** Words drawn here rather than a file picked. */
   words?: boolean;
   /** Emojis for the sticker, from its words. */
   emoji?: string;
+  /** Made in the editor from a picture, GIF or video. */
+  edited?: boolean;
 };
 
 let nextKey = 1;
@@ -134,6 +136,8 @@ export default function OwnPack() {
       state: "waiting",
       progress: 0,
       words: false,
+      strip: made.strip,
+      edited: true,
     };
     setItems((list) => list.map((x) => (x.key === key ? it : x)));
     queue.current.push(it);
@@ -271,8 +275,8 @@ export default function OwnPack() {
                       </span>
                     ) : null}
                     {it.upload?.kind === "animated" && (
-                      <span className="badge" title={it.strip ? "Moving words" : "Moving picture"}>
-                        {it.strip ? "▶ Aa" : "GIF"}
+                      <span className="badge" title={it.strip ? "Moving, made here" : "Moving picture"}>
+                        {it.strip ? (it.words ? "▶ Aa" : "▶ ✎") : "GIF"}
                       </span>
                     )}
                     {it.clip && <span className="badge">{formatTime(it.clip.length)}</span>}
@@ -286,7 +290,8 @@ export default function OwnPack() {
                       aria-label={`Remove ${it.file.name}`} onClick={() => remove(it.key)}>
                       ×
                     </button>
-                    {it.state === "ready" && it.upload?.kind === "still" && !it.words && (
+                    {it.state === "ready" && !it.words && !it.edited &&
+                      (it.upload?.kind === "still" || (it.upload?.kind === "animated" && !it.strip)) && (
                       <button type="button" className="tile-trim" disabled={busy} onClick={() => setEditing(it)}>
                         Edit
                       </button>
@@ -350,6 +355,11 @@ export default function OwnPack() {
 
       {editing && (
         <Editor file={editing.file} onClose={() => setEditing(null)}
+          moving={
+            editing.upload && editing.upload.kind !== "still"
+              ? { uploadId: editing.upload.id, clip: editing.clip }
+              : undefined
+          }
           onDone={(made) => replaceWith(editing.key, made)} />
       )}
 
@@ -365,6 +375,12 @@ export default function OwnPack() {
           onClose={() => setTrimming(null)}
           onSave={(clip) => {
             update(trimming.key, { clip });
+            setTrimming(null);
+          }}
+          onEdit={(clip) => {
+            // keep the part chosen, then edit it frame by frame (the app's "Edit" in its trim dialog)
+            update(trimming.key, { clip });
+            setEditing({ ...trimming, clip });
             setTrimming(null);
           }}
         />

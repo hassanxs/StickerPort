@@ -17,8 +17,9 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
 
-from stickerport_web import __version__, cutout, logs, store, tgsend, uploads
+from stickerport_web import __version__, cutout, editframes, logs, store, tgsend, uploads
 from stickerport_web.config import get_settings
+from stickerport_web.convert.decode import DecodeError
 from stickerport_web.convert.rules import Quality
 from stickerport_web.jobs import cutout_dir, job_dir
 from stickerport_web.sources import Clients, SourceError, fetch, lookup, telegram
@@ -259,15 +260,34 @@ async def queue_job(
 # --- make your own -------------------------------------------------------------------------
 
 
+MAX_STRIP_FRAMES = 60
+
+
+def strip_times(frames: int | None, frame_ms: int, durations: str | None) -> list[int] | None:
+    """Each strip frame's time in ms (from frames + frame_ms, or a durations list), or None."""
+    if durations:
+        try:
+            times = [int(x) for x in durations.split(",")]
+        except ValueError as e:
+            raise HTTPException(400, "These frames can't be read.") from e
+        if not 2 <= len(times) <= MAX_STRIP_FRAMES or not all(16 <= t <= 2000 for t in times):
+            raise HTTPException(400, "These frames can't be read.")
+        return times
+    return [frame_ms] * frames if frames else None
+
+
 @app.post("/api/uploads")
 async def upload(
     request: Request,
     file: UploadFile = File(...),  # noqa: B008
-    frames: int | None = Query(None, ge=2, le=48),
+    frames: int | None = Query(None, ge=2, le=MAX_STRIP_FRAMES),
     frame_ms: int = Query(50, ge=20, le=1000),
+    durations: str | None = Query(None, max_length=600),
 ) -> dict[str, Any]:
-    """One of the visitor's own pictures, GIFs or videos, kept for a few hours. With frames, a
-    moving sticker drawn in the browser: a PNG of that many 512 px frames stacked."""
+    """One of the visitor's own pictures, GIFs or videos, kept for a few hours. With frames (each
+    frame_ms long) or durations (one time per frame, comma-separated), a moving sticker made in
+    the browser: a PNG of 512 px frames stacked."""
+    times = strip_times(frames, frame_ms, durations)
     redis = redis_or_503(request)
     refused = await store.count_visitor_upload(
         redis, client_ip(request), get_settings().max_daily_uploads
@@ -277,13 +297,41 @@ async def upload(
     upload_id = store.new_id()
     folder = uploads.upload_dir(get_settings().data_dir, upload_id)
     try:
-        saved = await uploads.save(file, folder, (frames, frame_ms) if frames else None)
+        saved = await uploads.save(file, folder, times)
     except uploads.UploadError as e:
         await asyncio.to_thread(shutil.rmtree, folder, True)
         raise HTTPException(400, str(e)) from e
-    info = {"kind": saved.kind, "duration_ms": saved.duration_ms, "strip": saved.strip}
+    info = {"kind": saved.kind, "duration_ms": saved.duration_ms, "durations": saved.durations}
     await store.put_json(redis, f"upload:{upload_id}", info, ttl=uploads.KEEP_S)
     return {"id": upload_id, "kind": saved.kind, "duration_ms": saved.duration_ms}
+
+
+@app.get("/api/uploads/{upload_id}/frames")
+async def upload_frames(
+    upload_id: str,
+    request: Request,
+    start_ms: int = Query(0, ge=0, le=24 * 3600 * 1000),
+    length_ms: int = Query(editframes.DEFAULT_CLIP_MS, ge=100, le=10_000),
+) -> Response:
+    """The frames of an uploaded GIF or video (its chosen part), for the editor: one PNG of
+    512 px frames stacked, each frame's time in the X-Durations header."""
+    redis = redis_or_503(request)
+    info = await store.get_json(redis, f"upload:{check_id(upload_id)}")
+    if info is None or info["kind"] not in ("animated", "video") or info.get("durations"):
+        raise HTTPException(404, "This file can't be edited frame by frame.")
+    if not await store.within_hourly(redis, client_ip(request), "frames", 60):
+        raise HTTPException(429, "You've opened a lot of clips this hour. Try again later.")
+    path = uploads.upload_dir(get_settings().data_dir, upload_id) / "file"
+    clip = (start_ms, length_ms) if info["kind"] == "video" else None
+    try:
+        png, times = await asyncio.to_thread(editframes.frames_for_editor, path, clip)
+    except (DecodeError, OSError) as e:
+        raise HTTPException(422, "This clip can't be opened for editing.") from e
+    return Response(
+        png,
+        media_type="image/png",
+        headers={"X-Durations": ",".join(map(str, times)), "Cache-Control": "no-store"},
+    )
 
 
 class OwnItem(BaseModel):
@@ -317,7 +365,7 @@ async def start_own_job(body: OwnJobIn, request: Request) -> dict[str, str]:
             "ref": item.upload, "thumb": None, "emoji": item.emoji,
             "animated": None if info["kind"] == "still" else True,
             "clip": [item.start_ms, item.length_ms or 3000] if video else None,
-            "strip": info.get("strip"),
+            "durations": info.get("durations"),
         })  # fmt: skip
     record = {"kind": "own", "name": "", "title": body.title, "author": body.author,
               "stickers": stickers}  # fmt: skip

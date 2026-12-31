@@ -194,3 +194,43 @@ async def test_cutout_says_when_not_set_up(
     png = samples.still_png(setup["tmp"] / "a.png").read_bytes()  # noqa: ASYNC240
     res = await setup["client"].post("/api/cutout", files={"file": ("a.png", png, "image/png")})
     assert res.status_code == 503 and "set up" in res.json()["detail"]
+
+
+async def test_editor_gets_the_frames_of_a_gif_and_a_video_clip(setup: dict[str, Any]) -> None:
+    client, tmp = setup["client"], setup["tmp"]
+    gif = (await send(client, samples.gif(tmp / "a.gif", frames=12, duration=80))).json()["id"]
+    res = await client.get(f"/api/uploads/{gif}/frames")
+    assert res.status_code == 200 and res.headers["content-type"] == "image/png"
+    times = [int(t) for t in res.headers["x-durations"].split(",")]
+    assert len(times) == 12 and sum(times) == 960
+    from PIL import Image
+
+    strip = Image.open(io.BytesIO(res.content))
+    assert strip.size == (512, 512 * 12)
+
+    video = (await send(client, samples.mp4(tmp / "v.mp4", seconds=8))).json()["id"]
+    res = await client.get(f"/api/uploads/{video}/frames?start_ms=1000&length_ms=2000")
+    times = [int(t) for t in res.headers["x-durations"].split(",")]
+    assert 25 <= len(times) <= 31 and 1900 <= sum(times) <= 2100  # 2 s at 15 fps
+
+    still = (await send(client, samples.still_png(tmp / "s.png"))).json()["id"]
+    assert (await client.get(f"/api/uploads/{still}/frames")).status_code == 404
+
+
+async def test_edited_frames_keep_their_own_times(setup: dict[str, Any]) -> None:
+    client, tmp = setup["client"], setup["tmp"]
+    png = strip_png(tmp / "s.png", 3).read_bytes()  # noqa: ASYNC240
+    files = {"file": ("e.png", png, "image/png")}
+    res = await client.post("/api/uploads?durations=100,300,600", files=files)
+    assert res.status_code == 200 and res.json()["duration_ms"] == 1000
+    assert (await client.post("/api/uploads?durations=100,abc", files=files)).status_code == 400
+    assert (await client.post("/api/uploads?durations=100", files=files)).status_code == 400
+    moving = res.json()["id"]
+    still = (await send(client, samples.still_png(tmp / "a.png"))).json()["id"]
+    items = [{"upload": moving}, {"upload": still}, {"upload": moving}]
+    job_id = (await client.post("/api/own-jobs", json={"items": items, "title": "E"})).json()["id"]
+    ctx = {"redis": setup["redis"], "clients": None, "data_dir": setup["data"]}
+    await jobs.convert_pack(ctx, job_id)
+    pack = await client.get(f"/api/jobs/{job_id}/files/E.wastickers")
+    with zipfile.ZipFile(io.BytesIO(pack.content)) as z:
+        assert 950 <= sum(frame_delays(z.read("sticker_01.webp"))) <= 1050
