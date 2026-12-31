@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ApiError, fileUrl, jobStatus, type JobStatus, type Quality } from "./api";
+import { ApiError, fileUrl, jobSticker, jobStickers, jobStatus, type JobStatus, type Quality } from "./api";
+import { newId, packsChanged, putPack } from "./packs/db";
 import Mascot from "./Mascot";
 
 export const MIN_PACK = 3;
@@ -100,9 +101,36 @@ export function PackOptions(props: {
   );
 }
 
+/** A finished job's stickers kept in My Packs, as the app keeps every pack it makes. */
+async function saveToMyPacks(jobId: string, title: string, author: string, animated: boolean) {
+  const list = await jobStickers(jobId);
+  const stickers = [];
+  for (const s of list) {
+    stickers.push({ id: newId(), webp: await jobSticker(jobId, s.n), emojis: s.emoji ? [s.emoji] : [] });
+  }
+  if (!stickers.length) return;
+  await putPack({ id: newId(), title: title || "Stickers", author, animated, stickers, created: Date.now() });
+  packsChanged();
+}
+
 /** Where a job is: Porty running while it converts, then the downloads and his cheer. */
-export function JobProgress({ job, title }: { job: Job; title: string }) {
+export function JobProgress({ job, title, author = "" }: { job: Job; title: string; author?: string }) {
   const { status, jobId, error } = job;
+  const [kept, setKept] = useState<"saving" | "saved" | "failed" | null>(null);
+  const keptFor = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (status?.status !== "done" || !jobId || keptFor.current === jobId) return;
+    keptFor.current = jobId;
+    let cancelled = false;
+    saveToMyPacks(jobId, title, author, !!status.animated).then(
+      () => !cancelled && setKept("saved"),
+      () => !cancelled && setKept("failed"),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [status, jobId, title, author]);
   const processed = status ? status.done + status.failed : 0;
   return (
     <>
@@ -156,6 +184,12 @@ export function JobProgress({ job, title }: { job: Job; title: string }) {
             Open the .wastickers file in StickerPort on Android, or in a sticker app on iPhone, to
             add it to WhatsApp. The files are deleted an hour after you download them.
           </p>
+          {kept === "saved" && (
+            <p className="note">
+              Kept in <a href="#packs">My packs</a>, to change, download again or send to Telegram.
+            </p>
+          )}
+          {kept === "failed" && <p className="note">It couldn't be kept in My packs, but the downloads work.</p>}
         </div>
       )}
 

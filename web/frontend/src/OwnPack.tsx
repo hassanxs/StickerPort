@@ -24,6 +24,8 @@ type Item = {
   strip?: { count: number; ms: number };
   /** Words drawn here rather than a file picked. */
   words?: boolean;
+  /** Emojis for the sticker, from its words. */
+  emoji?: string;
 };
 
 let nextKey = 1;
@@ -114,6 +116,7 @@ export default function OwnPack() {
       progress: 0,
       strip: m.strip,
       words: true,
+      emoji: m.emoji,
     }));
     if (!added.length) return;
     setItems((list) => [...list, ...added]);
@@ -172,6 +175,7 @@ export default function OwnPack() {
       startOwnJob({
         items: ready.map((it) => ({
           upload: it.upload!.id,
+          ...(it.emoji ? { emoji: it.emoji } : {}),
           ...(it.clip ? { start_ms: it.clip.start, length_ms: it.clip.length } : {}),
         })),
         quality,
@@ -342,7 +346,7 @@ export default function OwnPack() {
         </>
       )}
 
-      <JobProgress job={job} title={title || "My stickers"} />
+      <JobProgress job={job} title={title || "My stickers"} author={author} />
 
       {editing && (
         <Editor file={editing.file} onClose={() => setEditing(null)}

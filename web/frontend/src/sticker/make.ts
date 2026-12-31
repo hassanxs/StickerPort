@@ -7,6 +7,7 @@ import { FRAME_COUNT, FRAME_MS, frames } from "./animate";
 import { loadFont } from "./fonts";
 import { withName, type StickerLook } from "./look";
 import { canvas, compose, renderText, SIZE, type Canvas } from "./render";
+import { emojisForWords } from "./urdu";
 
 export type Made = {
   file: File;
@@ -14,6 +15,8 @@ export type Made = {
   preview: Blob;
   strip?: { count: number; ms: number };
   name: string;
+  /** Emojis from the words, for Telegram and My Packs. */
+  emoji?: string;
 };
 
 const png = (c: Canvas) =>
@@ -41,7 +44,12 @@ export async function makeStickers(look: StickerLook, names: string[]): Promise<
     const label = (l.caption.trim().split("\n")[0] || "words").slice(0, 24);
     if (l.motion === "NONE") {
       const still = await png(stillOf(l));
-      out.push({ file: new File([still], `${label}.png`, { type: "image/png" }), preview: still, name });
+      out.push({
+        file: new File([still], `${label}.png`, { type: "image/png" }),
+        preview: still,
+        name,
+        emoji: emojisForWords(l.caption).join(""),
+      });
       continue;
     }
     const all = framesOf(l);
@@ -55,6 +63,7 @@ export async function makeStickers(look: StickerLook, names: string[]): Promise<
       preview,
       strip: { count: FRAME_COUNT, ms: FRAME_MS },
       name,
+      emoji: emojisForWords(l.caption).join(""),
     });
   }
   return out;

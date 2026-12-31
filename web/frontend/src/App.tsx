@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiError, openPack, type Source } from "./api";
 import Backdrop from "./Backdrop";
 import Mascot, { type MascotArt } from "./Mascot";
+import MyPacks from "./MyPacks";
 import OwnPack from "./OwnPack";
 import PackView from "./PackView";
 
@@ -28,9 +29,10 @@ const STEPS: { art: MascotArt; idleFrom?: number; stage: string; title: string; 
   },
 ];
 
-type Mode = "link" | "own";
+type Mode = "link" | "own" | "packs";
 
-const modeFromHash = (): Mode => (window.location.hash === "#make" ? "own" : "link");
+const modeFromHash = (): Mode =>
+  window.location.hash === "#make" ? "own" : window.location.hash === "#packs" ? "packs" : "link";
 
 export default function App() {
   const [mode, setModeState] = useState<Mode>(modeFromHash);
@@ -43,8 +45,16 @@ export default function App() {
   function setMode(next: Mode) {
     setModeState(next);
     setError(null);
-    window.history.replaceState(null, "", next === "own" ? "#make" : window.location.pathname);
+    const hash = next === "own" ? "#make" : next === "packs" ? "#packs" : "";
+    window.history.replaceState(null, "", hash || window.location.pathname);
   }
+
+  // links such as "My packs" in a finished conversion switch the tab
+  useEffect(() => {
+    const onHash = () => setModeState(modeFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   async function open(e: React.FormEvent) {
     e.preventDefault();
@@ -83,13 +93,26 @@ export default function App() {
             onClick={() => setMode("own")}>
             Make your own
           </button>
+          <button type="button" role="tab" aria-selected={mode === "packs"}
+            onClick={() => setMode("packs")}>
+            My packs
+          </button>
         </div>
 
         <div className="hero-wrap rise">
           {/* Porty leans on the import card, as on the app's home screen. */}
           <Mascot art={source || mode === "own" ? "mascot_lean" : "mascot_hello"}
             className="hero-mascot" />
-          {mode === "link" ? (
+          {mode === "packs" ? (
+            <section className="hero">
+              <p className="eyebrow">Kept in this browser</p>
+              <h1>My packs</h1>
+              <p className="hero-sub">
+                Rename them, choose the tray icon and emojis, reorder, merge, download again as
+                .wastickers, or send them to Telegram.
+              </p>
+            </section>
+          ) : mode === "link" ? (
             <section className="hero">
               <p className="eyebrow">From Telegram or Signal</p>
               <h1>Bring over a sticker pack</h1>
@@ -130,7 +153,9 @@ export default function App() {
           )}
         </div>
 
-        {mode === "own" ? (
+        {mode === "packs" ? (
+          <MyPacks />
+        ) : mode === "own" ? (
           <OwnPack />
         ) : (
           <>

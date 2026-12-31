@@ -96,7 +96,7 @@ export default function PackView({ source }: { source: Source }) {
         <p className="note">Pick at least {MIN_PACK} stickers: WhatsApp needs 3 in a pack.</p>
       )}
 
-      <JobProgress job={job} title={title || source.title} />
+      <JobProgress job={job} title={title || source.title} author={author} />
     </section>
   );
 }

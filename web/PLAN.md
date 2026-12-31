@@ -246,6 +246,17 @@ still pictures), emoji suggestions from the picture (the app uses ML Kit on the 
   Urdu keys, Roman Urdu, emoji suggestions from words.
 
 ### Phase 5: Telegram and pack tools
+
+Built 2027-01-01. My Packs (`MyPacks.tsx`, `packs/`): every finished pack is kept in the browser
+(IndexedDB) with its stickers and emojis; rename, author, tray icon from any sticker, emojis per
+sticker, drag to reorder, delete with undo, move or copy stickers to another pack of the same kind
+(or a new one), merge, delete a pack with undo, download as .wastickers (split 3..30 like the app,
+tray made in the browser), and open a .wastickers file (drop or choose). Send to Telegram
+(`TelegramSend.tsx`, `tgsend.py`): Telegram Login Widget checked with the bot token, a signed
+30-day session in the browser, the worker uploads each sticker (still ones as static WebP, moving
+ones as VP9 WebM video stickers up to 3 s and 256 KB, which the app doesn't do) and makes
+`<name>_by_<bot>` with emojis from the source pack or the words. Needs BotFather
+`/setdomain stickerport.x.org.pk` (Hassan) before the Login Widget works.
 - Telegram login, send a pack to Telegram, add to an existing Telegram pack.
 - My Packs tools. Open a .wastickers file.
 

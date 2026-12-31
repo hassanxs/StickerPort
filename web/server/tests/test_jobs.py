@@ -115,6 +115,12 @@ async def test_pack_end_to_end(setup: dict[str, Any]) -> None:
             assert validate(webp, True, config) is None, name
             assert len(frame_delays(webp)) >= 2  # the still picture too: the pack is animated
 
+    listed = (await client.get(f"/api/jobs/{job_id}/stickers")).json()
+    assert len(listed) == 35 and listed[0] == {"n": 0, "emoji": "🙂"}
+    one = await client.get(f"/api/jobs/{job_id}/stickers/34")
+    assert one.status_code == 200 and one.content[:4] == b"RIFF"
+    assert (await client.get(f"/api/jobs/{job_id}/stickers/35")).status_code == 404
+
     redis = setup["redis"]
     assert (await store.get_job(redis, job_id) or {}).get("downloaded")
     assert not (setup["data"] / "jobs" / job_id / "in").exists()  # sources deleted

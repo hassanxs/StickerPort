@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
 
-from stickerport_web import __version__, cutout, logs, store, uploads
+from stickerport_web import __version__, cutout, logs, store, tgsend, uploads
 from stickerport_web.config import get_settings
 from stickerport_web.convert.rules import Quality
 from stickerport_web.jobs import cutout_dir, job_dir
@@ -257,6 +257,8 @@ async def upload(
 
 class OwnItem(BaseModel):
     upload: str = Field(max_length=32)
+    # emojis for the sticker (from its words), kept for Telegram and My Packs
+    emoji: str = Field("", max_length=32)
     # The part of a video to use; ignored for pictures and GIFs.
     start_ms: int = Field(0, ge=0, le=24 * 3600 * 1000)
     length_ms: int | None = Field(None, ge=100, le=10_000)
@@ -281,7 +283,7 @@ async def start_own_job(body: OwnJobIn, request: Request) -> dict[str, str]:
             raise HTTPException(404, "Some files have expired. Add them again.")
         video = info["kind"] == "video"
         stickers.append({
-            "ref": item.upload, "thumb": None, "emoji": "😀",
+            "ref": item.upload, "thumb": None, "emoji": item.emoji,
             "animated": None if info["kind"] == "still" else True,
             "clip": [item.start_ms, item.length_ms or 3000] if video else None,
             "strip": info.get("strip"),
@@ -301,6 +303,29 @@ async def job_status(job_id: str, request: Request) -> dict[str, Any]:
         raise HTTPException(404, "This conversion has expired.")
     keys = ("status", "total", "done", "failed", "error", "files", "animated")
     return {k: job.get(k) for k in keys}
+
+
+@app.get("/api/jobs/{job_id}/stickers")
+async def job_stickers(job_id: str, request: Request) -> list[dict[str, Any]]:
+    """The finished stickers of a job, in order, with their emojis (for saving to My Packs)."""
+    redis = redis_or_503(request)
+    job = await store.get_job(redis, check_id(job_id))
+    if job is None or job.get("status") != "done":
+        raise HTTPException(404, "Not found.")
+    return [{"n": n, "emoji": s["emoji"]} for n, s in enumerate(job.get("stickers") or [])]
+
+
+@app.get("/api/jobs/{job_id}/stickers/{n}")
+async def job_sticker(job_id: str, n: int, request: Request) -> FileResponse:
+    redis = redis_or_503(request)
+    job = await store.get_job(redis, check_id(job_id))
+    made = (job or {}).get("stickers") or []
+    if job is None or job.get("status") != "done" or not 0 <= n < len(made):
+        raise HTTPException(404, "Not found.")
+    path = job_dir(get_settings().data_dir, job_id) / "out" / made[n]["file"]
+    if not await asyncio.to_thread(path.is_file):
+        raise HTTPException(404, "This sticker has been deleted.")
+    return FileResponse(path, media_type="image/webp")
 
 
 @app.get("/api/jobs/{job_id}/files/{name}")
@@ -359,3 +384,95 @@ async def remove_background(request: Request, file: UploadFile = File(...)) -> R
     finally:
         await asyncio.to_thread(out.unlink, True)
     return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+# --- send to Telegram ----------------------------------------------------------------------
+
+
+def bot_token() -> str:
+    token = get_settings().telegram_bot_token
+    if token is None:
+        raise HTTPException(503, "Telegram isn't set up on this server yet.")
+    return token.get_secret_value()
+
+
+@app.get("/api/telegram/bot")
+async def telegram_bot(request: Request) -> dict[str, str]:
+    """The bot's @username, for the Login Widget."""
+    bot = tgsend.Bot(bot_token(), request.app.state.clients.http)
+    try:
+        return {"username": await bot.username()}
+    except tgsend.SendError as e:
+        raise HTTPException(502, str(e)) from e
+
+
+class TelegramLoginIn(BaseModel):
+    id: int
+    first_name: str = Field("", max_length=256)
+    last_name: str = Field("", max_length=256)
+    username: str = Field("", max_length=64)
+    photo_url: str = Field("", max_length=512)
+    auth_date: int
+    hash: str = Field(max_length=128)
+
+
+@app.post("/api/telegram/login")
+async def telegram_login(body: TelegramLoginIn) -> dict[str, str]:
+    """Checks a Login Widget answer and gives a session token; nothing about the user is kept."""
+    token = bot_token()
+    try:
+        user_id = tgsend.verify_login(body.model_dump(), token)
+    except tgsend.SendError as e:
+        raise HTTPException(401, str(e)) from e
+    return {"session": tgsend.make_session(user_id, token), "name": body.first_name}
+
+
+class SendItem(BaseModel):
+    upload: str = Field(max_length=32)
+    emojis: list[str] = Field(default_factory=list, max_length=20)
+
+
+class SendIn(BaseModel):
+    session: str = Field(max_length=80)
+    title: str = Field(min_length=1, max_length=64)
+    items: list[SendItem] = Field(min_length=1, max_length=tgsend.MAX_STICKERS)
+
+
+@app.post("/api/telegram/send")
+async def telegram_send(body: SendIn, request: Request) -> dict[str, str]:
+    """Starts sending uploaded stickers to Telegram as the visitor's own new pack."""
+    redis = redis_or_503(request)
+    token = bot_token()
+    try:
+        user_id = tgsend.check_session(body.session, token)
+    except tgsend.SendError as e:
+        raise HTTPException(401, str(e)) from e
+    for item in body.items:
+        check_id(item.upload)
+        if await store.get_json(redis, f"upload:{item.upload}") is None:
+            raise HTTPException(404, "Some stickers have expired. Make the pack again.")
+    settings = get_settings()
+    send_id = store.new_id()
+    ip = client_ip(request)
+    refused = await store.start_visitor_job(
+        redis, ip, send_id, settings.max_active_jobs, settings.max_daily_jobs
+    )
+    if refused:
+        raise HTTPException(429, refused)
+    task = {
+        "status": "queued", "user": user_id, "title": body.title.strip(), "done": 0,
+        "total": len(body.items), "who": store.ip_key(ip),
+        "items": [i.model_dump() for i in body.items],
+    }  # fmt: skip
+    await store.put_json(redis, f"tgsend:{send_id}", task)
+    await redis.enqueue_job("telegram_send", send_id, _job_id=f"tg-{send_id}")
+    return {"id": send_id}
+
+
+@app.get("/api/telegram/send/{send_id}")
+async def telegram_send_status(send_id: str, request: Request) -> dict[str, Any]:
+    redis = redis_or_503(request)
+    task = await store.get_json(redis, f"tgsend:{check_id(send_id)}")
+    if task is None:
+        raise HTTPException(404, "Not found.")
+    return {k: task.get(k) for k in ("status", "done", "total", "link", "error")}

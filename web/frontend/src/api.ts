@@ -120,6 +120,7 @@ export function uploadFile(
 
 export interface OwnItem {
   upload: string;
+  emoji?: string;
   start_ms?: number;
   length_ms?: number;
 }
@@ -147,3 +148,34 @@ export async function cutout(picture: Blob): Promise<Blob> {
   }
   return res.blob();
 }
+
+// --- My Packs and Telegram ---
+
+export const jobStickers = (jobId: string) => call<{ n: number; emoji: string }[]>(`/api/jobs/${jobId}/stickers`);
+
+export async function jobSticker(jobId: string, n: number): Promise<Blob> {
+  const res = await fetch(`/api/jobs/${jobId}/stickers/${n}`);
+  if (!res.ok) throw new ApiError("A sticker couldn't be saved. Convert the pack again.");
+  return res.blob();
+}
+
+export const telegramBot = () => call<{ username: string }>("/api/telegram/bot");
+
+export const telegramLogin = (user: Record<string, unknown>) =>
+  post<{ session: string; name: string }>("/api/telegram/login", user);
+
+export const telegramSend = (body: {
+  session: string;
+  title: string;
+  items: { upload: string; emojis: string[] }[];
+}) => post<{ id: string }>("/api/telegram/send", body);
+
+export interface SendStatus {
+  status: "queued" | "running" | "done" | "failed";
+  done: number;
+  total: number;
+  link: string | null;
+  error: string | null;
+}
+
+export const telegramSendStatus = (id: string) => call<SendStatus>(`/api/telegram/send/${id}`);

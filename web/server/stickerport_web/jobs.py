@@ -9,7 +9,7 @@ from typing import Any
 
 from PIL import Image
 
-from stickerport_web import cutout, store
+from stickerport_web import cutout, store, tgsend
 from stickerport_web.config import get_settings
 from stickerport_web.convert.decode import is_animated
 from stickerport_web.convert.encode import encode_tray
@@ -98,6 +98,7 @@ async def _run(redis, clients: Clients, record: dict, job: dict, work: Path, job
 
     # 3. Convert one at a time: the worker container has little CPU to spare.
     made: list[Path] = []
+    stickers: list[dict[str, str]] = []  # for My Packs: each finished sticker and its emoji
     for i, path in pairs:
         clip = record["stickers"][i].get("clip")
         clip_ms = (int(clip[0]), int(clip[1])) if clip else None
@@ -108,6 +109,7 @@ async def _run(redis, clients: Clients, record: dict, job: dict, work: Path, job
             out = outputs / f"{i:03d}.webp"
             out.write_bytes(result.webp)
             made.append(out)
+            stickers.append({"file": out.name, "emoji": record["stickers"][i].get("emoji") or ""})
         path.unlink(missing_ok=True)
         await store.add_progress(redis, job_id, ok=result.ok)
 
@@ -137,7 +139,13 @@ async def _run(redis, clients: Clients, record: dict, job: dict, work: Path, job
     await asyncio.to_thread(write_zip, work / zip_name, parts)
     files.append({"name": zip_name, "kind": "zip", "count": len(made)})
     await store.update_job(
-        redis, job_id, status="done", files=files, animated=animated, finished=time.time()
+        redis,
+        job_id,
+        status="done",
+        files=files,
+        animated=animated,
+        finished=time.time(),
+        stickers=stickers,
     )
 
 
@@ -161,6 +169,50 @@ async def cutout_job(ctx: dict[str, Any], token: str) -> dict[str, str]:
         return {"error": "Background removal didn't work. Use the brush instead."}
     finally:
         source.unlink(missing_ok=True)
+
+
+async def telegram_send(ctx: dict[str, Any], send_id: str) -> None:
+    """Uploads the visitor's stickers to Telegram and makes their pack, reporting progress."""
+    redis = ctx["redis"]
+    key = f"tgsend:{send_id}"
+    task = await store.get_json(redis, key)
+    if task is None:
+        return
+    settings = get_settings()
+
+    async def report(**change: Any) -> None:
+        task.update(change)
+        await store.put_json(redis, key, task)
+
+    try:
+        token = settings.telegram_bot_token
+        if token is None:
+            raise tgsend.SendError("Telegram isn't set up on this server yet.")
+        bot = tgsend.Bot(token.get_secret_value(), ctx["clients"].http)
+        await report(status="running")
+        items = []
+        for item in task["items"]:
+            path = upload_dir(ctx["data_dir"], item["upload"]) / "file"
+            if not path.is_file():
+                raise tgsend.SendError("Some stickers have expired. Make the pack again.")
+            data = await asyncio.to_thread(path.read_bytes)
+            prepared = await asyncio.to_thread(tgsend.prepare, data)
+            file_id = await bot.upload(task["user"], prepared)
+            emojis = [e for e in item.get("emojis") or [] if e][:20] or ["🙂"]
+            items.append({"sticker": file_id, "format": prepared.format, "emoji_list": emojis})
+            await report(done=len(items))
+        name = tgsend.set_name(task["title"], await bot.username())
+        await bot.create(task["user"], name, task["title"], items[: tgsend.FIRST_BATCH])
+        for item in items[tgsend.FIRST_BATCH :]:
+            await bot.add(task["user"], name, item)
+        await report(status="done", link=f"https://t.me/addstickers/{name}")
+    except tgsend.SendError as e:
+        await report(status="failed", error=str(e))
+    except Exception:
+        log.exception("telegram send failed")
+        await report(status="failed", error="Sending to Telegram didn't work. Try again.")
+    finally:
+        await store.finish_visitor_job(redis, task["who"], send_id)
 
 
 def _tray(webp: Path) -> bytes:
