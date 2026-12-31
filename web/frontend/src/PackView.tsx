@@ -201,7 +201,7 @@ export default function PackView({ source }: { source: Source }) {
       )}
 
       {status?.status === "done" && jobId && status.files && (
-        <div className="card result rise" ref={(el) => el?.scrollIntoView({ behavior: "smooth", block: "nearest" })}>
+        <div className="card result rise" ref={(el) => el?.scrollIntoView?.({ behavior: "smooth", block: "nearest" })}>
           <h3>Ready</h3>
           {status.failed > 0 && (
             <p className="note">
