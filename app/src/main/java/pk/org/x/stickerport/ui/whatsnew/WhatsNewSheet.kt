@@ -66,7 +66,7 @@ class WhatsNewSheet : BottomSheetDialogFragment() {
          * The versionCode whose features whats_new_items lists. Raise it with the list; a fix-only
          * release keeps it, so people who already saw the list don't get it again.
          */
-        private const val FEATURES_VERSION_CODE = 8
+        private const val FEATURES_VERSION_CODE = 9
 
         /**
          * Shows the sheet once after an update; true when shown. A version older than this feature

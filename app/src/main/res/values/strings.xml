@@ -30,9 +30,9 @@
     <string name="whats_new_got_it">Got it</string>
     <!-- One line per feature: title|what it does and where to find it. Update for each release. -->
     <string-array name="whats_new_items">
-        <item>Urdu stickers|Type Urdu words on a text sticker and they come out in Nastaliq. Gulzar and Naskh are there too.</item>
-        <item>Emojis picked for you|New stickers get emojis from their words or picture. In a pack, tap ⋮, then Suggest emojis.</item>
-        <item>Grow your Telegram pack|Send a pack to Telegram again and its new stickers join the pack you made before.</item>
+        <item>Urdu keys|No Urdu keyboard? Tap اردو on a text sticker or speech bubble to type Urdu letters right in the app.</item>
+        <item>Roman Urdu to Urdu|Type "kya baat hai" and tap the chip to turn it into کیا بات ہے.</item>
+        <item>Crash reports, if you agree|After a crash, the app asks before sending a short report. See report shows exactly what goes.</item>
     </string-array>
     <string name="action_close">Close</string>
     <string name="urdu_keys_chip" translatable="false">اردو</string>
