@@ -25,6 +25,8 @@ class AppPreferences(context: Context) {
         private const val KEY_UPDATE_SKIPPED = "update_skipped_version"
         private const val KEY_QUALITY = "sticker_quality"
         private const val KEY_UPDATE_NOTIFICATIONS = "update_notifications"
+        private const val KEY_OCCASION_REMINDERS = "occasion_reminders"
+        private const val KEY_LAST_REMINDER = "occasion_last_reminder"
         private const val KEY_UPDATE_NOTIFIED = "update_notified_version"
         private const val KEY_UPDATE_SHEET_SHOWN = "update_sheet_shown_version"
         private const val KEY_LAST_SEEN_VERSION = "last_seen_version_code"
@@ -82,6 +84,16 @@ class AppPreferences(context: Context) {
     var updateNotifications: Boolean
         get() = prefs.getBoolean(KEY_UPDATE_NOTIFICATIONS, true)
         set(value) = prefs.edit { putBoolean(KEY_UPDATE_NOTIFICATIONS, value) }
+
+    /** Whether a notification comes before Jumma, Eid, Ramadan, 23 March and 14 August. Off until turned on. */
+    var occasionReminders: Boolean
+        get() = prefs.getBoolean(KEY_OCCASION_REMINDERS, false)
+        set(value) = prefs.edit { putBoolean(KEY_OCCASION_REMINDERS, value) }
+
+    /** The last reminder shown, as "date:reminder", so each one shows once. */
+    var lastReminder: String?
+        get() = prefs.getString(KEY_LAST_REMINDER, null)
+        set(value) = prefs.edit { putString(KEY_LAST_REMINDER, value) }
 
     /** The version a notification was last shown for, so each version notifies once. */
     var notifiedUpdateVersion: String?

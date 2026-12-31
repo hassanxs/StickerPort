@@ -22,6 +22,7 @@ import pk.org.x.stickerport.ui.common.navigateSafely
 import pk.org.x.stickerport.ui.common.requireAppContainer
 import pk.org.x.stickerport.ui.common.simpleViewModelFactory
 import pk.org.x.stickerport.ui.common.stackForLargeText
+import pk.org.x.stickerport.ui.editor.OccasionDay
 import pk.org.x.stickerport.ui.editor.StickerEditorFragment
 import pk.org.x.stickerport.ui.selection.PackToolsUi
 import kotlinx.coroutines.flow.combine
@@ -40,6 +41,9 @@ class ManualUploadFragment : Fragment() {
 
         /** Start with a new text sticker. */
         const val ARG_START_TEXT = "startText"
+
+        /** With [ARG_START_TEXT]: open the occasion sheet first, these days (comma separated names) at the top. */
+        const val ARG_OCCASION_DAYS = "occasionDays"
 
         /** Start by picking one photo, which then opens in the editor. */
         const val ARG_PICK_PHOTO = "pickPhoto"
@@ -136,14 +140,21 @@ class ManualUploadFragment : Fragment() {
         args.getStringArrayList(ARG_SHARED_URIS)?.let { uris ->
             viewModel.addSharedOnce(uris.map(Uri::parse), args.getBoolean(ARG_EDIT_FIRST))
         }
-        if (args.getBoolean(ARG_START_TEXT) && viewModel.claimStart()) openTextEditor()
+        if (args.getBoolean(ARG_START_TEXT) && viewModel.claimStart()) {
+            val days = args.getString(ARG_OCCASION_DAYS).orEmpty().split(',')
+                .mapNotNull { name -> OccasionDay.entries.firstOrNull { it.name == name } }
+            openTextEditor(days)
+        }
         if (args.getBoolean(ARG_PICK_PHOTO) && viewModel.claimStart()) {
             pickOnePhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
     }
 
-    private fun openTextEditor() {
-        navigateSafely(R.id.action_manualUploadFragment_to_stickerEditorFragment, StickerEditorFragment.makeText())
+    private fun openTextEditor(occasionDays: List<OccasionDay> = emptyList()) {
+        navigateSafely(
+            R.id.action_manualUploadFragment_to_stickerEditorFragment,
+            StickerEditorFragment.makeText(occasionDays = occasionDays)
+        )
     }
 
     private fun openPictureEditor(uri: Uri) {
@@ -195,12 +206,14 @@ class ManualUploadFragment : Fragment() {
     }
 
     private fun takeEditorResults() {
-        // The sticker editor hands back (tag, original, edited); the edited picture takes the original's place.
+        // The sticker editor hands back (tag, original, edited, ...); the edited picture takes the original's
+        // place, and a text sticker made for several names comes back as one sticker each.
         findNavController().currentBackStackEntry?.savedStateHandle?.let { handle ->
             handle.getLiveData<Array<String>>(StickerEditorFragment.RESULT_KEY).observe(viewLifecycleOwner) { result ->
-                if (result == null || result.size != EDITOR_RESULT_SIZE) return@observe
+                if (result == null || result.size < EDITOR_RESULT_SIZE) return@observe
                 handle.remove<Array<String>>(StickerEditorFragment.RESULT_KEY)
-                viewModel.takeEdited(result[1].takeIf { it.isNotEmpty() }?.let(Uri::parse), Uri.parse(result[2]))
+                val edited = result.drop(2).map(Uri::parse)
+                viewModel.takeEdited(result[1].takeIf { it.isNotEmpty() }?.let(Uri::parse), edited)
             }
         }
     }

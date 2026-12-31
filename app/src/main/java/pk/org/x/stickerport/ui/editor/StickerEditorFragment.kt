@@ -24,8 +24,9 @@ import pk.org.x.stickerport.ui.common.simpleViewModelFactory
 
 /**
  * Makes one sticker: edits a picture ([ARG_URI]) or makes one of words ([ARG_TEXT]). The finished
- * PNG goes back to the screen that opened the editor through [RESULT_KEY] as
- * (tag, original uri or "", edited uri); the tag is [ARG_TAG], so that screen knows what it asked for.
+ * sticker goes back to the screen that opened the editor through [RESULT_KEY] as
+ * (tag, original uri or "", edited uri, ...): a text sticker for several names gives one edited uri
+ * each. The tag is [ARG_TAG], so that screen knows what it asked for.
  */
 class StickerEditorFragment : Fragment() {
 
@@ -36,6 +37,9 @@ class StickerEditorFragment : Fragment() {
         const val ARG_MOVING = "moving"
         const val ARG_CLIP_START = "clipStart"
         const val ARG_CLIP_LENGTH = "clipLength"
+
+        /** Text stickers: open the occasion sheet first, these days' stickers at the top (day names, comma separated). */
+        const val ARG_OCCASION_DAYS = "occasionDays"
         const val RESULT_KEY = "edited_sticker"
         private const val FIXED_TABS = 4
 
@@ -48,7 +52,8 @@ class StickerEditorFragment : Fragment() {
             ARG_CLIP_LENGTH to (clip?.durationMs ?: -1L)
         )
 
-        fun makeText(tag: String = "") = bundleOf(ARG_TEXT to true, ARG_TAG to tag)
+        fun makeText(tag: String = "", occasionDays: List<OccasionDay> = emptyList()) =
+            bundleOf(ARG_TEXT to true, ARG_TAG to tag, ARG_OCCASION_DAYS to occasionDays.joinToString(",") { it.name })
     }
 
     private var _binding: FragmentStickerEditorBinding? = null
@@ -89,12 +94,13 @@ class StickerEditorFragment : Fragment() {
         })
         binding.btnSave.setOnClickListener { viewModel.save() }
         binding.cropView.onCropChanged = { viewModel.setCrop(it) }
-        binding.brushView.onStrokeStart = { viewModel.strokeStarted() }
+        binding.brushView.onStrokeStart = { viewModel.masks.keepUndo() }
         binding.brushView.onStrokeEnd = { viewModel.strokeEnded() }
         panels = EditorPanels(binding, viewModel)
-        binding.panelText.chipOccasions.setOnClickListener {
-            OccasionSheet.show(this) { occasion, name -> panels?.useOccasion(occasion, name) }
-        }
+        binding.panelText.chipOccasions.setOnClickListener { showOccasions() }
+        val days = args.getString(ARG_OCCASION_DAYS).orEmpty().split(',')
+            .mapNotNull { name -> OccasionDay.entries.firstOrNull { it.name == name } }
+        if (textOnly && days.isNotEmpty() && savedInstanceState == null) showOccasions(days) // once, not after rotating
         player = FramePlayer(listOf(binding.imgStage, binding.imgPreview))
         setUpTabs(textOnly, args.getBoolean(ARG_MOVING))
 
@@ -104,9 +110,14 @@ class StickerEditorFragment : Fragment() {
                 EditorEvent.CutoutDownloading -> snack(R.string.editor_cutout_downloading)
                 EditorEvent.CutoutUnavailable -> snack(R.string.editor_cutout_unavailable)
                 EditorEvent.NoSubject -> snack(R.string.editor_cutout_none)
+                is EditorEvent.SavingMany -> snack(resources.getQuantityString(R.plurals.names_saving, event.count, event.count))
                 is EditorEvent.Saved -> sendResult(args.getString(ARG_TAG).orEmpty(), uri, event)
             }
         }
+    }
+
+    private fun showOccasions(first: List<OccasionDay> = emptyList()) {
+        OccasionSheet.show(this, first) { occasion, names -> panels?.useOccasion(occasion, names) }
     }
 
     private fun setUpTabs(textOnly: Boolean, moving: Boolean) {
@@ -145,7 +156,7 @@ class StickerEditorFragment : Fragment() {
         showPictures(state)
         renderStage(state)
         panels?.render(state)
-        binding.btnSave.isEnabled = state.preview != null && !state.cutting
+        binding.btnSave.isEnabled = state.preview != null && !state.cutting && !state.saving
     }
 
     /** Hands the picture, and the mask after changes made outside the brush, to the crop and brush views. */
@@ -201,15 +212,17 @@ class StickerEditorFragment : Fragment() {
     }
 
     private fun sendResult(tag: String, original: Uri?, event: EditorEvent.Saved) {
-        val look = viewModel.state.value.look
-        StickerWords.remember(Uri.fromFile(event.file).toString(), "${look.topCaption} ${look.caption}".trim())
+        val edited = event.files.map { Uri.fromFile(it).toString() }
+        edited.zip(event.words).forEach { (file, words) -> StickerWords.remember(file, words) }
         findNavController().previousBackStackEntry?.savedStateHandle?.set(
-            RESULT_KEY, arrayOf(tag, original?.toString().orEmpty(), Uri.fromFile(event.file).toString())
+            RESULT_KEY, (listOf(tag, original?.toString().orEmpty()) + edited).toTypedArray()
         )
         findNavController().navigateUp()
     }
 
-    private fun snack(message: Int) {
+    private fun snack(message: Int) = snack(getString(message))
+
+    private fun snack(message: String) {
         Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).setAnchorView(binding.panel).show()
     }
 

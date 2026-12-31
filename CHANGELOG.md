@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- One sticker for many names: type several names, separated by commas, when you pick an occasion sticker or tap Names on a text sticker, and Done makes one sticker for each.
+- Frames on photo stickers: the moon, mosque, hearts, flag, card and other frames now go around pictures, GIFs and videos too.
+- Saved styles: Save style keeps the font, colours, outline, frame and motion; tap a saved style to put it on any sticker. Hold one to delete it.
+- Occasion reminders, off until you turn them on in Settings: a note on Friday morning and before Ramadan, Eid, Eid ul Adha, 23 March and 14 August. Tapping it opens a new sticker with that day's ready-made stickers first.
+
 ## [1.8.0] - 2026-12-31
 
 ### Added

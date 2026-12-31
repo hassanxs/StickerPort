@@ -30,6 +30,7 @@ import pk.org.x.stickerport.engine.StickerQuality
 import pk.org.x.stickerport.databinding.FragmentSettingsBinding
 import pk.org.x.stickerport.ui.common.collectWithLifecycle
 import pk.org.x.stickerport.ui.common.requireAppContainer
+import pk.org.x.stickerport.reminder.ReminderScheduler
 import pk.org.x.stickerport.update.AppRelease
 import pk.org.x.stickerport.update.UpdateBottomSheetDialogFragment
 import pk.org.x.stickerport.update.UpdateCheckResult
@@ -161,6 +162,11 @@ class SettingsFragment : Fragment() {
             if (on) askNotificationPermission()
         }
         binding.rowUpdateNotifications.isVisible = isUpdateSourceConfigured()
+        bindSwitchRow(binding.rowOccasionReminders, binding.switchOccasionReminders, prefs.occasionReminders) { on ->
+            prefs.occasionReminders = on
+            ReminderScheduler.apply(requireContext(), on)
+            if (on) askNotificationPermission()
+        }
     }
 
     /** The whole row acts as the switch, for touch and for TalkBack. */

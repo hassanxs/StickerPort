@@ -40,6 +40,8 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
         bindCrop()
         bindBackground()
         bindText()
+        bindNames()
+        StyleChips(binding, viewModel)
         binding.panelOutline.switchOutline.setOnClickListener {
             viewModel.updateLook { it.copy(outline = binding.panelOutline.switchOutline.isChecked) }
         }
@@ -117,10 +119,34 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
         return look.copy(font = pickedFor[urdu] ?: if (urdu) StickerFont.NASTALIQ else StickerFont.BOLD)
     }
 
-    /** Puts a ready-made occasion sticker, with [name] under its words, in place of the words being made. */
-    fun useOccasion(occasion: Occasion, name: String) {
+    /** Puts a ready-made occasion sticker, with [names] under its words, in place of the words being made. */
+    fun useOccasion(occasion: Occasion, names: List<String>) {
         binding.panelText.etText.clearFocus()
-        viewModel.updateLook { occasion.look(name) }
+        viewModel.setNames(names, occasion.look())
+    }
+
+    /** Names under the words of a text sticker; with several, Done makes one sticker for each. */
+    private fun bindNames() {
+        val chip = binding.panelText.chipNames
+        chip.setOnClickListener {
+            NamesDialog.show(
+                chip.context, R.string.names_title, R.string.names_message, viewModel.state.value.names,
+                yes = R.string.names_use, no = R.string.action_cancel
+            ) { viewModel.setNames(it) }
+        }
+        chip.setOnCloseIconClickListener { viewModel.setNames(emptyList()) }
+    }
+
+    private fun renderNames(names: List<String>) {
+        val chip = binding.panelText.chipNames
+        val resources = chip.resources
+        chip.text = when (names.size) {
+            0 -> resources.getString(R.string.names_chip)
+            1 -> names.first()
+            else -> resources.getQuantityString(R.plurals.names_chip_many, names.size, names.size, names.first())
+        }
+        chip.isCloseIconVisible = names.isNotEmpty()
+        chip.closeIconContentDescription = resources.getString(R.string.names_clear)
     }
 
     private fun choiceChip(label: Int, onPick: () -> Unit) = Chip(binding.root.context).apply {
@@ -196,10 +222,10 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
     private fun renderFrame(state: EditorState) {
         val panel = binding.panelText
         val look = state.look
-        panel.chipOccasions.isVisible = state.textOnly
-        panel.scrollFrame.isVisible = state.textOnly
+        panel.rowTextOnly.isVisible = state.textOnly
+        if (state.textOnly) renderNames(state.names)
         frameChips.forEach { (frame, chip) -> chip.isChecked = frame == look.frame }
-        panel.scrollFrameColor.isVisible = state.textOnly && look.frame.shape != FrameShape.NONE
+        panel.scrollFrameColor.isVisible = look.frame.shape != FrameShape.NONE
         frameSwatches.select(look.frameColor)
     }
 

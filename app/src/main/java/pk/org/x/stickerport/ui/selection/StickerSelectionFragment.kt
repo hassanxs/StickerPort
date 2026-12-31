@@ -133,16 +133,16 @@ class StickerSelectionFragment : Fragment() {
         binding.btnMore.setOnClickListener { packTools?.showPackMenu(it) }
     }
 
-    /** The sticker editor hands back (tag, original, edited): a sticker's new picture, or a new sticker. */
+    /** The sticker editor hands back (tag, original, edited, ...): a sticker's new picture, or new stickers. */
     private fun takeEditorResults() {
         val handle = findNavController().currentBackStackEntry?.savedStateHandle ?: return
         handle.getLiveData<Array<String>>(StickerEditorFragment.RESULT_KEY).observe(viewLifecycleOwner) { result ->
-            if (result == null || result.size != EDITOR_RESULT_SIZE) return@observe
+            if (result == null || result.size < EDITOR_RESULT_SIZE) return@observe
             handle.remove<Array<String>>(StickerEditorFragment.RESULT_KEY)
             val tag = result[0]
             val edited = Uri.parse(result[2])
             if (tag == PackToolsUi.TAG_ADD) {
-                viewModel.addStickers(listOf(edited))
+                viewModel.addStickers(result.drop(2).map(Uri::parse)) // a text sticker for several names: one each
             } else if (tag.startsWith(PackToolsUi.TAG_REPLACE)) {
                 val id = tag.removePrefix(PackToolsUi.TAG_REPLACE).toLongOrNull()
                 viewModel.state.value.stickers.firstOrNull { it.entity.id == id }?.let { tools.replacePicture(it.entity, edited) }

@@ -3,6 +3,7 @@ package pk.org.x.stickerport.ui.editor
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import androidx.annotation.StringRes
 import pk.org.x.stickerport.R
@@ -14,7 +15,7 @@ data class Ornament(val emoji: String, val x: Float, val y: Float, val size: Flo
 enum class FrameShape { NONE, CARD, ROUND }
 
 /**
- * A frame around the words of a text sticker. The words fit inside [box]; the frame stays still while
+ * A frame around a sticker's words or picture, which fit inside [box]; the frame stays still while
  * the words move.
  */
 enum class StickerFrame(
@@ -68,15 +69,15 @@ enum class StickerFrame(
     val isFull: Boolean get() = this == NONE
 }
 
-/** Draws a frame with the words of a text sticker. */
+/** Draws a frame around the words or picture of a sticker. */
 object FramePainter {
     private const val CORNER_PX = 84f
     private const val BORDER_PX = 10f
     private const val MAX_FIT_SCALE = 1.5f
 
-    /** The visible part of [sticker] made as big as fits [box], centred there. */
-    fun fitInto(sticker: Bitmap, box: RectF): Bitmap {
-        val bounds = StickerRenderer.visibleBounds(sticker) ?: return sticker
+    /** The visible part of [sticker] (or [part] of it) made as big as fits [box], centred there. */
+    fun fitInto(sticker: Bitmap, box: RectF, part: Rect? = null): Bitmap {
+        val bounds = part ?: StickerRenderer.visibleBounds(sticker) ?: return sticker
         val scale = minOf(box.width() / bounds.width(), box.height() / bounds.height(), MAX_FIT_SCALE)
         val w = bounds.width() * scale
         val h = bounds.height() * scale
@@ -84,6 +85,15 @@ object FramePainter {
         val out = Bitmap.createBitmap(sticker.width, sticker.height, Bitmap.Config.ARGB_8888)
         Canvas(out).drawBitmap(sticker, bounds, dest, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
         return out
+    }
+
+    /** The smallest box holding what can be seen in any of [stickers]; null when nothing can. */
+    fun unionBounds(stickers: List<Bitmap>): Rect? {
+        var all: Rect? = null
+        stickers.forEach { sticker ->
+            StickerRenderer.visibleBounds(sticker)?.let { box -> all = all?.apply { union(box) } ?: Rect(box) }
+        }
+        return all
     }
 
     /** [words] (a whole 512 px sticker, maybe one frame of moving words) inside [look]'s frame. */

@@ -145,17 +145,23 @@ class ManualUploadViewModel(
      * Puts the sticker editor's result in place of the picture it was made from, or adds it when it
      * was made from nothing (a text sticker) or its picture is gone.
      */
-    fun takeEdited(original: Uri?, edited: Uri) {
+    /**
+     * Stickers back from the editor: the first of [edited] takes [original]'s place when that is in the
+     * list; the rest are added while there is room.
+     */
+    fun takeEdited(original: Uri?, edited: List<Uri>) {
+        if (edited.isEmpty()) return
         val replaced = original != null && _items.value.any { it.uri == original }
-        if (replaced) {
-            _items.update { list -> list.map { if (it.uri == original) ManualUploadItem(edited) else it } }
-        } else if (_items.value.size < config.maxPackStickers) {
-            _items.update { it + ManualUploadItem(edited) }
-        } else {
+        if (replaced) _items.update { list -> list.map { if (it.uri == original) ManualUploadItem(edited.first()) else it } }
+        val adding = if (replaced) edited.drop(1) else edited
+        val room = (config.maxPackStickers - _items.value.size).coerceAtLeast(0)
+        val added = adding.take(room)
+        if (added.isNotEmpty()) _items.update { it + added.map { ManualUploadItem(it) } }
+        if (added.size < adding.size) {
             _events.trySend(ManualUploadEvent.ShowMessage(R.string.manual_limit_reached, config.maxPackStickers))
-            return
         }
-        findKinds(listOf(edited)) // a moving text sticker is animated, and cannot be opened in the editor again
+        // a moving text sticker is animated, and cannot be opened in the editor again
+        findKinds((if (replaced) listOf(edited.first()) else emptyList()) + added)
     }
 
     private var startHandled = false

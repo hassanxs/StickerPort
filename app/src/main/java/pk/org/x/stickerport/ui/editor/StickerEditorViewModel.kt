@@ -49,14 +49,22 @@ data class EditorState(
     /** Changes whenever the mask is replaced or changed outside the brush, so the brush view shows it. */
     val maskVersion: Int = 0,
     val canUndo: Boolean = false,
-    val removedSome: Boolean = false
+    val removedSome: Boolean = false,
+    /** Text stickers: names, each put under the words of its own copy; the first one is shown. */
+    val names: List<String> = emptyList(),
+    /** The finished stickers are being written. */
+    val saving: Boolean = false
 )
 
 sealed class EditorEvent {
     object CutoutDownloading : EditorEvent()
     object CutoutUnavailable : EditorEvent()
     object NoSubject : EditorEvent()
-    data class Saved(val file: File) : EditorEvent()
+    /** Making [count] stickers, one for each name. */
+    data class SavingMany(val count: Int) : EditorEvent()
+
+    /** The finished stickers, with the words on each. */
+    data class Saved(val files: List<File>, val words: List<String>) : EditorEvent()
 }
 
 private fun fullCrop(bitmap: Bitmap) = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
@@ -134,9 +142,14 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
         refresh()
     }
 
-    fun setErasing(erasing: Boolean) = _state.update { it.copy(erasing = erasing) }
+    /** Puts [names] under the words, one sticker each; [look], a ready-made sticker, replaces the words being made. */
+    fun setNames(names: List<String>, look: StickerLook? = null) {
+        edited = true
+        _state.update { it.copy(names = names, look = look ?: it.look) }
+        refresh()
+    }
 
-    fun strokeStarted() = masks.keepUndo()
+    fun setErasing(erasing: Boolean) = _state.update { it.copy(erasing = erasing) }
 
     fun strokeEnded() {
         edited = true
@@ -227,15 +240,38 @@ class StickerEditorViewModel(context: Context) : ViewModel() {
         }
     }
 
-    /** Writes the finished sticker (a PNG, or an animated WebP when the words move) and reports it. */
+    /**
+     * Writes the finished sticker (a PNG, or an animated WebP when it moves) and reports it; with
+     * several names, one sticker for each.
+     */
     fun save() {
+        if (_state.value.saving) return
         viewModelScope.launch {
             renderJob?.join()
             val current = _state.value
             if (current.preview == null) return@launch
-            val made = Composed(current.base, current.preview, current.frames, current.frameTimes)
-            val file = withContext(Dispatchers.IO) { StickerComposer.write(made, File(appContext.cacheDir, "edits")) }
-            if (file != null) _events.send(EditorEvent.Saved(file))
+            _state.update { it.copy(saving = true) }
+            val dir = File(appContext.cacheDir, "edits")
+            val many = current.textOnly && current.names.size > 1
+            if (many) _events.send(EditorEvent.SavingMany(current.names.size))
+            val names = if (many) current.names else listOf(current.names.firstOrNull().orEmpty())
+            val files = mutableListOf<File>()
+            val words = mutableListOf<String>()
+            names.forEach { name ->
+                val made = if (many) {
+                    withContext(Dispatchers.Default) { StickerComposer.compose(current.copy(names = listOf(name)), null) }
+                } else {
+                    Composed(current.base, current.preview, current.frames, current.frameTimes)
+                }
+                val file = withContext(Dispatchers.IO) { StickerComposer.write(made, dir) }
+                if (file != null) {
+                    files += file
+                    val look = current.look.withName(name)
+                    words += "${look.topCaption} ${look.caption}".trim()
+                }
+            }
+            _state.update { it.copy(saving = false) }
+            if (files.isNotEmpty()) _events.send(EditorEvent.Saved(files, words))
         }
     }
 

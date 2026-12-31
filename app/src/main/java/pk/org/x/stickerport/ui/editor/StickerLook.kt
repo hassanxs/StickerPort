@@ -135,8 +135,27 @@ data class StickerLook(
     val font: StickerFont = StickerFont.BOLD,
     val textColor: Int = Color.WHITE,
     val motion: TextMotion = TextMotion.NONE,
-    /** Text stickers only: a frame around the words. */
+    /** A frame around the words or the picture. */
     val frame: StickerFrame = StickerFrame.NONE,
     /** The colour of a card or round frame. */
     val frameColor: Int = StickerColors.PAKISTAN_GREEN
 )
+
+/** [this] with [name] on a line of its own under the words. */
+fun StickerLook.withName(name: String): StickerLook =
+    if (name.isBlank()) this else copy(caption = "${caption.trimEnd()}\n${name.trim()}")
+
+/** Names typed for a text sticker: each one gets its own copy of the sticker. */
+object StickerNames {
+    /** As many as one pack holds. */
+    const val MAX = 30
+    private const val MAX_LENGTH = 24
+    private val SEPARATORS = Regex("[,،\\n;]")
+
+    /** The names in [typed], split at commas (English or Urdu), semicolons and new lines. */
+    fun parse(typed: String): List<String> = typed.split(SEPARATORS)
+        .map { it.trim().take(MAX_LENGTH).trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .take(MAX)
+}

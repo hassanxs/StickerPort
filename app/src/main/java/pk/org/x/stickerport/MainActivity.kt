@@ -27,6 +27,8 @@ import pk.org.x.stickerport.ui.importpack.TelegramImportFragment
 import pk.org.x.stickerport.ui.importpack.TelegramLink
 import pk.org.x.stickerport.ui.manual.ManualUploadFragment
 import pk.org.x.stickerport.crash.CrashAsk
+import pk.org.x.stickerport.reminder.Reminder
+import pk.org.x.stickerport.reminder.ReminderNotifier
 import pk.org.x.stickerport.update.UpdateBottomSheetDialogFragment
 import pk.org.x.stickerport.update.UpdateCheckResult
 import pk.org.x.stickerport.update.UpdateNotifier
@@ -198,7 +200,7 @@ class MainActivity : AppCompatActivity() {
      * screen for a .wastickers file opened in or shared from a file manager.
      */
     private fun openSharedLink(intent: Intent?) {
-        if (openShortcut(intent)) return
+        if (openReminder(intent) || openShortcut(intent)) return
         val media = sharedMediaOf(intent)
         val file = sharedFileOf(intent)
         val link = sharedLinkOf(intent)
@@ -223,6 +225,21 @@ class MainActivity : AppCompatActivity() {
                 bundleOf(TelegramImportFragment.ARG_LINK to link)
             )
         }
+    }
+
+    /** An occasion reminder was tapped: a new text sticker, the day's ready-made ones at the top. */
+    private fun openReminder(intent: Intent?): Boolean {
+        val reminder = intent?.getStringExtra(ReminderNotifier.EXTRA_REMINDER)
+            ?.let { name -> Reminder.entries.firstOrNull { it.name == name } } ?: return false
+        intent.removeExtra(ReminderNotifier.EXTRA_REMINDER)
+        navController.navigate(
+            R.id.action_global_manualUploadFragment,
+            bundleOf(
+                ManualUploadFragment.ARG_START_TEXT to true,
+                ManualUploadFragment.ARG_OCCASION_DAYS to reminder.days.joinToString(",") { it.name }
+            )
+        )
+        return true
     }
 
     /** The launcher's long-press shortcuts; true when [intent] was one. */

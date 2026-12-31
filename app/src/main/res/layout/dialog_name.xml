@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A name to put under an occasion sticker's words. -->
+<!-- One line of words to type in a dialog: names for a sticker, or a saved style's name. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -7,6 +7,7 @@
     android:paddingTop="8dp">
 
     <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/layoutName"
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -16,8 +17,8 @@
             android:id="@+id/etName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="textPersonName|textCapWords"
-            android:maxLength="24"
-            android:maxLines="1" />
+            android:inputType="textPersonName|textCapWords|textMultiLine"
+            android:maxLength="400"
+            android:maxLines="5" />
     </com.google.android.material.textfield.TextInputLayout>
 </FrameLayout>

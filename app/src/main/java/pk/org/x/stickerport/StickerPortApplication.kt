@@ -7,6 +7,7 @@ import pk.org.x.stickerport.data.local.AppPreferences
 import pk.org.x.stickerport.di.AppContainer
 import pk.org.x.stickerport.crash.CrashReports
 import pk.org.x.stickerport.ui.editor.BundledFonts
+import pk.org.x.stickerport.reminder.ReminderScheduler
 import pk.org.x.stickerport.update.UpdateScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,7 @@ class StickerPortApplication : Application() {
         container = AppContainer(this)
         BundledFonts.init(this)
         UpdateScheduler.apply(this, container.preferences.updateNotifications)
+        ReminderScheduler.apply(this, container.preferences.occasionReminders)
         // Packs in the bin longer than a week go for good.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { container.packBin.purgeExpired() }
 
