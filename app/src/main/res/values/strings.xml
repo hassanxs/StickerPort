@@ -30,9 +30,9 @@
     <string name="whats_new_got_it">Got it</string>
     <!-- One line per feature: title|what it does and where to find it. Update for each release. -->
     <string-array name="whats_new_items">
-        <item>Urdu keys|No Urdu keyboard? Tap اردو on a text sticker or speech bubble to type Urdu letters right in the app.</item>
-        <item>Roman Urdu to Urdu|Type \"kya baat hai\" and tap the chip to turn it into کیا بات ہے.</item>
-        <item>Crash reports, if you agree|After a crash, the app asks before sending a short report. See report shows exactly what goes.</item>
+        <item>Occasion stickers|Eid, Jumma, Ramadan, Shaadi, Pakistan Day and more, ready made. Tap Occasions on a text sticker and add a name.</item>
+        <item>Frames and motion|Moon, mosque, hearts, flag and other frames. Words can type, wave, swing, drop, beat like a heart and more.</item>
+        <item>More fonts, any colour|Nine new English fonts and six new Urdu ones. The last circle in a colour row picks any colour.</item>
     </string-array>
     <string name="action_close">Close</string>
     <string name="urdu_keys_chip" translatable="false">اردو</string>
