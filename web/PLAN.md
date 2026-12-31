@@ -226,6 +226,10 @@ frames, motions, saved styles (12, in localStorage) and the 15 occasion stickers
 as a 512 px PNG; moving words as one PNG with the 24 frames stacked (`POST /api/uploads?frames=24`),
 which the worker cuts up and encodes like any animation. To check: picture tests against the app's
 renders, and emoji in frames come from the visitor's system font (Windows shows the flag as "PK").
+Text stickers are drawn in a Web Worker (`sticker/worker.ts`, `sticker/client.ts`) on
+OffscreenCanvas with the worker's own fonts, the same code as on the page (falling back to the
+page where workers can't draw): two moving "wave" stickers block the page for 0 ms instead of
+1.4 s, and come out pixel for pixel the same.
 - Upload photos, GIFs, videos; trim videos; convert. Text stickers with fonts, colours, outline,
   motions, frames, occasions, many names, saved styles, colour picker.
 

@@ -6,7 +6,7 @@
 import { FRAME_COUNT, FRAME_MS, frames } from "./animate";
 import { loadFont } from "./fonts";
 import { withName, type StickerLook } from "./look";
-import { canvas, compose, renderText, SIZE, type Canvas } from "./render";
+import { canvas, compose, renderText, SIZE, toPng, type Canvas } from "./render";
 import { emojisForWords } from "./urdu";
 
 export type Made = {
@@ -19,10 +19,7 @@ export type Made = {
   emoji?: string;
 };
 
-const png = (c: Canvas) =>
-  new Promise<Blob>((resolve, reject) =>
-    c.toBlob((b) => (b ? resolve(b) : reject(new Error("The sticker couldn't be drawn."))), "image/png"),
-  );
+const png = (c: Canvas) => toPng(c);
 
 /** The still picture of look (with its frame), as the preview shows it. */
 export const stillOf = (look: StickerLook): Canvas =>

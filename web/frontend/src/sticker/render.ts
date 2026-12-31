@@ -18,11 +18,28 @@ const ALPHA_VISIBLE = 16;
 export type Canvas = HTMLCanvasElement;
 type Ctx = CanvasRenderingContext2D;
 
+/**
+ * A canvas to draw on. In the background worker there is no page, so it is an OffscreenCanvas:
+ * it draws exactly like a page canvas for everything here (only making a PNG differs; see
+ * toPng), so it goes by the same type.
+ */
 export function canvas(w = SIZE, h = SIZE): Canvas {
+  if (typeof document === "undefined") return new OffscreenCanvas(w, h) as unknown as Canvas;
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   return c;
+}
+
+/** The canvas as a PNG, on the page or in the worker. */
+export function toPng(c: Canvas): Promise<Blob> {
+  const off = c as unknown as OffscreenCanvas;
+  if (typeof off.convertToBlob === "function" && typeof document === "undefined") {
+    return off.convertToBlob({ type: "image/png" });
+  }
+  return new Promise((resolve, reject) =>
+    c.toBlob((b) => (b ? resolve(b) : reject(new Error("The sticker couldn't be drawn."))), "image/png"),
+  );
 }
 
 const ctx2d = (c: Canvas): Ctx => c.getContext("2d", { willReadFrequently: true })!;

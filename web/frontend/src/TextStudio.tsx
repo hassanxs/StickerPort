@@ -19,8 +19,8 @@ import {
   type FontKey,
   type StickerLook,
 } from "./sticker/look";
-import { framesOf, makeStickers, stillOf, type Made } from "./sticker/make";
-import type { Canvas } from "./sticker/render";
+import { makeInBackground, previewFrames } from "./sticker/client";
+import { stillOf, type Made } from "./sticker/make";
 import UrduTools from "./UrduTools";
 import { addStyle, applyStyle, loadStyles, MAX_STYLES, removeStyle, styleOf } from "./sticker/styles";
 
@@ -82,7 +82,7 @@ export default function TextStudio(props: { onAdd: (made: Made[]) => void; onClo
     if (!look.caption.trim()) return;
     setMaking(true);
     try {
-      const made = await makeStickers(look, names.slice(0, Math.max(props.room, 1)));
+      const made = await makeInBackground(look, names.slice(0, Math.max(props.room, 1)));
       props.onAdd(made);
       dialog.current?.close();
     } catch {
@@ -316,17 +316,23 @@ export function ColorRow(props: { value: string; onPick: (c: string) => void; la
 /** The live sticker: still words drawn once, moving ones played on a loop at the app's 50 ms. */
 function Preview({ look }: { look: StickerLook }) {
   const screen = useRef<HTMLCanvasElement>(null);
-  const shown = useRef<Canvas[]>([]);
+  const shown = useRef<CanvasImageSource[]>([]);
 
+  // Drawn in the background worker: the old frames keep playing until the new ones are ready.
   useEffect(() => {
     let cancelled = false;
     const t = window.setTimeout(async () => {
-      await loadFont(look.font);
-      if (cancelled || !look.caption.trim()) {
+      if (!look.caption.trim()) {
         shown.current = [];
         return;
       }
-      shown.current = look.motion === "NONE" ? [stillOf(look)] : framesOf(look);
+      const frames = await previewFrames(look);
+      if (cancelled) {
+        frames.forEach((f) => f instanceof ImageBitmap && f.close());
+        return;
+      }
+      shown.current.forEach((f) => f instanceof ImageBitmap && f.close());
+      shown.current = frames;
     }, 120);
     return () => {
       cancelled = true;

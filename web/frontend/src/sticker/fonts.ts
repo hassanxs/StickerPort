@@ -56,7 +56,8 @@ export function loadFont(key: FontKey): Promise<void> {
         : new FontFace(family, `url(${url})`, { weight })
             .load()
             .then((face) => {
-              document.fonts.add(face);
+              // the page's fonts, or the worker's own (each draws with the fonts it loaded)
+              (typeof document !== "undefined" ? document.fonts : (self as unknown as { fonts: FontFaceSet }).fonts).add(face);
             })
             .catch(() => {
               loading.delete(family); // try again next time
