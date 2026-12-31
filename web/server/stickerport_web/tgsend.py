@@ -58,16 +58,24 @@ def verify_login(data: dict[str, str], token: str, now: float | None = None) -> 
 LINK_CODE = re.compile(r"SP-(\d{1,15})-([0-9a-f]{20})")
 
 
-def verify_link_code(code: str, secret: str) -> int:
-    """The Telegram user id in a code the bot sent (the app's way to link an account, made by the
-    Cloudflare worker with its SERVER_CERT_SECRET). Works where telegram.org is blocked."""
-    m = LINK_CODE.fullmatch(code.strip())
-    if not m:
+async def check_link_code(code: str, worker_url: str, key: str, http: httpx.AsyncClient) -> int:
+    """The Telegram user id in a code the bot sent (the app's way to link an account). Only the
+    Cloudflare worker holds the secret that signs these codes, so it checks them for us."""
+    code = code.strip()
+    if not LINK_CODE.fullmatch(code):
         raise SendError("That isn't a code from the bot. Copy the whole SP-… code.")
-    expected = hmac.new(secret.encode(), f"tg-link:{m[1]}".encode(), hashlib.sha256)
-    if not hmac.compare_digest(expected.hexdigest()[:20], m[2]):
+    try:
+        res = await http.post(
+            f"{worker_url}/v1/tg/webcheck", json={"code": code}, headers={"X-Web-Key": key}
+        )
+        body = res.json()
+    except (httpx.HTTPError, ValueError) as e:
+        raise SendError("The code can't be checked right now. Try again soon.") from e
+    if res.status_code == 400:
         raise SendError("That code isn't right. Copy it again from the bot.")
-    return int(m[1])
+    if not body.get("ok") or not isinstance(body.get("user_id"), int):
+        raise SendError("The code can't be checked right now. Try again soon.")
+    return int(body["user_id"])
 
 
 def make_session(user_id: int, token: str, now: float | None = None) -> str:

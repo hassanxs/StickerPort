@@ -5,6 +5,8 @@
 export interface TgEnv {
   TELEGRAM_BOT_TOKEN: string;
   SERVER_CERT_SECRET: string;
+  /** Shared with the website (stickerport.x.org.pk) only, so it can have link codes checked. */
+  WEB_CHECK_KEY?: string;
 }
 
 const TG = "https://api.telegram.org";
@@ -96,6 +98,28 @@ export async function handleHook(request: Request, env: TgEnv): Promise<Response
     });
   }
   return new Response("ok");
+}
+
+/** Equal strings, compared through their HMACs so the time taken says nothing about the key. */
+async function sameText(a: string, b: string): Promise<boolean> {
+  const salt = crypto.getRandomValues(new Uint8Array(16)).join(",");
+  return (await hmacHex(salt, a)) === (await hmacHex(salt, b));
+}
+
+/**
+ * For the website: the Telegram user id in a code the bot sent, so StickerPort Web can make packs
+ * for the same account as the app does. Only the website has WEB_CHECK_KEY; the code's own
+ * signature is checked here with SERVER_CERT_SECRET, which never leaves the proxy.
+ */
+export async function handleWebCheck(request: Request, env: TgEnv): Promise<Response> {
+  if (!env.WEB_CHECK_KEY) return json({ ok: false, error: "not_configured" }, 503);
+  if (!(await sameText(request.headers.get("X-Web-Key") || "", env.WEB_CHECK_KEY))) {
+    return json({ ok: false, error: "forbidden" }, 403);
+  }
+  const body = (await request.json().catch(() => null)) as { code?: unknown } | null;
+  const code = typeof body?.code === "string" ? body.code.trim() : "";
+  const userId = code ? await userOf(code, env) : null;
+  return userId ? json({ ok: true, user_id: userId }) : json({ ok: false, error: "invalid_code" }, 400);
 }
 
 /** Checks a pasted code. */

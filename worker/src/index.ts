@@ -10,7 +10,7 @@ import {
 } from "./auth";
 import type { NonceGuard } from "./nonceGuard";
 import { handleCrash } from "./crashReport";
-import { handleBot, handleCheck, handleCreate, handleAdd, handleHook, handleUpload } from "./telegramExport";
+import { handleBot, handleCheck, handleCreate, handleAdd, handleHook, handleUpload, handleWebCheck } from "./telegramExport";
 
 export { NonceGuard } from "./nonceGuard";
 
@@ -23,6 +23,8 @@ export interface Env {
   RL_IP: RateLimit;
   NONCE_GUARD: DurableObjectNamespace<NonceGuard>;
   CRASH_CHAT_ID?: string;
+  /** Shared with StickerPort Web only: lets it have the bot's link codes checked. */
+  WEB_CHECK_KEY?: string;
 }
 
 const PACK_NAME_RE = /^[A-Za-z0-9_]{1,64}$/;
@@ -257,6 +259,11 @@ export default {
     // Telegram delivers the bot's messages here; the secret header proves it is Telegram.
     if (request.method === "POST" && url.pathname === "/v1/tg/hook") {
       return handleHook(request, env);
+    }
+
+    // StickerPort Web has a link code checked; proven by its own key, not by app signing.
+    if (request.method === "POST" && url.pathname === "/v1/tg/webcheck") {
+      return handleWebCheck(request, env);
     }
 
     // A crash report the user chose to send: signed like every app request.

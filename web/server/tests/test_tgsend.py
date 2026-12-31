@@ -162,27 +162,34 @@ def link_code(user_id: int, secret: str) -> str:
     return f"SP-{user_id}-{mac}"
 
 
-def test_bot_link_codes_match_the_workers() -> None:
-    secret = "worker-secret"  # noqa: S105 - made up for the test
-    assert tgsend.verify_link_code(link_code(42, secret), secret) == 42
-    assert tgsend.verify_link_code(f"  {link_code(42, secret)}\n", secret) == 42
-    with pytest.raises(tgsend.SendError):
-        tgsend.verify_link_code(link_code(42, "other"), secret)
-    with pytest.raises(tgsend.SendError):
-        tgsend.verify_link_code("SP-42-xyz", secret)
-
-
 async def test_login_with_a_bot_code(
     setup: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The worker checks codes (it alone has their secret); the site sends its own key along."""
     client = setup["client"]
     assert (await client.get("/api/telegram/code")).json() == {"available": False}
     assert (await client.post("/api/telegram/code", json={"code": "SP-1-x"})).status_code == 503
-    monkeypatch.setenv("SP_LINK_SECRET", "worker-secret")
+    monkeypatch.setenv("SP_WEB_CHECK_KEY", "web-key")
     get_settings.cache_clear()
     assert (await client.get("/api/telegram/code")).json() == {"available": True}
-    res = await client.post("/api/telegram/code", json={"code": link_code(42, "worker-secret")})
-    assert res.status_code == 200
+    fake = setup["fake"]
+    good = link_code(42, "worker-secret")
+    original = fake.__call__
+
+    def worker(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/tg/webcheck":
+            assert request.headers["X-Web-Key"] == "web-key"
+            if json.loads(request.content)["code"] == good:
+                return httpx.Response(200, json={"ok": True, "user_id": 42})
+            return httpx.Response(400, json={"ok": False, "error": "invalid_code"})
+        return original(request)
+
+    setup["clients"].http._transport = httpx.MockTransport(worker)
+    api.app.state.clients = setup["clients"]
+    res = await client.post("/api/telegram/code", json={"code": f" {good}\n"})
+    assert res.status_code == 200, res.text
     assert tgsend.check_session(res.json()["session"], TOKEN) == 42
     bad = await client.post("/api/telegram/code", json={"code": link_code(42, "nope")})
-    assert bad.status_code == 401
+    assert bad.status_code == 401 and "isn't right" in bad.json()["detail"]
+    junk = await client.post("/api/telegram/code", json={"code": "hello"})
+    assert junk.status_code == 401

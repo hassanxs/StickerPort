@@ -259,8 +259,10 @@ ones as VP9 WebM video stickers up to 3 s and 256 KB, which the app doesn't do) 
 `<name>_by_<bot>` with emojis from the source pack or the words. BotFather `/setdomain` done
 (Hassan, 2027-01-01). telegram.org (the widget's script and frame) is blocked on some networks,
 Pakistan's included, so the site also takes the app's link code: any message to the bot gets an
-`SP-<id>-<mac>` code from the Cloudflare worker, and the server checks it with the same secret
-(`SP_LINK_SECRET` in the VPS .env = the worker's SERVER_CERT_SECRET; Hassan puts it there).
+`SP-<id>-<mac>` code from the Cloudflare worker. The worker's SERVER_CERT_SECRET was made at random
+and never kept, so the worker checks codes for the site instead: `POST /v1/tg/webcheck` with the
+key both share (`WEB_CHECK_KEY` on the worker, `SP_WEB_CHECK_KEY` in the VPS .env, which is where
+its copy is kept). The app and its codes are unchanged.
 - Telegram login, send a pack to Telegram, add to an existing Telegram pack.
 - My Packs tools. Open a .wastickers file.
 

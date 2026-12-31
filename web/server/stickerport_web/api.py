@@ -465,21 +465,24 @@ class LinkCodeIn(BaseModel):
 @app.get("/api/telegram/code")
 async def telegram_code_available() -> dict[str, bool]:
     """Whether codes from the bot are accepted here."""
-    return {"available": get_settings().link_secret is not None}
+    return {"available": get_settings().web_check_key is not None}
 
 
 @app.post("/api/telegram/code")
 async def telegram_code(body: LinkCodeIn, request: Request) -> dict[str, str]:
     """Logs in with the code the bot sends in Telegram, the same code the app uses."""
     token = bot_token()
-    secret = get_settings().link_secret
-    if secret is None:
+    settings = get_settings()
+    key = settings.web_check_key
+    if key is None:
         raise HTTPException(503, "Codes from the bot aren't set up yet. Use the Telegram button.")
     redis = redis_or_503(request)
     if not await store.within_hourly(redis, client_ip(request), "codes", 20):
         raise HTTPException(429, "Too many tries. Wait an hour and try again.")
     try:
-        user_id = tgsend.verify_link_code(body.code, secret.get_secret_value())
+        user_id = await tgsend.check_link_code(
+            body.code, settings.worker_url, key.get_secret_value(), request.app.state.clients.http
+        )
     except tgsend.SendError as e:
         raise HTTPException(401, str(e)) from e
     return {"session": tgsend.make_session(user_id, token), "name": ""}
