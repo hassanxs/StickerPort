@@ -1879,6 +1879,20 @@ dialog.studio[open] {
   gap: 8px;
 }
 
+.tg-code .row .button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.tg-widget.gone {
+  display: none;
+}
+
+.tg-blocked {
+  background: var(--surface-container);
+  color: var(--text);
+}
+
 /* ---- Legal pages (Legal.tsx) ---- */
 
 .legal {

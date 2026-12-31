@@ -42,6 +42,8 @@ export default function TelegramSend(props: { pack: SavedPack; onSent: (link: st
   const widget = useRef<HTMLDivElement>(null);
   const [codes, setCodes] = useState(false);
   const [code, setCode] = useState("");
+  /** Telegram's script couldn't load: telegram.org is blocked on this network. */
+  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
     if (login) return;
@@ -85,6 +87,7 @@ export default function TelegramSend(props: { pack: SavedPack; onSent: (link: st
     s.dataset.radius = "14";
     s.dataset.onauth = "onStickerPortTelegramAuth(user)";
     s.dataset.requestAccess = "write";
+    s.onerror = () => setBlocked(true);
     box.replaceChildren(s);
     return () => box.replaceChildren();
   }, [bot, login]);
@@ -140,11 +143,17 @@ export default function TelegramSend(props: { pack: SavedPack; onSent: (link: st
             Log in with Telegram, and this pack becomes your own Telegram sticker pack. Moving stickers go
             as video stickers.
           </p>
-          <div ref={widget} className="tg-widget" />
+          <div ref={widget} className={blocked ? "tg-widget gone" : "tg-widget"} />
+          {blocked && (
+            <p className="banner tg-blocked">
+              Telegram's login button can't load on this network (telegram.org is blocked here).
+              {codes ? " Use the code from the bot below instead." : " Try with a VPN, or on another network."}
+            </p>
+          )}
           {codes && bot && (
             <div className="tg-code">
               <p className="note">
-                No button above, or Telegram blocked on this network? Open{" "}
+                {blocked ? "Open" : "No button above, or Telegram blocked on this network? Open"}{" "}
                 <a href={`https://t.me/${bot}`} target="_blank" rel="noreferrer">@{bot}</a> in the
                 Telegram app, send it any message, and paste the code it replies with.
               </p>
