@@ -155,7 +155,7 @@
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
         app:layout_constrainedHeight="true"
-        app:layout_constraintBottom_toTopOf="@id/tabs"
+        app:layout_constraintBottom_toTopOf="@id/urduKeys"
         app:layout_constraintHeight_max="@dimen/editor_panel_max_height">
 
         <FrameLayout
@@ -191,6 +191,14 @@
                 android:visibility="gone" />
         </FrameLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <!-- The editor's Urdu keys; while open, they take the tabs' place. -->
+    <pk.org.x.stickerport.ui.editor.UrduKeysView
+        android:id="@+id/urduKeys"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/tabs" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabs"

@@ -25,6 +25,7 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
     private var fontPicked = false
     private val motionChips = mutableMapOf<TextMotion, Chip>()
     private val draw = DrawPanel(binding, viewModel)
+    private val urdu = UrduTyping(binding)
     private var showingText: String? = null
     private var showingTopText: String? = null
 
@@ -109,8 +110,12 @@ class EditorPanels(private val binding: FragmentStickerEditorBinding, private va
 
     fun dismiss() = draw.dismiss()
 
+    /** Closes the Urdu keys if open; true when it did, so Back stops there. */
+    fun closeUrduKeys(): Boolean = urdu.close()
+
     fun render(state: EditorState) {
         draw.render(state)
+        urdu.onTool(state.tool)
         binding.panelCrop.root.isVisible = state.tool == EditorTool.CROP
         binding.panelBackground.root.isVisible = state.tool == EditorTool.BACKGROUND
         binding.panelText.root.isVisible = state.tool == EditorTool.TEXT

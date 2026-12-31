@@ -35,6 +35,11 @@
         <item>Grow your Telegram pack|Send a pack to Telegram again and its new stickers join the pack you made before.</item>
     </string-array>
     <string name="action_close">Close</string>
+    <string name="urdu_keys_chip" translatable="false">اردو</string>
+    <string name="urdu_keys_close">بند</string>
+    <string name="urdu_keys_space">خالی جگہ</string>
+    <string name="roman_urdu_chip">اردو میں: %1$s</string>
+    <string name="cd_roman_urdu">Change to Urdu script: %1$s</string>
     <string name="crash_title">StickerPort closed unexpectedly</string>
     <string name="crash_message">Send a crash report to help fix it? It holds the app and Android versions, your phone model and the error. No pictures or stickers.</string>
     <string name="crash_send">Send</string>

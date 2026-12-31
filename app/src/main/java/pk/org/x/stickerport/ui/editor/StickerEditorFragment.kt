@@ -184,6 +184,7 @@ class StickerEditorFragment : Fragment() {
 
     /** Back without Done: changes would be lost, so ask first. */
     private fun leave() {
+        if (panels?.closeUrduKeys() == true) return
         if (!viewModel.edited) {
             findNavController().navigateUp()
             return

@@ -45,6 +45,33 @@
             android:maxLines="3" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <!-- Urdu typing: the editor's own Urdu keys, and Roman Urdu turned into Urdu script. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipUrduKeys"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:text="@string/urdu_keys_chip"
+            app:chipIcon="@drawable/ic_keyboard"
+            app:chipIconVisible="true" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipRomanUrdu"
+            style="@style/Widget.Material3.Chip.Assist"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
