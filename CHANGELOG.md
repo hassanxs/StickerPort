@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-31
+
 ### Added
 - One sticker for many names: type several names, separated by commas, when you pick an occasion sticker or tap Names on a text sticker, and Done makes one sticker for each.
 - Frames on photo stickers: the moon, mosque, hearts, flag, card and other frames now go around pictures, GIFs and videos too.
@@ -125,6 +127,7 @@ First StickerPort release.
 - In-app updates from your own GitHub Releases, with APK signature checks.
 - The proxy address (`PROXY_BASE_URL`), update source (`GITHUB_REPO`) and legal site (`SITE_URL`) are set in `local.properties`. Without them, Telegram import, update checks and the legal links are off.
 
+[1.9.0]: https://github.com/hassanxs/StickerPort/releases/tag/v1.9.0
 [1.8.0]: https://github.com/hassanxs/StickerPort/releases/tag/v1.8.0
 [1.7.0]: https://github.com/hassanxs/StickerPort/releases/tag/v1.7.0
 [1.6.0]: https://github.com/hassanxs/StickerPort/releases/tag/v1.6.0

@@ -30,9 +30,9 @@
     <string name="whats_new_got_it">Got it</string>
     <!-- One line per feature: title|what it does and where to find it. Update for each release. -->
     <string-array name="whats_new_items">
-        <item>Occasion stickers|Eid, Jumma, Ramadan, Shaadi, Pakistan Day and more, ready made. Tap Occasions on a text sticker and add a name.</item>
-        <item>Frames and motion|Moon, mosque, hearts, flag and other frames. Words can type, wave, swing, drop, beat like a heart and more.</item>
-        <item>More fonts, any colour|Nine new English fonts and six new Urdu ones. The last circle in a colour row picks any colour.</item>
+        <item>One sticker, many names|Type several names, like Ammi, Abbu, Ali, and get the same sticker for each. Tap Names on a text sticker, or add them to an occasion sticker.</item>
+        <item>Frames on photos|Moon, mosque, hearts, flag and the other frames now go around your photos, GIFs and videos too.</item>
+        <item>Saved styles and reminders|Save style keeps your font, colours and frame for next time. Turn on Occasion reminders in Settings for a note before Jumma, Eid and other days.</item>
     </string-array>
     <string name="action_close">Close</string>
     <string name="urdu_keys_chip" translatable="false">اردو</string>
