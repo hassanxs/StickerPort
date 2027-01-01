@@ -312,6 +312,13 @@ Built 2027-01-01. The app is one page at `/` that needs JavaScript, so search en
   404 from Caddy with `404.html` (before, every address returned the app with 200).
 - Change a page's facts in `pages.mjs` when the feature changes, and its `UPDATED` date.
 
+Blog (static, same design): one Markdown file per article in `frontend/content/blog/`, with a
+header (title, description, date, optional updated, guide, tags). The build makes `/blog/`, each
+`/blog/<slug>/` (BlogPosting and BreadcrumbList JSON-LD), `/blog/feed.xml` (RSS) and adds them to
+the sitemap. An article dated in the future stays hidden until a build on or after that day.
+Articles stay about the app's own subjects: moving packs between WhatsApp, Telegram and Signal,
+making stickers, fixes, Urdu and occasion stickers. Plan: one a day, then see if more or fewer.
+
 The Android app buttons go to `/api/app/download`, which redirects to the APK of the app's latest
 GitHub release (looked up once an hour, cached in Redis; web-v* releases are never "latest"). The
 footer links the GitHub repository.

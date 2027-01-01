@@ -1,13 +1,9 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
-import { PAGES } from "./scripts/pages.mjs";
+import { ENTRIES } from "./scripts/pages.mjs";
 
 // Every static page is its own entry (scripts/pages.mjs writes them before the build).
-const input = Object.fromEntries([
-  ["main", "index.html"],
-  ["404", "404.html"],
-  ...PAGES.map((p) => [p.slug, `${p.slug}/index.html`]),
-]);
+const input = Object.fromEntries(ENTRIES.map((file) => [file.replace(/\/?index\.html$|\.html$/, "") || "main", file]));
 
 export default defineConfig({
   plugins: [react()],

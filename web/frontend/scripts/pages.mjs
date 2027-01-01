@@ -3,9 +3,10 @@
 // `node scripts/pages.mjs` writes each page to <slug>/index.html, plus 404.html and
 // public/sitemap.xml; `npm run build` runs it first. Page text lives here, in one place.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { marked } from "marked";
 
 export const SITE = "https://stickerport.x.org.pk";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -96,7 +97,7 @@ export const PAGES = [
     howto: [
       "Open <a href=\"/#make\">Make your own</a> and drop, paste or choose your photos, GIFs and videos.",
       "For a video, tap <strong>Trim</strong> and pick up to 10 seconds. Tap <strong>Edit</strong> on any picture, GIF or clip to change it.",
-      "Give the pack a name, choose a quality and tap <strong>Make stickers</strong>.",
+      "Give the pack a name, choose a quality and tap <strong>Make … stickers</strong>.",
       "Download the .wastickers file and open it in the StickerPort Android app to add it to WhatsApp.",
     ],
     sections: [
@@ -284,10 +285,76 @@ export const PAGES = [
   },
 ];
 
+// ---- Blog: one Markdown file per article in content/blog/, with a small header:
+//   ---
+//   title: Shown in search results (up to ~60 characters)
+//   description: The search snippet (70-155 characters)
+//   date: 2027-01-01          (the article appears from this day; later dates wait for a build)
+//   updated: 2027-01-05       (optional)
+//   guide: telegram-stickers-to-whatsapp   (optional: the guide or tool it leads to)
+//   tags: Telegram, WhatsApp
+//   ---
+const BLOG_DIR = join(ROOT, "content", "blog");
+
+/** Today in Pakistan (UTC+5), so an article dated today is out by the morning build. */
+const today = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
+
+function readPost(file) {
+  const text = readFileSync(join(BLOG_DIR, file), "utf8").replace(/\r\n/g, "\n");
+  const m = text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  if (!m) throw new Error(`${file}: the header between --- lines is missing`);
+  const meta = Object.fromEntries(
+    m[1].split("\n").filter((l) => l.includes(":")).map((l) => {
+      const at = l.indexOf(":");
+      return [l.slice(0, at).trim(), l.slice(at + 1).trim()];
+    }),
+  );
+  for (const key of ["title", "description", "date"]) {
+    if (!meta[key]) throw new Error(`${file}: "${key}" is missing in the header`);
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date)) throw new Error(`${file}: date must be YYYY-MM-DD`);
+  const body = m[2].trim();
+  const words = body.split(/\s+/).length;
+  return {
+    slug: file.replace(/\.md$/, ""),
+    title: meta.title,
+    h1: meta.h1 || meta.title,
+    description: meta.description,
+    date: meta.date,
+    updated: meta.updated || meta.date,
+    guide: meta.guide || "",
+    tags: (meta.tags || "").split(",").map((t) => t.trim()).filter(Boolean),
+    minutes: Math.max(1, Math.round(words / 200)),
+    html: marked.parse(body, { async: false }),
+  };
+}
+
+/** Published articles, newest first. */
+export const POSTS = existsSync(BLOG_DIR)
+  ? readdirSync(BLOG_DIR)
+      .filter((f) => f.endsWith(".md") && !f.startsWith("_"))
+      .map(readPost)
+      .filter((p) => p.date <= today())
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.slug.localeCompare(b.slug)))
+  : [];
+
+const longDate = (d) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+/** Every HTML file the build makes, for vite.config.ts. */
+export const ENTRIES = [
+  "index.html",
+  "404.html",
+  ...PAGES.map((p) => `${p.slug}/index.html`),
+  "blog/index.html",
+  ...POSTS.map((p) => `blog/${p.slug}/index.html`),
+];
+
 const ROBOT = `<svg class="android-robot" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#3ddc84" d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.5 11.5 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>`;
 
 const header = `<header class="topbar"><div class="topbar-inner">
   <a class="brand-link" href="/"><img src="/logo.svg" alt="" width="36" height="36" /><span class="brand">StickerPort</span></a>
+  <a class="nav-link" href="/blog/">Blog</a>
   <a class="get-app" href="${APP}" title="Download the StickerPort Android app (APK)">${ROBOT}<span>Get the <span class="get-app-long">Android </span>app</span></a>
 </div></header>`;
 
@@ -295,7 +362,7 @@ const footer = `<footer class="site-footer">
   <nav class="footer-guides" aria-label="Guides">${GUIDES.map(([s, t]) => `<a href="/${s}/">${esc(t)}</a>`).join("")}</nav>
   <p>Files you convert are deleted from our server within 24 hours.</p>
   <nav class="legal-links" aria-label="About this site">
-    <a href="/faq/">Questions</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/licences/">Licences</a>
+    <a href="/blog/">Blog</a><a href="/faq/">Questions</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/licences/">Licences</a>
     <a href="${REPO}" rel="noopener">StickerPort on GitHub</a>
   </nav>
 </footer>`;
@@ -328,22 +395,19 @@ function jsonLd(page, url) {
   return JSON.stringify({ "@context": "https://schema.org", "@graph": graph });
 }
 
-function render(page) {
-  const url = `${SITE}/${page.slug}/`;
-  const related = GUIDES.filter(([s]) => s !== page.slug).slice(0, 4);
-  return `<!doctype html>
-<html lang="en">
-  <head>
+/** The <head> every page shares; `ld` is its JSON-LD graph. */
+function head({ title, description, url, type = "article", ld, extra = "" }) {
+  return `<head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${esc(page.title)}</title>
-    <meta name="description" content="${esc(page.description)}" />
+    <title>${esc(title)}</title>
+    <meta name="description" content="${esc(description)}" />
     <link rel="canonical" href="${url}" />
-    <meta property="og:type" content="article" />
+    <meta property="og:type" content="${type}" />
     <meta property="og:site_name" content="StickerPort" />
     <meta property="og:url" content="${url}" />
-    <meta property="og:title" content="${esc(page.title)}" />
-    <meta property="og:description" content="${esc(page.description)}" />
+    <meta property="og:title" content="${esc(title)}" />
+    <meta property="og:description" content="${esc(description)}" />
     <meta property="og:image" content="${SITE}/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -352,30 +416,159 @@ function render(page) {
     <meta name="theme-color" content="#f7f6fb" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f0d17" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
-    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <script type="application/ld+json">${jsonLd(page, url)}</script>
+    <link rel="alternate" type="application/rss+xml" title="StickerPort blog" href="${SITE}/blog/feed.xml" />${extra}
+    <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": ld })}</script>
     <script type="module" src="/src/page.ts"></script>
-  </head>
+  </head>`;
+}
+
+const crumbs = (trail) =>
+  `<nav class="crumbs" aria-label="Breadcrumb">${trail
+    .map(([name, href], i) =>
+      i < trail.length - 1 ? `<a href="${href}">${esc(name)}</a> <span aria-hidden="true">›</span>` : `<span>${esc(name)}</span>`,
+    )
+    .join(" ")}</nav>`;
+
+const breadcrumbLd = (trail) => ({
+  "@type": "BreadcrumbList",
+  itemListElement: trail.map(([name, href], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${SITE}${href}` })),
+});
+
+const page = (headHtml, body) => `<!doctype html>
+<html lang="en" dir="ltr">
+  ${headHtml}
   <body class="static-page">
     ${header}
     <main>
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">StickerPort</a> <span aria-hidden="true">›</span> <span>${esc(page.h1)}</span></nav>
-      <section class="hero">
-        <p class="eyebrow">${esc(page.eyebrow)}</p>
-        <h1>${esc(page.h1)}</h1>
-        <p class="hero-sub">${page.lead}</p>
-        ${page.cta ? `<a class="button hero-cta" href="${page.cta[1]}">${esc(page.cta[0])}</a>` : ""}
-      </section>
-      ${page.howto ? `<section class="card guide"><h2>Step by step</h2>${steps(page.howto)}</section>` : ""}
-      ${(page.sections ?? []).map(([h, body]) => `<section class="card guide"><h2>${esc(h)}</h2>${body}</section>`).join("\n      ")}
-      ${page.faq ? `<section class="card guide"><h2>Questions</h2>${faqList(page.faq)}</section>` : ""}
-      ${page.legal ? `<p class="meta">Last changed ${UPDATED}.</p>` : `<section class="related"><h2>More guides</h2><div class="related-grid">${related.map(([s, t]) => `<a class="card related-card" href="/${s}/">${esc(t)} <span aria-hidden="true">›</span></a>`).join("")}</div></section>`}
+      ${body}
       ${footer}
     </main>
   </body>
 </html>
+`;
+
+function render(p) {
+  const url = `${SITE}/${p.slug}/`;
+  const related = GUIDES.filter(([s]) => s !== p.slug).slice(0, 4);
+  const ld = JSON.parse(jsonLd(p, url))["@graph"];
+  return page(
+    head({ title: p.title, description: p.description, url, ld }),
+    `${crumbs([["StickerPort", "/"], [p.h1, `/${p.slug}/`]])}
+      <section class="hero">
+        <p class="eyebrow">${esc(p.eyebrow)}</p>
+        <h1>${esc(p.h1)}</h1>
+        <p class="hero-sub">${p.lead}</p>
+        ${p.cta ? `<a class="button hero-cta" href="${p.cta[1]}">${esc(p.cta[0])}</a>` : ""}
+      </section>
+      ${p.howto ? `<section class="card guide"><h2>Step by step</h2>${steps(p.howto)}</section>` : ""}
+      ${(p.sections ?? []).map(([h, body]) => `<section class="card guide"><h2>${esc(h)}</h2>${body}</section>`).join("\n      ")}
+      ${p.faq ? `<section class="card guide"><h2>Questions</h2>${faqList(p.faq)}</section>` : ""}
+      ${p.legal ? `<p class="meta">Last changed ${UPDATED}.</p>` : `<section class="related"><h2>More guides</h2><div class="related-grid">${related.map(([s, t]) => `<a class="card related-card" href="/${s}/">${esc(t)} <span aria-hidden="true">›</span></a>`).join("")}</div></section>`}
+      ${POSTS.length && !p.legal ? postCards(POSTS.slice(0, 3), "From the blog") : ""}`,
+  );
+}
+
+function postCard(p) {
+  return `<a class="card post-card" href="/blog/${p.slug}/">
+        <span class="post-meta"><time datetime="${p.date}">${longDate(p.date)}</time> · ${p.minutes} min read</span>
+        <strong>${esc(p.h1)}</strong>
+        <span class="post-desc">${esc(p.description)}</span>
+      </a>`;
+}
+
+const postCards = (list, heading) =>
+  `<section class="related"><h2>${esc(heading)}</h2><div class="post-grid">${list.map(postCard).join("")}</div></section>`;
+
+function renderBlog() {
+  const url = `${SITE}/blog/`;
+  const trail = [["StickerPort", "/"], ["Blog", "/blog/"]];
+  const ld = [
+    breadcrumbLd(trail),
+    {
+      "@type": "Blog",
+      name: "StickerPort blog",
+      url,
+      inLanguage: "en",
+      blogPost: POSTS.map((p) => ({ "@type": "BlogPosting", headline: p.h1, url: `${url}${p.slug}/`, datePublished: p.date })),
+    },
+  ];
+  return page(
+    head({ title: "StickerPort blog: sticker tips for WhatsApp, Telegram and Signal", description: "How-tos, fixes and ideas for stickers on WhatsApp, Telegram and Signal: converting packs, making your own, Urdu and occasion stickers.", url, type: "website", ld }),
+    `${crumbs(trail)}
+      <section class="hero">
+        <p class="eyebrow">Blog</p>
+        <h1>Sticker tips for WhatsApp, Telegram and Signal</h1>
+        <p class="hero-sub">How-tos, fixes and ideas: moving packs between apps, making your own stickers, and stickers for Eid, Jumma and every day.</p>
+        <a class="button hero-cta" href="/blog/feed.xml">Follow by RSS</a>
+      </section>
+      ${POSTS.length ? `<div class="post-grid">${POSTS.map(postCard).join("")}</div>` : `<p class="note">The first articles are on their way.</p>`}`,
+  );
+}
+
+function renderPost(p) {
+  const url = `${SITE}/blog/${p.slug}/`;
+  const trail = [["StickerPort", "/"], ["Blog", "/blog/"], [p.h1, `/blog/${p.slug}/`]];
+  const guide = PAGES.find((g) => g.slug === p.guide);
+  const more = POSTS.filter((x) => x.slug !== p.slug).slice(0, 3);
+  const ld = [
+    breadcrumbLd(trail),
+    {
+      "@type": "BlogPosting",
+      headline: p.h1,
+      description: p.description,
+      url,
+      mainEntityOfPage: url,
+      datePublished: p.date,
+      dateModified: p.updated,
+      inLanguage: "en",
+      image: `${SITE}/og.png`,
+      keywords: p.tags.join(", "),
+      author: { "@type": "Organization", name: "StickerPort", url: `${SITE}/about/` },
+      publisher: { "@type": "Organization", name: "StickerPort", logo: { "@type": "ImageObject", url: `${SITE}/icon-512.png` } },
+    },
+  ];
+  const extra = `
+    <meta property="article:published_time" content="${p.date}" />
+    <meta property="article:modified_time" content="${p.updated}" />`;
+  return page(
+    head({ title: `${p.title} | StickerPort`, description: p.description, url, ld, extra }),
+    `${crumbs(trail)}
+      <section class="hero">
+        <p class="eyebrow"><time datetime="${p.date}">${longDate(p.date)}</time> · ${p.minutes} min read${p.updated !== p.date ? ` · Updated ${longDate(p.updated)}` : ""}</p>
+        <h1>${esc(p.h1)}</h1>
+        <p class="hero-sub">${esc(p.description)}</p>
+      </section>
+      <article class="card guide post">${p.html}</article>
+      ${guide ? `<section class="card post-cta"><div><strong>${esc(guide.h1)}</strong><p class="note">${esc(guide.description)}</p></div><a class="button" href="${guide.cta ? guide.cta[1] : `/${guide.slug}/`}">${esc(guide.cta ? guide.cta[0] : "Open StickerPort")}</a></section>` : ""}
+      ${more.length ? postCards(more, "More from the blog") : ""}`,
+  );
+}
+
+function feed() {
+  const items = POSTS.slice(0, 30)
+    .map(
+      (p) => `    <item>
+      <title>${esc(p.h1)}</title>
+      <link>${SITE}/blog/${p.slug}/</link>
+      <guid>${SITE}/blog/${p.slug}/</guid>
+      <pubDate>${new Date(`${p.date}T04:00:00Z`).toUTCString()}</pubDate>
+      <description>${esc(p.description)}</description>
+    </item>`,
+    )
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>StickerPort blog</title>
+    <link>${SITE}/blog/</link>
+    <description>Sticker tips for WhatsApp, Telegram and Signal.</description>
+    <language>en</language>
+${items}
+  </channel>
+</rss>
 `;
 }
 
@@ -407,10 +600,16 @@ function render404() {
 }
 
 function sitemap() {
-  const urls = ["", ...PAGES.map((p) => `${p.slug}/`)];
+  const newest = POSTS[0]?.updated ?? UPDATED;
+  const urls = [
+    ["", UPDATED],
+    ...PAGES.map((p) => [`${p.slug}/`, UPDATED]),
+    ["blog/", newest > UPDATED ? newest : UPDATED],
+    ...POSTS.map((p) => [`blog/${p.slug}/`, p.updated]),
+  ];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${SITE}/${u}</loc><lastmod>${UPDATED}</lastmod></url>`).join("\n")}
+${urls.map(([u, d]) => `  <url><loc>${SITE}/${u}</loc><lastmod>${d}</lastmod></url>`).join("\n")}
 </urlset>
 `;
 }
@@ -421,7 +620,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, render(page));
   }
-  writeFileSync(join(ROOT, "404.html"), render404());
-  writeFileSync(join(ROOT, "public", "sitemap.xml"), sitemap());
-  console.log(`wrote ${PAGES.length} pages, 404.html and sitemap.xml`);
+  const write = (file, html) => {
+    mkdirSync(dirname(join(ROOT, file)), { recursive: true });
+    writeFileSync(join(ROOT, file), html);
+  };
+  write("blog/index.html", renderBlog());
+  for (const post of POSTS) write(`blog/${post.slug}/index.html`, renderPost(post));
+  write("404.html", render404());
+  write("public/blog/feed.xml", feed());
+  write("public/sitemap.xml", sitemap());
+  console.log(`wrote ${PAGES.length} pages, ${POSTS.length} blog posts, 404.html, feed.xml and sitemap.xml`);
 }

@@ -2056,6 +2056,120 @@ footer .note a {
   border-color: var(--primary);
 }
 
+/* ---- Blog (content/blog, scripts/pages.mjs) ---- */
+
+.nav-link {
+  margin-left: auto;
+  padding: 0 10px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 10px;
+}
+
+.nav-link:hover {
+  background: var(--surface-container);
+}
+
+.nav-link + .get-app {
+  margin-left: 6px;
+}
+
+.post-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 12px;
+}
+
+.post-card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 200ms var(--ease), transform 160ms var(--ease);
+}
+
+.post-card:hover {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+}
+
+.post-card strong {
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+.post-meta,
+.post-desc {
+  color: var(--text-sec);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.post h2 {
+  margin-top: 14px;
+}
+
+.post h3 {
+  margin-top: 8px;
+}
+
+.post blockquote {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--primary);
+  background: var(--surface-container);
+  border-radius: 0 12px 12px 0;
+}
+
+.post table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 75ch;
+  font-size: 0.9375rem;
+  display: block;
+  overflow-x: auto;
+}
+
+.post th,
+.post td {
+  text-align: start;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.post ol {
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 6px;
+}
+
+.post-cta {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.post-cta .note {
+  color: inherit;
+  opacity: 0.85;
+  max-width: 60ch;
+}
+
+.post-cta .button {
+  text-decoration: none;
+}
+
 .footer-guides {
   display: flex;
   flex-wrap: wrap;

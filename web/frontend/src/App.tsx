@@ -145,6 +145,9 @@ export default function App() {
         <div className="topbar-inner">
           <img src="/logo.svg" alt="" width={36} height={36} />
           <span className="brand">StickerPort</span>
+          <a className="nav-link" href="/blog/">
+            Blog
+          </a>
           <a className="get-app" href={APP_DOWNLOAD} title={appTitle}>
             <AndroidRobot />
             <span>
@@ -292,6 +295,7 @@ export default function App() {
           </nav>
           <p>Files you convert are deleted from our server within 24 hours.</p>
           <nav className="legal-links" aria-label="About this site">
+            <a href="/blog/">Blog</a>
             <a href="/faq/">Questions</a>
             <a href="/about/">About</a>
             <a href="/privacy/">Privacy</a>
