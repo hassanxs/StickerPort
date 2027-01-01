@@ -234,3 +234,27 @@ async def test_edited_frames_keep_their_own_times(setup: dict[str, Any]) -> None
     pack = await client.get(f"/api/jobs/{job_id}/files/E.wastickers")
     with zipfile.ZipFile(io.BytesIO(pack.content)) as z:
         assert 950 <= sum(frame_delays(z.read("sticker_01.webp"))) <= 1050
+
+
+async def test_webp_strips_with_merged_frames(setup: dict[str, Any]) -> None:
+    """The browser sends WebP where it can, with repeated frames merged into longer ones."""
+    client, tmp = setup["client"], setup["tmp"]
+    png = strip_png(tmp / "s.png", 3)
+    from PIL import Image
+
+    webp = tmp / "s.webp"
+    Image.open(png).save(webp, "WEBP", quality=90)
+    files = {"file": ("e.webp", webp.read_bytes(), "image/webp")}  # noqa: ASYNC240
+    res = await client.post("/api/uploads?durations=50,1100,50", files=files)
+    assert res.status_code == 200, res.text
+    assert res.json()["kind"] == "animated" and res.json()["duration_ms"] == 1200
+    still = (await send(client, samples.still_png(tmp / "a.png"))).json()["id"]
+    items = [{"upload": res.json()["id"]}, {"upload": still}, {"upload": still}]
+    job_id = (await client.post("/api/own-jobs", json={"items": items, "title": "W"})).json()["id"]
+    ctx = {"redis": setup["redis"], "clients": None, "data_dir": setup["data"]}
+    await jobs.convert_pack(ctx, job_id)
+    status = (await client.get(f"/api/jobs/{job_id}")).json()
+    assert status["status"] == "done" and status["failed"] == 0, status
+    pack = await client.get(f"/api/jobs/{job_id}/files/W.wastickers")
+    with zipfile.ZipFile(io.BytesIO(pack.content)) as z:
+        assert 1150 <= sum(frame_delays(z.read("sticker_01.webp"))) <= 1250

@@ -22,7 +22,7 @@ import {
   hasUrduLetters,
   type StickerLook,
 } from "./sticker/look";
-import type { Made } from "./sticker/make";
+import { packStrip, type Made } from "./sticker/make";
 import { canvas, framed, SIZE, unionBounds, visibleBounds, type Canvas } from "./sticker/render";
 import { ColorRow, FontChips } from "./TextStudio";
 import UrduTools from "./UrduTools";
@@ -291,15 +291,16 @@ export default function Editor(props: {
     try {
       const name = (props.file.name.replace(/\.[^.]+$/, "") || "edited").slice(0, 40);
       if (moving && composed.frames) {
-        // the edited frames stacked in one PNG, each keeping its time
-        const strip = canvas(SIZE, SIZE * composed.frames.length);
-        composed.frames.forEach((f, i) => ctx2d(strip).drawImage(f, 0, i * SIZE));
-        const [blob, first] = await Promise.all([png(strip), png(composed.frames[0])]);
+        // the edited frames stacked in one strip, each keeping its time, as small as can be
+        const packed = await packStrip(composed.frames, moving.durations);
+        const first = await png(composed.frames[0]);
         props.onDone({
-          file: new File([blob], `${name}.png`, { type: "image/png" }),
+          file: new File([packed.blob], `${name}.${packed.blob.type === "image/webp" ? "webp" : "png"}`, {
+            type: packed.blob.type,
+          }),
           preview: first,
           name: "",
-          strip: { durations: moving.durations },
+          strip: { durations: packed.durations },
         });
         dialog.current?.close();
         return;

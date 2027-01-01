@@ -70,7 +70,9 @@ def _check_strip(path: Path, durations: list[int]) -> Saved:
     count = len(durations)
     try:
         with Image.open(path) as img:
-            ok = img.format == "PNG" and img.size == (STICKER_SIZE, STICKER_SIZE * count)
+            # PNG, or WebP (smaller; the browser makes it where it can)
+            ok = img.format in ("PNG", "WEBP") and img.size == (STICKER_SIZE, STICKER_SIZE * count)
+            ok = ok and getattr(img, "n_frames", 1) == 1
     except (OSError, Image.DecompressionBombError) as e:
         raise UploadError("These frames can't be read.") from e
     if not ok:

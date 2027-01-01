@@ -31,6 +31,17 @@ export function canvas(w = SIZE, h = SIZE): Canvas {
   return c;
 }
 
+/** The canvas as WebP at quality (lossy; the alpha stays exact), or null if the browser can't. */
+export async function toWebp(c: Canvas, quality: number): Promise<Blob | null> {
+  const off = c as unknown as OffscreenCanvas;
+  const blob =
+    typeof document === "undefined"
+      ? await off.convertToBlob({ type: "image/webp", quality })
+      : await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/webp", quality));
+  // browsers that can't make WebP hand back a PNG instead
+  return blob && blob.type === "image/webp" ? blob : null;
+}
+
 /** The canvas as a PNG, on the page or in the worker. */
 export function toPng(c: Canvas): Promise<Blob> {
   const off = c as unknown as OffscreenCanvas;

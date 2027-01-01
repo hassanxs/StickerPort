@@ -108,7 +108,10 @@ def decode_strip(path: Path, durations: list[int], fps: int | None = None) -> li
     count = len(durations)
     try:
         with Image.open(path) as img:
-            if img.format != "PNG" or img.size != (STICKER_SIZE, STICKER_SIZE * count):
+            if img.format not in ("PNG", "WEBP") or img.size != (
+                STICKER_SIZE,
+                STICKER_SIZE * count,
+            ):
                 raise DecodeError("These frames can't be read.")
             img.load()
             strip = img.convert("RGBA")

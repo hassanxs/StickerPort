@@ -270,7 +270,9 @@ def strip_times(frames: int | None, frame_ms: int, durations: str | None) -> lis
             times = [int(x) for x in durations.split(",")]
         except ValueError as e:
             raise HTTPException(400, "These frames can't be read.") from e
-        if not 2 <= len(times) <= MAX_STRIP_FRAMES or not all(16 <= t <= 2000 for t in times):
+        # merged frames (the same picture held) can show for a while, but never past 10 s in all
+        ok = 2 <= len(times) <= MAX_STRIP_FRAMES and all(16 <= t <= 10_000 for t in times)
+        if not ok or sum(times) > 20_000:
             raise HTTPException(400, "These frames can't be read.")
         return times
     return [frame_ms] * frames if frames else None

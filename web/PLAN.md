@@ -229,7 +229,10 @@ renders, and emoji in frames come from the visitor's system font (Windows shows 
 Text stickers are drawn in a Web Worker (`sticker/worker.ts`, `sticker/client.ts`) on
 OffscreenCanvas with the worker's own fonts, the same code as on the page (falling back to the
 page where workers can't draw): two moving "wave" stickers block the page for 0 ms instead of
-1.4 s, and come out pixel for pixel the same.
+1.4 s, and come out pixel for pixel the same. Uploads of browser-made strips are small: frames the
+same as the one before are merged (their times added) and the strip goes as WebP at quality 0.9
+where the browser can make it (else PNG; WebP is used up to 31 frames, its 16383 px limit): about
+150 to 750 KB instead of 1.5 to 2.5 MB for moving words.
 - Upload photos, GIFs, videos; trim videos; convert. Text stickers with fonts, colours, outline,
   motions, frames, occasions, many names, saved styles, colour picker.
 
