@@ -37,7 +37,7 @@ export const PAGES = [
     slug: "telegram-stickers-to-whatsapp",
     title: "Telegram stickers to WhatsApp, free and online | StickerPort",
     description:
-      "Bring a Telegram sticker pack to WhatsApp in a few taps: paste the t.me/addstickers link, pick stickers, and get a WhatsApp pack. Animated and video stickers too.",
+      "Move a Telegram sticker pack to WhatsApp: paste the t.me/addstickers link, pick stickers and get a WhatsApp pack. Animated and video stickers too. Free.",
     eyebrow: "Guide",
     h1: "How to move Telegram stickers to WhatsApp",
     lead: "WhatsApp can't read Telegram's sticker files, so a pack has to be converted first. StickerPort does that for free: paste the pack's link and you get a WhatsApp pack back, with animated and video stickers kept moving.",
@@ -146,7 +146,7 @@ export const PAGES = [
     slug: "eid-mubarak-stickers",
     title: "Eid Mubarak, Jumma Mubarak and 14 August stickers | StickerPort",
     description:
-      "Ready-made Eid Mubarak, Jumma Mubarak, Ramadan Kareem, Chaand Raat, Shaadi, Pakistan Day, 14 August and birthday stickers for WhatsApp, with names, in Urdu and English.",
+      "Eid Mubarak, Jumma Mubarak, Ramadan Kareem, Chaand Raat, Shaadi, 14 August and birthday stickers for WhatsApp, with names, in Urdu and English.",
     eyebrow: "Occasions",
     h1: "Eid Mubarak, Jumma Mubarak and other occasion stickers",
     lead: "Fifteen ready-made stickers for the days people send the most: pick one, add the names of the people you're sending to, and get one sticker each.",
@@ -158,9 +158,9 @@ export const PAGES = [
   },
   {
     slug: "animated-whatsapp-stickers",
-    title: "Animated WhatsApp stickers from GIFs, videos and Telegram | StickerPort",
+    title: "Animated WhatsApp stickers from GIFs and videos | StickerPort",
     description:
-      "Make animated WhatsApp stickers from GIFs, video clips, Telegram animated (TGS) and video stickers, or moving words. Kept under WhatsApp's 500 KB and 10 seconds.",
+      "Make animated WhatsApp stickers from GIFs, video clips, Telegram animated and video stickers, or moving words, kept under WhatsApp's 500 KB limit.",
     eyebrow: "Animated",
     h1: "Animated stickers for WhatsApp",
     lead: "WhatsApp's animated stickers are animated WebP files, up to 10 seconds and 500 KB. StickerPort makes them from GIFs, video clips, Telegram's animated and video stickers, and moving text.",
@@ -175,7 +175,7 @@ export const PAGES = [
     slug: "send-stickers-to-telegram",
     title: "Send your stickers to Telegram as your own pack | StickerPort",
     description:
-      "Turn a pack you made or converted into your own Telegram sticker pack: log in with Telegram or use the bot's code, and moving stickers become Telegram video stickers.",
+      "Turn a pack you made or converted into your own Telegram sticker pack. Log in with Telegram or the bot's code; moving stickers become video stickers.",
     eyebrow: "Telegram",
     h1: "Send your stickers to Telegram",
     lead: "Packs in My packs can also become your own Telegram sticker pack, made under your Telegram account by the StickerPort bot.",
@@ -353,7 +353,8 @@ function render(page) {
     <meta name="theme-color" content="#0f0d17" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script type="application/ld+json">${jsonLd(page, url)}</script>
     <script type="module" src="/src/page.ts"></script>
   </head>

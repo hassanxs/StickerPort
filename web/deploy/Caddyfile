@@ -33,9 +33,12 @@
 		root * /srv
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=31536000, immutable"
-		@static path /fonts/* /mascot/*
+		@static path /fonts/* /mascot/* /licences/*.txt /favicon.ico /apple-touch-icon.png /icon-*.png /badge-96.png /logo.svg /og.png
 		header @static Cache-Control "public, max-age=604800"
 		# the service worker must always be fresh, or reminders could keep old code
+		# pages are checked each visit, so a new deploy shows at once
+		@pages path / *.html */
+		header @pages Cache-Control "no-cache"
 		@sw path /sw.js
 		header @sw Cache-Control "no-cache"
 		# the app lives at / (tabs are #make and #packs); guides are folders with an index.html,
