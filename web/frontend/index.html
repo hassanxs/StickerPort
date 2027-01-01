@@ -3,14 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Bring Telegram and Signal sticker packs to WhatsApp, and make your own stickers." />
+    <meta name="description" content="Move Telegram and Signal sticker packs to WhatsApp, animated ones too, and make your own stickers from photos, videos and words. Free, no sign-up." />
+    <link rel="canonical" href="https://stickerport.x.org.pk/" />
     <meta name="theme-color" content="#f7f6fb" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f0d17" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="preload" href="/fonts/manrope.ttf" as="font" type="font/ttf" crossorigin />
-    <title>StickerPort Web</title>
+    <title>StickerPort: Telegram &amp; Signal stickers to WhatsApp, free online</title>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="StickerPort" />
     <meta property="og:url" content="https://stickerport.x.org.pk/" />
@@ -23,9 +24,21 @@
     <meta property="og:image:alt" content="Porty, StickerPort's sticker mascot, with the words: Telegram and Signal stickers, now on WhatsApp." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://stickerport.x.org.pk/og.png" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://stickerport.x.org.pk/#site","name":"StickerPort","url":"https://stickerport.x.org.pk/","inLanguage":"en"},{"@type":"WebApplication","name":"StickerPort Web","url":"https://stickerport.x.org.pk/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Convert Telegram and Signal sticker packs to WhatsApp, including animated and video stickers, and make your own WhatsApp stickers from photos, GIFs, videos and words.","featureList":["Telegram sticker packs to WhatsApp","Signal sticker packs to WhatsApp","Animated and video stickers","Sticker editor with background removal","Text stickers in 24 fonts, including Urdu","Send packs to Telegram"]},{"@type":"MobileApplication","name":"StickerPort","operatingSystem":"Android","applicationCategory":"MultimediaApplication","downloadUrl":"https://github.com/hassanxs/StickerPort/releases/latest","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/hassanxs/StickerPort"}]}</script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <noscript>
+        <h1>StickerPort: Telegram and Signal stickers to WhatsApp</h1>
+        <p>StickerPort needs JavaScript to convert stickers. Read how it works:</p>
+        <ul>
+          <li><a href="/telegram-stickers-to-whatsapp/">Telegram stickers to WhatsApp</a></li>
+          <li><a href="/signal-stickers-to-whatsapp/">Signal stickers to WhatsApp</a></li>
+          <li><a href="/make-whatsapp-stickers/">Make WhatsApp stickers</a></li>
+          <li><a href="/faq/">Questions and answers</a></li>
+        </ul>
+      </noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

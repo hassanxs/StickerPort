@@ -17,3 +17,9 @@ dist/
 
 # Local data from dev runs
 data/
+
+# Static pages made by frontend/scripts/pages.mjs at build time
+frontend/404.html
+frontend/*/index.html
+!frontend/public/
+frontend/public/sitemap.xml

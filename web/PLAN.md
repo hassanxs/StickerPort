@@ -285,13 +285,39 @@ X-SP-Peer; visitors can't set it), and CF-Connecting-IP counts only when that pe
 address; before this, every visitor shared NPM's address for the limits. Limits: 2 jobs at a time
 and 40 a day, 300 uploads and 60 background removals a day, 60 pack links an hour. Caddy sends a
 Content-Security-Policy (own scripts, plus telegram.org's login) and HSTS. The site has its own
-privacy, terms and licences pages (`Legal.tsx`, licence texts in `public/licences/`). Errors can go
+privacy, terms and licences pages (now static pages, see "Search and guide pages"; licence texts in
+`public/licences/`). Errors can go
 to a Telegram chat with `SP_ALERT_CHAT_ID` in the VPS .env (Hassan). Left for Hassan: a link to the
 web tool from the app's site (`docs/index.html` is outside the web session), an uptime check, and a
 copy of the VPS .env kept somewhere safe.
 - Rate limits, cleanup job, error alerts (can post to Hassan on Telegram like the app's crash reports,
   via the existing CRASH_CHAT_ID setup), uptime check, backups of config.
 - Legal pages, licences page, link from the app's website (`docs/index.html`) to the web tool.
+
+## Search and guide pages (SEO)
+
+Built 2027-01-01. The app is one page at `/` that needs JavaScript, so search engines saw little.
+`frontend/scripts/pages.mjs` holds the text of plain HTML pages and writes them before every build
+(`npm run build` and `npm run dev` run it; the written files are git-ignored):
+
+- Guides: `/telegram-stickers-to-whatsapp/`, `/signal-stickers-to-whatsapp/`,
+  `/make-whatsapp-stickers/`, `/text-stickers/`, `/urdu-stickers/`, `/eid-mubarak-stickers/`,
+  `/animated-whatsapp-stickers/`, `/send-stickers-to-telegram/`; plus `/faq/` and `/about/`.
+- Privacy, terms and licences moved from `Legal.tsx` (gone) to `/privacy/`, `/terms/`,
+  `/licences/`; old `#privacy` style links forward there.
+- Each page: its own title, description, canonical, Open Graph, breadcrumb, and JSON-LD
+  (BreadcrumbList, WebPage, plus HowTo and FAQPage where the page has steps or questions). The
+  home page has WebSite, WebApplication and MobileApplication, and a `<noscript>` with guide links.
+- `public/robots.txt` (everything but `/api/`), `sitemap.xml` (written with the pages), and a real
+  404 from Caddy with `404.html` (before, every address returned the app with 200).
+- Change a page's facts in `pages.mjs` when the feature changes, and its `UPDATED` date.
+
+The Android app buttons go to `/api/app/download`, which redirects to the APK of the app's latest
+GitHub release (looked up once an hour, cached in Redis; web-v* releases are never "latest"). The
+footer links the GitHub repository.
+
+Left for Hassan: add the site to Google Search Console and Bing Webmaster Tools and submit
+`https://stickerport.x.org.pk/sitemap.xml`; turn on Cloudflare's proxy (orange) for speed.
 
 ## Checks before calling a phase done
 

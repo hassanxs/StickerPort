@@ -193,3 +193,25 @@ async def test_login_with_a_bot_code(
     assert bad.status_code == 401 and "isn't right" in bad.json()["detail"]
     junk = await client.post("/api/telegram/code", json={"code": "hello"})
     assert junk.status_code == 401
+
+
+async def test_app_download_goes_to_the_latest_apk(setup: dict[str, Any]) -> None:
+    fake = setup["fake"]
+    original = fake.__call__
+
+    def github(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.github.com":
+            return httpx.Response(200, json={"tag_name": "v1.9.0", "assets": [
+                {"name": "notes.txt", "browser_download_url": "https://github.com/x", "size": 1},
+                {"name": "StickerPort-v1.9.0.apk", "size": 10_095_215,
+                 "browser_download_url": "https://github.com/hassanxs/StickerPort/releases/download/v1.9.0/StickerPort-v1.9.0.apk"},
+            ]})  # fmt: skip
+        return original(request)
+
+    setup["clients"].http._transport = httpx.MockTransport(github)
+    api.app.state.clients = setup["clients"]
+    client = setup["client"]
+    info = (await client.get("/api/app/latest")).json()
+    assert info["version"] == "v1.9.0" and info["url"].endswith("StickerPort-v1.9.0.apk")
+    res = await client.get("/api/app/download")
+    assert res.status_code == 302 and res.headers["location"] == info["url"]

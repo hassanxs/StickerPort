@@ -38,7 +38,14 @@
 		# the service worker must always be fresh, or reminders could keep old code
 		@sw path /sw.js
 		header @sw Cache-Control "no-cache"
-		try_files {path} /index.html
+		# the app lives at / (tabs are #make and #packs); guides are folders with an index.html,
+		# and file_server adds their trailing slash. Anything else is a real 404, not the app.
+		file_server
+	}
+
+	handle_errors 404 {
+		root * /srv
+		rewrite * /404.html
 		file_server
 	}
 }

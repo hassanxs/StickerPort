@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { ApiError, openPack, type Source } from "./api";
 import Backdrop from "./Backdrop";
 import Mascot, { type MascotArt } from "./Mascot";
-import Legal, { type LegalPage } from "./Legal";
 import MyPacks from "./MyPacks";
 import OwnPack from "./OwnPack";
 import Reminders from "./Reminders";
@@ -33,7 +32,21 @@ const STEPS: { art: MascotArt; idleFrom?: number; stage: string; title: string; 
 
 type Mode = "link" | "own" | "packs";
 
-const APP_PAGE = "https://hassanxs.github.io/StickerPort/";
+/** The server sends this straight to the newest APK of the app's latest GitHub release. */
+const APP_DOWNLOAD = "/api/app/download";
+const APP_REPO = "https://github.com/hassanxs/StickerPort";
+
+/** GitHub's mark, for the link to the app's source. */
+function GitHubMark() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="github-mark">
+      <path
+        fill="currentColor"
+        d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+      />
+    </svg>
+  );
+}
 
 /** The Android robot's head (the Android robot is shared by Google under CC BY 3.0). */
 function AndroidRobot() {
@@ -47,10 +60,39 @@ function AndroidRobot() {
   );
 }
 
+/** The static guide pages (scripts/pages.mjs), linked from the footer. */
+const GUIDES: [string, string][] = [
+  ["telegram-stickers-to-whatsapp", "Telegram stickers to WhatsApp"],
+  ["signal-stickers-to-whatsapp", "Signal stickers to WhatsApp"],
+  ["make-whatsapp-stickers", "Make WhatsApp stickers"],
+  ["text-stickers", "Text stickers"],
+  ["urdu-stickers", "Urdu stickers"],
+  ["eid-mubarak-stickers", "Eid and Jumma stickers"],
+  ["animated-whatsapp-stickers", "Animated stickers"],
+  ["send-stickers-to-telegram", "Send stickers to Telegram"],
+];
+
+// Old links to the legal pages (#privacy and so on) now go to their own pages.
+const LEGAL_HASH = /^#(privacy|terms|licences)$/;
+if (LEGAL_HASH.test(window.location.hash)) {
+  window.location.replace(`/${window.location.hash.slice(1)}/`);
+}
+
 const modeFromHash = (): Mode =>
   window.location.hash === "#make" ? "own" : window.location.hash === "#packs" ? "packs" : "link";
 
 export default function App() {
+  const [appTitle, setAppTitle] = useState("Download the StickerPort Android app (APK)");
+  useEffect(() => {
+    fetch("/api/app/latest")
+      .then((r) => r.json())
+      .then((a: { version: string | null; size: number }) => {
+        if (a.version) {
+          setAppTitle(`Download StickerPort ${a.version} for Android (APK, ${Math.round(a.size / 1048576)} MB)`);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
   const [mode, setModeState] = useState<Mode>(modeFromHash);
   const [link, setLink] = useState("");
   const [source, setSource] = useState<Source | null>(null);
@@ -65,17 +107,14 @@ export default function App() {
     window.history.replaceState(null, "", hash || window.location.pathname);
   }
 
-  const legalFromHash = (): LegalPage | null => {
-    const h = window.location.hash.slice(1);
-    return h === "privacy" || h === "terms" || h === "licences" ? h : null;
-  };
-  const [legal, setLegal] = useState<LegalPage | null>(legalFromHash);
-
   // links such as "My packs" in a finished conversion switch the tab
   useEffect(() => {
     const onHash = () => {
-      setLegal(legalFromHash());
-      if (!legalFromHash()) setModeState(modeFromHash());
+      if (LEGAL_HASH.test(window.location.hash)) {
+        window.location.replace(`/${window.location.hash.slice(1)}/`);
+        return;
+      }
+      setModeState(modeFromHash());
       window.scrollTo({ top: 0 });
     };
     window.addEventListener("hashchange", onHash);
@@ -106,7 +145,7 @@ export default function App() {
         <div className="topbar-inner">
           <img src="/logo.svg" alt="" width={36} height={36} />
           <span className="brand">StickerPort</span>
-          <a className="get-app" href={APP_PAGE} target="_blank" rel="noreferrer">
+          <a className="get-app" href={APP_DOWNLOAD} title={appTitle}>
             <AndroidRobot />
             <span>
               Get the <span className="get-app-long">Android </span>app
@@ -116,16 +155,12 @@ export default function App() {
       </header>
 
       <main>
-        {legal ? (
-          <Legal page={legal} />
-        ) : (
-          <>
         <aside className="whatsapp-note rise" aria-label="How packs get into WhatsApp">
           <span className="whatsapp-note-icon" aria-hidden="true">i</span>
           <p>
             <strong>A website can't add stickers to WhatsApp by itself.</strong> WhatsApp only takes
             packs from an app on your phone, so you get a <strong>.wastickers</strong> file: open it
-            in the <a href={APP_PAGE} target="_blank" rel="noreferrer">StickerPort Android app</a>, or
+            in the <a href={APP_DOWNLOAD} title={appTitle}>StickerPort Android app</a>, or
             in a sticker app on iPhone.
           </p>
         </aside>
@@ -247,15 +282,24 @@ export default function App() {
           </>
         )}
 
-          </>
-        )}
-
-        <footer>
+        <footer className="site-footer">
+          <nav className="footer-guides" aria-label="Guides">
+            {GUIDES.map(([slug, title]) => (
+              <a key={slug} href={`/${slug}/`}>
+                {title}
+              </a>
+            ))}
+          </nav>
           <p>Files you convert are deleted from our server within 24 hours.</p>
           <nav className="legal-links" aria-label="About this site">
-            <a href="#privacy">Privacy</a>
-            <a href="#terms">Terms</a>
-            <a href="#licences">Licences</a>
+            <a href="/faq/">Questions</a>
+            <a href="/about/">About</a>
+            <a href="/privacy/">Privacy</a>
+            <a href="/terms/">Terms</a>
+            <a href="/licences/">Licences</a>
+            <a href={APP_REPO} target="_blank" rel="noreferrer">
+              <GitHubMark /> StickerPort on GitHub
+            </a>
           </nav>
         </footer>
       </main>

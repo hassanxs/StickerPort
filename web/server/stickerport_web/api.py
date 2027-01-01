@@ -10,10 +10,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+import httpx
 from arq import create_pool
 from arq.connections import ArqRedis
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
 
@@ -634,3 +635,58 @@ async def push_unsubscribe(body: PushIn) -> dict[str, bool]:
     subs = reminders.Subscriptions(get_settings().data_dir)
     await asyncio.to_thread(subs.remove, body.endpoint)
     return {"ok": True}
+
+
+# --- the Android app -----------------------------------------------------------------------
+
+APP_REPO = "hassanxs/StickerPort"
+APP_RELEASES = f"https://github.com/{APP_REPO}/releases/latest"
+
+
+async def latest_app(request: Request) -> dict[str, Any] | None:
+    """The app's latest GitHub release and its APK, looked up at most once an hour. Web releases
+    (web-v*) are never marked latest, so this is always the app's."""
+    redis = queue(request)
+    cached = await store.get_json(redis, "app:latest") if redis is not None else None
+    if cached:
+        return cached
+    try:
+        res = await request.app.state.clients.http.get(
+            f"https://api.github.com/repos/{APP_REPO}/releases/latest",
+            headers={"Accept": "application/vnd.github+json"},
+        )
+        body = res.json()
+    except (httpx.HTTPError, ValueError):
+        return None
+    apk = next(
+        (a for a in body.get("assets") or [] if str(a.get("name", "")).endswith(".apk")), None
+    )
+    tag = str(body.get("tag_name") or "")
+    url = str((apk or {}).get("browser_download_url") or "")
+    if (
+        res.status_code != 200
+        or not apk
+        or not tag.startswith("v")
+        or not url.startswith(f"https://github.com/{APP_REPO}/releases/download/")
+    ):
+        return None
+    info = {"version": tag, "url": url, "size": int(apk.get("size") or 0)}
+    if redis is not None:
+        await store.put_json(redis, "app:latest", info, ttl=3600)
+    return info
+
+
+@app.get("/api/app/latest")
+async def app_latest(request: Request) -> dict[str, Any]:
+    """The Android app's latest version and its APK, for the download button."""
+    info = await latest_app(request)
+    if info is None:
+        return {"version": None, "url": APP_RELEASES, "size": 0}
+    return info
+
+
+@app.get("/api/app/download")
+async def app_download(request: Request) -> RedirectResponse:
+    """Straight to the latest APK on GitHub (or the releases page if GitHub can't be asked)."""
+    info = await latest_app(request)
+    return RedirectResponse(info["url"] if info else APP_RELEASES, status_code=302)
