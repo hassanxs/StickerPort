@@ -61,7 +61,14 @@ export default function Reminders() {
       await pushSubscribe(sub.toJSON());
       setState("on");
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Reminders couldn't be turned on in this browser.");
+      setError(
+        e instanceof ApiError
+          ? e.message
+          : e instanceof DOMException && e.name === "AbortError"
+            ? // the browser's own push service refused (Edge uses Microsoft's, Chrome Google's)
+              "This browser's push service didn't answer. Try again in a moment."
+            : `Reminders couldn't be turned on in this browser${e instanceof Error && e.name ? ` (${e.name})` : ""}.`,
+      );
       setState("off");
     }
   }
