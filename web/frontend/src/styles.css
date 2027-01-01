@@ -9,6 +9,9 @@
 }
 
 :root {
+  /* the page fills the window up to 90rem (1440px at 16px), with side room that grows */
+  --page: 90rem;
+  --gutter: clamp(1rem, 3vw, 2.5rem);
   color-scheme: light;
   --primary: #5b3cc4;
   --on-primary: #ffffff;
@@ -86,6 +89,8 @@
 }
 
 html {
+  /* type grows a little on big screens: 16px on phones, up to 18px on wide displays */
+  font-size: clamp(100%, 0.85rem + 0.22vw, 112.5%);
   font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
   background: var(--background);
@@ -118,9 +123,9 @@ body {
 }
 
 .topbar-inner {
-  max-width: 48rem;
+  max-width: var(--page);
   margin: 0 auto;
-  padding: 0.6rem 1rem;
+  padding: 0.6rem var(--gutter);
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -140,11 +145,11 @@ body {
 main {
   position: relative;
   z-index: 1;
-  max-width: 48rem;
+  max-width: var(--page);
   margin: 0 auto;
-  padding: 1.25rem 1rem 3rem;
+  padding: 1.25rem var(--gutter) 3rem;
   display: grid;
-  gap: 0.75rem;
+  gap: clamp(0.75rem, 1.2vw, 1.25rem);
 }
 
 h1,
@@ -193,10 +198,11 @@ h3 {
 /* Porty leans over the top-right corner of the import card (114x129dp, 55dp above it). */
 .hero-mascot {
   position: absolute;
-  top: -55px;
+  top: calc(-0.48 * clamp(114px, 10vw, 160px));
   right: 8px;
-  width: 114px;
-  height: 129px;
+  width: clamp(114px, 10vw, 160px);
+  aspect-ratio: 114 / 129;
+  height: auto;
   z-index: 1;
   pointer-events: none;
 }
@@ -225,9 +231,10 @@ h3 {
 }
 
 .hero-sub {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   color: var(--hero-sub);
   margin: 8px 0 18px;
+  max-width: 70ch;
 }
 
 /* Inputs */
@@ -403,7 +410,7 @@ button:disabled {
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(clamp(4.25rem, 7vw, 7.5rem), 1fr));
   gap: 8px;
 }
 
@@ -1018,7 +1025,7 @@ footer p {
 }
 
 .drop-empty .note {
-  max-width: 30rem;
+  max-width: 40rem;
   margin-bottom: 10px;
 }
 
@@ -1151,7 +1158,7 @@ footer p {
 
 /* Trim dialog */
 dialog.trim {
-  width: min(32rem, calc(100vw - 2rem));
+  width: min(40rem, calc(100vw - 2rem));
   border: 1px solid var(--outline-variant);
   border-radius: 24px;
   padding: 20px;
@@ -1273,7 +1280,7 @@ dialog.trim[open] {
 }
 
 dialog.studio {
-  width: min(56rem, calc(100vw - 1.5rem));
+  width: min(80rem, calc(100vw - 1.5rem));
   max-height: calc(100dvh - 1.5rem);
   border: 1px solid var(--outline-variant);
   border-radius: 24px;
@@ -1302,7 +1309,7 @@ dialog.studio[open] {
 
 .studio-body {
   display: grid;
-  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, clamp(18rem, 30vw, 28rem)) minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
@@ -1589,7 +1596,7 @@ dialog.studio[open] {
 /* ---- Editor (Editor.tsx) ---- */
 
 .editor .studio-body {
-  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, clamp(22rem, 36vw, 34rem)) minmax(0, 1fr);
 }
 
 .editor-wait {
@@ -1915,7 +1922,7 @@ dialog.studio[open] {
 .legal p,
 .legal ul {
   margin: 0;
-  max-width: 42rem;
+  max-width: 70ch;
 }
 
 .legal ul {
@@ -2168,5 +2175,31 @@ footer .note a {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
+  }
+}
+
+/* ---- Wide screens ---- */
+@media (min-width: 75rem) {
+  .options {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr);
+    align-items: start;
+  }
+
+  .options .quality {
+    grid-column: auto;
+  }
+
+  .segments {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .primary {
+    justify-self: end;
+    width: auto;
+    min-width: 20rem;
+  }
+
+  .occasions {
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
   }
 }
