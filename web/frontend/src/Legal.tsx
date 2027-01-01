@@ -155,6 +155,13 @@ function Licences() {
         <li>Rakkas: {L("OFL-Rakkas.txt", "OFL 1.1")}</li>
         <li>Vazirmatn: {L("OFL-Vazirmatn.txt", "OFL 1.1")}</li>
       </ul>
+      <h2>Images</h2>
+      <ul className="licence-list">
+        <li>
+          The Android robot is reproduced or modified from work created and shared by Google and used
+          according to terms described in the Creative Commons 3.0 Attribution License.
+        </li>
+      </ul>
       <h2>In your browser</h2>
       <ul className="licence-list">
         <li>React (MIT), Vite (MIT)</li>

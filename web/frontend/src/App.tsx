@@ -33,6 +33,20 @@ const STEPS: { art: MascotArt; idleFrom?: number; stage: string; title: string; 
 
 type Mode = "link" | "own" | "packs";
 
+const APP_PAGE = "https://hassanxs.github.io/StickerPort/";
+
+/** The Android robot's head (the Android robot is shared by Google under CC BY 3.0). */
+function AndroidRobot() {
+  return (
+    <svg className="android-robot" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        fill="#3ddc84"
+        d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.5 11.5 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"
+      />
+    </svg>
+  );
+}
+
 const modeFromHash = (): Mode =>
   window.location.hash === "#make" ? "own" : window.location.hash === "#packs" ? "packs" : "link";
 
@@ -92,6 +106,12 @@ export default function App() {
         <div className="topbar-inner">
           <img src="/logo.svg" alt="" width={36} height={36} />
           <span className="brand">StickerPort</span>
+          <a className="get-app" href={APP_PAGE} target="_blank" rel="noreferrer">
+            <AndroidRobot />
+            <span>
+              Get the <span className="get-app-long">Android </span>app
+            </span>
+          </a>
         </div>
       </header>
 
@@ -100,6 +120,16 @@ export default function App() {
           <Legal page={legal} />
         ) : (
           <>
+        <aside className="whatsapp-note rise" aria-label="How packs get into WhatsApp">
+          <span className="whatsapp-note-icon" aria-hidden="true">i</span>
+          <p>
+            <strong>A website can't add stickers to WhatsApp by itself.</strong> WhatsApp only takes
+            packs from an app on your phone, so you get a <strong>.wastickers</strong> file: open it
+            in the <a href={APP_PAGE} target="_blank" rel="noreferrer">StickerPort Android app</a>, or
+            in a sticker app on iPhone.
+          </p>
+        </aside>
+
         <div className="modes rise" role="tablist" aria-label="What to do">
           <button type="button" role="tab" aria-selected={mode === "link"}
             onClick={() => setMode("link")}>
@@ -211,10 +241,6 @@ export default function App() {
                     </li>
                   ))}
                 </ol>
-                <p className="tonal note rise">
-                  A website can't add stickers to WhatsApp by itself: WhatsApp only takes packs from an
-                  app on your phone. That's why you get a file to open.
-                </p>
               </section>
             )}
 
@@ -231,9 +257,6 @@ export default function App() {
             <a href="#terms">Terms</a>
             <a href="#licences">Licences</a>
           </nav>
-          <a className="button outlined" href="https://hassanxs.github.io/StickerPort/">
-            Get StickerPort for Android
-          </a>
         </footer>
       </main>
     </>

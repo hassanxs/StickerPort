@@ -2026,6 +2026,97 @@ footer .note a {
   opacity: 0.5;
 }
 
+/* ---- Header app link and the WhatsApp note ---- */
+
+.get-app {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 160ms var(--ease),
+    border-color 200ms var(--ease),
+    box-shadow 200ms var(--ease);
+}
+
+.get-app:hover {
+  border-color: #3ddc84;
+  box-shadow: 0 6px 18px -10px #3ddc84;
+}
+
+.get-app:active {
+  transform: scale(0.96);
+}
+
+.android-robot {
+  flex: none;
+}
+
+/* Prominent, at the top of every tab: how a pack gets from here into WhatsApp. */
+.whatsapp-note {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  border-left: 5px solid var(--primary);
+}
+
+.whatsapp-note p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.whatsapp-note a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.whatsapp-note-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 800;
+  font-style: italic;
+  font-family: Georgia, serif;
+  margin-top: 1px;
+}
+
+@media (max-width: 30rem) {
+  .get-app-long {
+    display: none;
+  }
+
+  .get-app {
+    padding: 0 10px 0 8px;
+  }
+
+  .whatsapp-note {
+    padding: 12px 14px;
+  }
+}
+
 /* ---- Living background (Backdrop.tsx) ---- */
 
 .backdrop {
