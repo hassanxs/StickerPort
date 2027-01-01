@@ -60,6 +60,13 @@ function Privacy() {
         </li>
       </ul>
       <p>We keep no record of what is in your files, and we don't sell or share anything.</p>
+      <h2>Occasion reminders</h2>
+      <p>
+        If you turn on occasion reminders, your browser gives us an address to send notifications
+        to. We keep only that address, to send a note before Jumma, Ramadan, Eid, 23 March and 14
+        August. Turning reminders off deletes it, and so does the browser when it stops accepting
+        them.
+      </p>
       <h2>Telegram</h2>
       <p>
         If you send a pack to Telegram, you log in with Telegram's own login. We use only your Telegram
@@ -161,6 +168,7 @@ function Licences() {
         <li>FFmpeg (LGPL 2.1 or later, with GPL parts in the Debian build), run as a separate program for videos</li>
         <li>rlottie (LGPL 2.1, via rlottie-python), for Telegram's animated stickers, used unchanged</li>
         <li>ONNX Runtime (MIT) and U²-Net (Apache 2.0), for background removal</li>
+        <li>hijridate (MIT), for the Umm al-Qura calendar; pywebpush and py-vapid (MPL 2.0), for reminders</li>
         <li>Redis 7.4 (RSALv2 or SSPLv1, used unchanged as the job queue), Caddy (Apache 2.0)</li>
       </ul>
     </>

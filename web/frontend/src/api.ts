@@ -204,3 +204,11 @@ export async function editorFrames(
   const durations = (res.headers.get("X-Durations") ?? "").split(",").map(Number).filter((n) => n > 0);
   return { strip: await res.blob(), durations };
 }
+
+// --- occasion reminders ---
+
+export const pushKey = () => call<{ key: string }>("/api/push/key");
+
+export const pushSubscribe = (sub: PushSubscriptionJSON) => post<{ ok: boolean }>("/api/push/subscribe", sub);
+
+export const pushUnsubscribe = (endpoint: string) => post<{ ok: boolean }>("/api/push/unsubscribe", { endpoint });

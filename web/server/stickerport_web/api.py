@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
 
-from stickerport_web import __version__, cutout, editframes, logs, store, tgsend, uploads
+from stickerport_web import __version__, cutout, editframes, logs, reminders, store, tgsend, uploads
 from stickerport_web.config import get_settings
 from stickerport_web.convert.decode import DecodeError
 from stickerport_web.convert.rules import Quality
@@ -587,3 +587,50 @@ async def telegram_send_status(send_id: str, request: Request) -> dict[str, Any]
     if task is None:
         raise HTTPException(404, "Not found.")
     return {k: task.get(k) for k in ("status", "done", "total", "link", "error")}
+
+
+# --- occasion reminders --------------------------------------------------------------------
+
+
+@app.get("/api/push/key")
+async def push_key() -> dict[str, str]:
+    """The key browsers need to ask for reminders; 503 when reminders aren't set up."""
+    settings = get_settings()
+    if settings.vapid_private_key is None or not settings.vapid_public_key:
+        raise HTTPException(503, "Reminders aren't set up on this server yet.")
+    return {"key": settings.vapid_public_key}
+
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(min_length=20, max_length=200)
+    auth: str = Field(min_length=8, max_length=100)
+
+
+class PushIn(BaseModel):
+    endpoint: str = Field(max_length=1000)
+    keys: PushKeys | None = None
+
+
+@app.post("/api/push/subscribe")
+async def push_subscribe(body: PushIn, request: Request) -> dict[str, bool]:
+    """Keeps a browser's push address, to send occasion reminders to it."""
+    redis = redis_or_503(request)
+    if get_settings().vapid_private_key is None:
+        raise HTTPException(503, "Reminders aren't set up on this server yet.")
+    if not reminders.valid_endpoint(body.endpoint) or body.keys is None:
+        raise HTTPException(400, "This browser's push address can't be used.")
+    if not await store.within_hourly(redis, client_ip(request), "push", 20):
+        raise HTTPException(429, "Too many tries. Wait an hour and try again.")
+    subs = reminders.Subscriptions(get_settings().data_dir)
+    ok = await asyncio.to_thread(subs.add, body.endpoint, body.keys.p256dh, body.keys.auth)
+    if not ok:
+        raise HTTPException(503, "Reminders are full right now. Try again later.")
+    return {"ok": True}
+
+
+@app.post("/api/push/unsubscribe")
+async def push_unsubscribe(body: PushIn) -> dict[str, bool]:
+    """Forgets a browser's push address: no more reminders."""
+    subs = reminders.Subscriptions(get_settings().data_dir)
+    await asyncio.to_thread(subs.remove, body.endpoint)
+    return {"ok": True}

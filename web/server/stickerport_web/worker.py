@@ -6,7 +6,7 @@ from arq import cron
 
 from stickerport_web import __version__, logs
 from stickerport_web.config import get_settings
-from stickerport_web.jobs import cleanup, convert_pack, cutout_job, telegram_send
+from stickerport_web.jobs import cleanup, convert_pack, cutout_job, send_reminders, telegram_send
 from stickerport_web.sources import Clients
 
 logs.setup()
@@ -31,7 +31,11 @@ async def shutdown(ctx: dict[str, Any]) -> None:
 
 class WorkerSettings:
     functions = [ping, convert_pack, cutout_job, telegram_send]
-    cron_jobs = [cron(cleanup, minute={7, 37}, run_at_startup=True)]
+    cron_jobs = [
+        cron(cleanup, minute={7, 37}, run_at_startup=True),
+        # 9:00 and 21:00 in Pakistan (UTC+5), like the app's checks; a reminder goes once a day
+        cron(send_reminders, hour={4, 16}, minute=0),
+    ]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = get_settings().redis_settings()

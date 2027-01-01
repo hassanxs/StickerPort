@@ -41,7 +41,15 @@ export default function OwnPack() {
   const [trimming, setTrimming] = useState<Item | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [full, setFull] = useState(false);
-  const [writing, setWriting] = useState(false);
+  // Opened from an occasion reminder (?occasion=EID,CHAAND_RAAT): the text studio, those first.
+  const [reminderDays] = useState<string[]>(() => {
+    const days = new URLSearchParams(window.location.search).get("occasion");
+    return days ? days.split(",").filter((d) => /^[A-Z_]{3,20}$/.test(d)).slice(0, 4) : [];
+  });
+  const [writing, setWriting] = useState(reminderDays.length > 0);
+  useEffect(() => {
+    if (reminderDays.length) window.history.replaceState(null, "", `${window.location.pathname}#make`);
+  }, [reminderDays]);
   const [editing, setEditing] = useState<Item | null>(null);
   const dragFrom = useRef<number | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -364,7 +372,8 @@ export default function OwnPack() {
       )}
 
       {writing && (
-        <TextStudio room={MAX_PACK - items.length} onAdd={addMade} onClose={() => setWriting(false)} />
+        <TextStudio room={MAX_PACK - items.length} onAdd={addMade} onClose={() => setWriting(false)}
+          firstDays={reminderDays} />
       )}
 
       {trimming?.clip && (

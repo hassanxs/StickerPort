@@ -5,6 +5,7 @@ import Mascot, { type MascotArt } from "./Mascot";
 import Legal, { type LegalPage } from "./Legal";
 import MyPacks from "./MyPacks";
 import OwnPack from "./OwnPack";
+import Reminders from "./Reminders";
 import PackView from "./PackView";
 
 // The app's onboarding pages (OnboardingPageFragment): Porty's art on its stage colour.
@@ -171,7 +172,10 @@ export default function App() {
         {mode === "packs" ? (
           <MyPacks />
         ) : mode === "own" ? (
-          <OwnPack />
+          <>
+            <OwnPack />
+            <Reminders />
+          </>
         ) : (
           <>
             {error &&

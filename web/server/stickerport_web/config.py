@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     # blocked. Never logged.
     web_check_key: SecretStr | None = None
     worker_url: str = "https://stickerport-proxy.x.org.pk"
+    # Occasion reminders (Web Push): the VAPID key pair, base64url; without it, no reminders.
+    vapid_private_key: SecretStr | None = None
+    vapid_public_key: str = ""
     public_url: str = "https://stickerport.x.org.pk"
     # Per visitor (by address): conversions at once, and conversions a day.
     max_active_jobs: int = 2

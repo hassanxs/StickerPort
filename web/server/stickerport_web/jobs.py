@@ -9,7 +9,7 @@ from typing import Any
 
 from PIL import Image
 
-from stickerport_web import cutout, store, tgsend
+from stickerport_web import cutout, reminders, store, tgsend
 from stickerport_web.config import get_settings
 from stickerport_web.convert.decode import is_animated
 from stickerport_web.convert.encode import encode_tray
@@ -146,6 +146,19 @@ async def _run(redis, clients: Clients, record: dict, job: dict, work: Path, job
         finished=time.time(),
         stickers=stickers,
     )
+
+
+async def send_reminders(ctx: dict[str, Any]) -> None:
+    """Today's occasion reminder to the browsers that asked (see reminders.py)."""
+    settings = get_settings()
+    if settings.vapid_private_key is None:
+        return
+    subs = reminders.Subscriptions(ctx["data_dir"])
+    sent = await asyncio.to_thread(
+        reminders.send_due, subs, settings.vapid_private_key.get_secret_value(), settings.public_url
+    )
+    if sent:
+        log.info("sent an occasion reminder to %d browsers", sent)
 
 
 def strip_durations(sticker: dict[str, Any]) -> list[int] | None:

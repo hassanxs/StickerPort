@@ -109,7 +109,7 @@ later change in the app session. Until then, any change to these lists must be m
 | My Packs | In IndexedDB: rename, tray icon, emojis, reorder, merge, move, copy, delete with undo |
 | .wastickers | Open one (drag and drop) and download one |
 | Send to Telegram | Telegram Login Widget gives the user's Telegram id; the server then creates or adds to `<name>_by_<bot>` packs with the bot. Needs BotFather `/setdomain stickerport.x.org.pk` (Hassan does this) |
-| Reminders | Later: optional browser push notifications using the same calendar rules |
+| Reminders | Built 2027-01-01: Web Push (`reminders.py`, `Reminders.tsx`, `public/sw.js`). Same days and words as the app, Umm al-Qura dates via hijridate, sent at 9:00 and 21:00 Pakistan time once a day; tapping opens the text studio with that day's occasions first. Keys in the VPS .env (`SP_VAPID_*`); subscriptions in `data/push`. iPhones need the site on the Home Screen (manifest added) |
 
 ## Telegram: one bot, two users of it
 

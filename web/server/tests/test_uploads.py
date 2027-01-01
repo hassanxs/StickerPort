@@ -258,3 +258,25 @@ async def test_webp_strips_with_merged_frames(setup: dict[str, Any]) -> None:
     pack = await client.get(f"/api/jobs/{job_id}/files/W.wastickers")
     with zipfile.ZipFile(io.BytesIO(pack.content)) as z:
         assert 1150 <= sum(frame_delays(z.read("sticker_01.webp"))) <= 1250
+
+
+async def test_reminder_subscriptions(
+    setup: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = setup["client"]
+    assert (await client.get("/api/push/key")).status_code == 503  # not set up
+    monkeypatch.setenv("SP_VAPID_PRIVATE_KEY", "private")
+    monkeypatch.setenv("SP_VAPID_PUBLIC_KEY", "BPublicKey")
+    get_settings.cache_clear()
+    assert (await client.get("/api/push/key")).json() == {"key": "BPublicKey"}
+    sub = {"endpoint": "https://fcm.googleapis.com/fcm/send/xyz",
+           "keys": {"p256dh": "p" * 40, "auth": "a" * 16}}  # fmt: skip
+    assert (await client.post("/api/push/subscribe", json=sub)).status_code == 200
+    bad = {**sub, "endpoint": "https://example.com/steal"}
+    assert (await client.post("/api/push/subscribe", json=bad)).status_code == 400
+    from stickerport_web import reminders
+
+    subs = reminders.Subscriptions(setup["data"])
+    assert list(subs.all()) == [sub["endpoint"]]
+    await client.post("/api/push/unsubscribe", json={"endpoint": sub["endpoint"]})
+    assert subs.all() == {}

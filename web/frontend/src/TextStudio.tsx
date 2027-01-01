@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FRAME_MS } from "./sticker/animate";
 import { loadFont } from "./sticker/fonts";
 import {
@@ -43,11 +43,17 @@ const COLOR_NAMES = ["White", "Black", "Yellow", "Gold", "Orange", "Red", "Pink"
  * Text stickers, as in the app's text editor: words that grow to fill the sticker, the app's 24
  * fonts, colours, outline, frames, 15 motions, occasions, names (one sticker each) and saved styles.
  */
-export default function TextStudio(props: { onAdd: (made: Made[]) => void; onClose: () => void; room: number }) {
+export default function TextStudio(props: {
+  onAdd: (made: Made[]) => void;
+  onClose: () => void;
+  room: number;
+  /** Opened from a reminder: these days' occasion stickers first, as in the app. */
+  firstDays?: string[];
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [look, setLook] = useState<StickerLook>({ ...DEFAULT_LOOK, outline: true });
   const [namesText, setNamesText] = useState("");
-  const [tab, setTab] = useState<Tab>("font");
+  const [tab, setTab] = useState<Tab>(props.firstDays?.length ? "occasions" : "font");
   const [styles, setStyles] = useState(loadStyles);
   const [styleName, setStyleName] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -237,6 +243,7 @@ export default function TextStudio(props: { onAdd: (made: Made[]) => void; onClo
 
             {tab === "occasions" && (
               <Occasions
+                first={props.firstDays ?? []}
                 onPick={(l) => {
                   setLook(l);
                   setTab("font");
@@ -360,13 +367,18 @@ function Preview({ look }: { look: StickerLook }) {
 }
 
 /** The ready-made occasion stickers, drawn still, as in the app's sheet. */
-function Occasions({ onPick }: { onPick: (look: StickerLook) => void }) {
+function Occasions({ onPick, first }: { onPick: (look: StickerLook) => void; first: string[] }) {
   const [pictures, setPictures] = useState<string[]>([]);
+  // the days a reminder was for come first, in its order (the app's OccasionSheet does the same)
+  const shown = useMemo(() => {
+    const rank = (d: string) => (first.includes(d) ? first.indexOf(d) : first.length);
+    return [...OCCASIONS].sort((a, b) => rank(a.day) - rank(b.day));
+  }, [first]);
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const out: string[] = [];
-      for (const o of OCCASIONS) {
+      for (const o of shown) {
         await loadFont(o.font);
         if (cancelled) return;
         out.push(stillOf({ ...occasionLook(o), motion: "NONE" }).toDataURL("image/png"));
@@ -376,12 +388,12 @@ function Occasions({ onPick }: { onPick: (look: StickerLook) => void }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [shown]);
   return (
     <>
       <p className="note">Pick one, add names if you like, then change anything.</p>
       <div className="occasions">
-        {OCCASIONS.map((o, i) => (
+        {shown.map((o, i) => (
           <button key={i} type="button" className="occasion" aria-label={OCCASION_LABELS[o.day]}
             onClick={() => onPick(occasionLook(o))}>
             {pictures[i] ? <img src={pictures[i]} alt="" /> : <span className="shimmer occasion-wait" />}
